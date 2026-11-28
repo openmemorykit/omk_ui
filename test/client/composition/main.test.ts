@@ -27,6 +27,7 @@ const SNAPSHOT_TIMER_MS = 2001
 const SNAPSHOT_REQUEST_ID = 5
 const RELOAD_DELAY_MS = 1000
 const RELOADED_BOOT_COUNT = 2
+const NET_REGISTRATION_FAILURE = 'net registration failed'
 const FIRST_EARLY_FAILURE = 'first early message failed'
 
 type Handler = (...args: never[]) => unknown
@@ -47,6 +48,7 @@ interface StartedClient extends ClientRecords {
 let started: StartedClient | null = null
 let gameTime = 0
 let invokingResource = GARAGE
+let failingNetEvent: string | null = null
 
 function installClientNatives(resourceName: string, records: ClientRecords): NativeRecorder {
   return installNatives({
@@ -54,7 +56,10 @@ function installClientNatives(resourceName: string, records: ClientRecords): Nat
     RegisterNuiCallback: (type: string, callback: NuiCallback) => void records.nuiCallbacks.set(type, callback),
     exports: (name: string, handler: Handler) => void records.exportsByName.set(name, handler),
     on: (name: string, handler: Handler) => void records.eventHandlers.set(name, handler),
-    onNet: (name: string, handler: Handler) => void records.eventHandlers.set(name, handler),
+    onNet: (name: string, handler: Handler) => {
+      if (name === failingNetEvent) throw new Error(NET_REGISTRATION_FAILURE)
+      records.eventHandlers.set(name, handler)
+    },
     emit: () => undefined,
     emitNet: () => undefined,
     removeEventListener: () => undefined,
@@ -125,6 +130,7 @@ function becomeReady(client: StartedClient): void {
 
 afterEach(() => {
   vi.doUnmock(KIT_MODULE)
+  failingNetEvent = null
   started?.natives.restore()
   started = null
   vi.unstubAllGlobals()
@@ -256,6 +262,14 @@ describe('client main', () => {
     expect(client.lines.filter((line) => line.includes(FIRST_EARLY_FAILURE))).toHaveLength(1)
     expect([...client.exportsByName.keys()]).toEqual(expect.arrayContaining(Object.values(KitExport)))
     expect(client.natives.callsOf('RegisterKeyMapping')).toHaveLength(KEY_MAPPING_COUNT)
+  })
+
+  it('keeps the other registrations and replays the early ready when one server event cannot be registered', async () => {
+    failingNetEvent = NetEvent.Trace
+    const client = await startClient(RESOURCE_NAME, (records) => records.nuiCallbacks.get(FromPage.Ready)?.({ type: FromPage.Ready }, () => undefined))
+    expect(client.lines.filter((line) => line.includes(NET_REGISTRATION_FAILURE))).toHaveLength(1)
+    expect([...client.eventHandlers.keys()]).toEqual(expect.arrayContaining([NetEvent.Notify, NetEvent.Command, RESOURCE_STOP_EVENT]))
+    expect(sentToPage(client)).toContain(ToPage.Boot)
   })
 
   it('reports a failure while building the kit with one line instead of throwing', async () => {

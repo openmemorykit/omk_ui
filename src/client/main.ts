@@ -27,7 +27,7 @@ import { armTimer } from './infrastructure/timers'
 import type { FromPage } from '../protocol/from-page'
 import { guardedCall, type FailureHandler } from '../shared/guarded-call'
 import { KIT_RESOURCE_NAME, startRefusalLine } from '../shared/kit-resource'
-import { CommandKind, NetEvent, type ServerToClientCommand } from '../shared/net/net-events'
+import { CommandKind, NetEvent, type ServerToClientCommand, type ServerToClientEvent } from '../shared/net/net-events'
 
 const EARLY_PAGE_MESSAGES_MAX = 16
 const SNAPSHOT_TIMER_MS = PAGE_SNAPSHOT_WAIT_MS + 1
@@ -68,13 +68,16 @@ function createPorts(link: ServerLink, consolePort: ConsolePort, onFailure: Fail
   }
 }
 
-function receiveServerCommand(startedKit: ClientKit, command: ServerToClientCommand, onFailure: FailureHandler): void {
+function deliverServerCommand(startedKit: ClientKit, command: ServerToClientCommand, onFailure: FailureHandler): void {
   startedKit.serverCommand(command)
   if (command.kind === CommandKind.Snapshot) armTimer(SNAPSHOT_TIMER_MS, () => startedKit.expireSnapshot(), onFailure)
 }
 
-function connectEntryPoints(startedKit: ClientKit, link: ServerLink, ports: ClientPorts, onFailure: FailureHandler): void {
-  registerKitExports((name, owner, args) => startedKit.callExport(name, owner, args), onFailure)
+function listenToServer(startedKit: ClientKit, link: ServerLink, event: ServerToClientEvent, onFailure: FailureHandler): void {
+  guardedCall(onFailure, `listen to ${event}`, () => link.events.onFromServer(event, (command) => deliverServerCommand(startedKit, command, onFailure)), undefined)
+}
+
+function registerKeys(startedKit: ClientKit, ports: ClientPorts, onFailure: FailureHandler): void {
   const texts = keyBindingTexts(ports)
   registerKeyMappings({
     radial: { description: texts.radial, onPress: () => startedKit.radialPress(), onRelease: () => startedKit.radialRelease() },
@@ -82,9 +85,14 @@ function connectEntryPoints(startedKit: ClientKit, link: ServerLink, ports: Clie
     glyphs: { onCommand: (args) => startedKit.glyphCommand(args), help: texts.glyphsSuggestion },
     onFailure,
   })
-  link.events.onFromServer(NetEvent.Trace, (command) => receiveServerCommand(startedKit, command, onFailure))
-  link.events.onFromServer(NetEvent.Notify, (command) => receiveServerCommand(startedKit, command, onFailure))
-  link.events.onFromServer(NetEvent.Command, (command) => receiveServerCommand(startedKit, command, onFailure))
+}
+
+function connectEntryPoints(startedKit: ClientKit, link: ServerLink, ports: ClientPorts, onFailure: FailureHandler): void {
+  registerKitExports((name, owner, args) => startedKit.callExport(name, owner, args), onFailure)
+  guardedCall(onFailure, 'register key mappings', () => registerKeys(startedKit, ports, onFailure), undefined)
+  listenToServer(startedKit, link, NetEvent.Trace, onFailure)
+  listenToServer(startedKit, link, NetEvent.Notify, onFailure)
+  listenToServer(startedKit, link, NetEvent.Command, onFailure)
   registerResourceStop({ onOtherResourceStopped: (name) => startedKit.resourceStopped(name), onSelfStopping: () => startedKit.selfStopping() }, onFailure)
 }
 
