@@ -2,7 +2,7 @@ import { CloseReason, KitExport, OpenBlocker, ReplyKind } from '@openmemorykit/u
 import { describe, expect, it } from 'vitest'
 import { handleContractCall } from '../../../src/client/application/contract-call'
 import { applyPageEvent } from '../../../src/client/application/page-event'
-import { READY_INTERVAL_MS, receiveReady } from '../../../src/client/application/page-link'
+import { READY_INTERVAL_MS, receiveReady } from '../../../src/client/application/boot-page'
 import { firstOpenBlocker, OpenPurpose, openConditionsFrom } from '../../../src/client/domain/open-blockers'
 import { PAGE_EVENT_MAX_REPLIES } from '../../../src/protocol/page-event'
 import { ToPage } from '../../../src/protocol/to-page'

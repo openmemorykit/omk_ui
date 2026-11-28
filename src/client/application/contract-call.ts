@@ -4,6 +4,7 @@ import { isNamespaceOwner } from '../../protocol/namespaced-id'
 import { UiMode } from '../../protocol/page-vocabulary'
 import { ReportKind } from '../../shared/report/report-kind'
 import { CallFamily } from '../domain/call-limits'
+import { RegistryErrorPath } from '../domain/owner-registry'
 import { measureCallBytes } from './call-size'
 import { refuseCall, type ContractCall } from './call-refusals'
 import { claimsDemoOwnerName } from './demos/demo-catalog'
@@ -19,7 +20,6 @@ export interface KitVersion {
   readonly contract: ContractVersion
 }
 
-const ROOT_PATH = ''
 const NOT_SERIALIZABLE = 'notSerializable'
 const DEMO_OWNER_CLAIMED_KEY = `${ReportKind.ForgedCall}:demoOwner`
 
@@ -29,15 +29,15 @@ function familyOf(name: KitExport): CallFamily {
 
 function admissionRefusal(context: UseCaseContext, call: ContractCall, args: readonly unknown[]): CallResult | null {
   const bytes = measureCallBytes(args, CALL_MAX_BYTES)
-  if (bytes === null) return refuseCall(context, call, [{ path: ROOT_PATH, code: ContractErrorCode.WrongType, detail: NOT_SERIALIZABLE }])
+  if (bytes === null) return refuseCall(context, call, [{ path: RegistryErrorPath.Root, code: ContractErrorCode.WrongType, detail: NOT_SERIALIZABLE }])
   const limited = context.limiter.admit(call.owner, familyOf(call.name), bytes, context.ports.clock.now())
   if (limited !== null) return refuseCall(context, call, [limited])
-  if (bytes > CALL_MAX_BYTES) return refuseCall(context, call, [{ path: ROOT_PATH, code: ContractErrorCode.TooLarge }])
+  if (bytes > CALL_MAX_BYTES) return refuseCall(context, call, [{ path: RegistryErrorPath.Root, code: ContractErrorCode.TooLarge }])
   return null
 }
 
 export function handleContractCall(context: UseCaseContext, name: KitExport, owner: string | null, args: readonly unknown[]): CallResult {
-  if (owner === null || !isNamespaceOwner(owner)) return refusedCall([{ path: ROOT_PATH, code: ContractErrorCode.BadIdentifier }])
+  if (owner === null || !isNamespaceOwner(owner)) return refusedCall([{ path: RegistryErrorPath.Root, code: ContractErrorCode.BadIdentifier }])
   const call = { name, owner }
   return admissionRefusal(context, call, args) ?? EXPORT_HANDLERS[name](context, call, args)
 }
@@ -49,7 +49,7 @@ function isKitQuery(name: KitExport | KitQuery): name is KitQuery {
 function refuseClaimedDemoOwner(context: UseCaseContext, name: KitExport, owner: string): CallResult {
   const { ports, store } = context
   traceLimited(ports, store, { at: ports.clock.now(), kind: ReportKind.ForgedCall, data: { call: `${name} by ${owner}` } }, DEMO_OWNER_CLAIMED_KEY, ONE_LINE_PER_MINUTE_MS)
-  return refusedCall([{ path: ROOT_PATH, code: ContractErrorCode.BadIdentifier }])
+  return refusedCall([{ path: RegistryErrorPath.Root, code: ContractErrorCode.BadIdentifier }])
 }
 
 export function callExport(context: UseCaseContext, name: KitExport | KitQuery, owner: string | null, args: readonly unknown[]): CallResult | KitVersion | boolean {

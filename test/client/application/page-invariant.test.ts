@@ -1,7 +1,7 @@
 import { CALL_DONE, KitExport, ReplyKind, type Panel } from '@openmemorykit/ui/contract'
 import { describe, expect, it } from 'vitest'
 import { handleContractCall } from '../../../src/client/application/contract-call'
-import { READY_INTERVAL_MS, receiveReady } from '../../../src/client/application/page-link'
+import { READY_INTERVAL_MS, receiveReady } from '../../../src/client/application/boot-page'
 import { namespaceId } from '../../../src/protocol/namespaced-id'
 import { FixtureOwner } from '../../fixtures/owned'
 import { ADD_PANEL, LIST_PANEL } from '../../fixtures/panels'

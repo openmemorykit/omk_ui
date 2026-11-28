@@ -1,6 +1,7 @@
 import { createSessionStore, INITIAL_CLIENT_SESSION, type ClientSession, type SessionStore } from '../../../src/client/application/session-state'
 import { createUseCaseContext, type UseCaseContext } from '../../../src/client/application/use-case-context'
-import { receiveReady, SESSION_TOKEN_FIELD } from '../../../src/client/application/page-link'
+import { receiveReady } from '../../../src/client/application/boot-page'
+import { SESSION_TOKEN_FIELD } from '../../../src/client/application/page-token'
 import type { ReportEnvelope } from '../../../src/shared/report/report-envelope'
 import type { ReportKind } from '../../../src/shared/report/report-kind'
 import { createClientPortsFake, type ClientPortsFake } from '../fakes/client-ports-fake'
