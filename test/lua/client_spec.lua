@@ -44,3 +44,21 @@ describe('the FiveM fake', function()
     assert.same({ { 1, 'notes' }, { 2, 'omk_ui' } }, seen)
   end)
 end)
+
+describe('loading lib/client.lua', function()
+  local world
+
+  before_each(function() world = FivemFake.install() end)
+  after_each(function() world:uninstall() end)
+
+  it('creates no global other than OmkUi', function()
+    local before = {}
+    for name in pairs(_G) do before[name] = true end
+    world:load_sdk()
+    local created = {}
+    for name in pairs(_G) do
+      if not before[name] then table.insert(created, name) end
+    end
+    assert.same({ 'OmkUi' }, created)
+  end)
+end)
