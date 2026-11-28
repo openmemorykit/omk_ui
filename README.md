@@ -78,6 +78,28 @@ The trace is off by default: no client traffic. `trace on all` targets the playe
 
 For developers: the calls of the kit (exports, contract) are read in `preview/scenarios/`. `src/client/application/demos/` replays these scenarios in game with `omk_ui demo`. A guide to create a menu from scratch will come with the SDK (milestone 4).
 
+## Lua SDK
+
+A Lua resource drives the kit through `lib/client.lua`, delivered in the `omk_ui` folder. Declare the dependency and load the file first, in the manifest of your resource:
+
+```lua
+dependency 'omk_ui'
+client_scripts { '@omk_ui/lib/client.lua', 'client.lua' }
+```
+
+The file creates one global table, `OmkUi`, with the same functions as the TypeScript SDK (`openMenu`, `pushMenu`, `openForm`, `updatePanel`, `closePanel`, `confirm`, `notify`, `addRadialEntry`, `removeRadialEntry`, `showPrompt`, `hidePrompt`, `version`) and the vocabularies of the contract (`OmkUi.ItemKind`, `OmkUi.CloseReason`...). A radial entry that opens a menu takes five lines:
+
+```lua
+OmkUi.addRadialEntry({ version = OmkUi.ContractVersion.V1, id = 'demo.main', label = 'Demo', description = 'A demo menu', icon = OmkUi.IconName.List }, function()
+  local items = { { kind = OmkUi.ItemKind.Action, id = 'hello', label = 'Hello' } }
+  OmkUi.openMenu({ version = OmkUi.ContractVersion.V1, kind = OmkUi.PanelKind.Menu, id = 'demo.list', title = 'Demo', items = items }, {
+    onSelect = function(itemId) OmkUi.notify({ version = OmkUi.ContractVersion.V1, tone = OmkUi.NotificationTone.Info, title = itemId }) end,
+  })
+end)
+```
+
+Use one SDK per resource: loading the Lua SDK and the TypeScript SDK in the same resource makes both register the `omk_ui_reply` export, and the last one wins without a sound. A complete menu in Lua and in TypeScript, with a fake kit to test it, is in [`openmemorykit/omk-examples`](https://github.com/openmemorykit/omk-examples).
+
 ## Layout
 
 - `omk_ui/`: folder delivered to servers (`fxmanifest.lua`, `config.lua`, `client/` and `server/` for the Lua config exports, `locales/`, `branding/`; `web/` and `dist/` are produced by the build)
@@ -218,6 +240,28 @@ Intentions : `up`, `down`, `left`, `right`, `confirm`, `back`, `tabNext`, `tabPr
 Le journal est coupé par défaut : aucun trafic client. `trace on all` vise les joueurs connectés à ce moment ; un joueur qui arrive ensuite n'est pas couvert, donc utilise `trace on <id>` pour lui. `trace.onStart = true` dans `config.lua` n'active le journal d'aucun client en 0.3.0 ; utilise `omk_ui trace on <id>`. Les démos enregistrent des entrées radiales qui restent jusqu'à `omk_ui close` ou un redémarrage, pour que F1 ait quelque chose à ouvrir. Elles utilisent les mêmes données que l'aperçu (plus bas).
 
 Pour les développeurs : les appels du kit (exports, contrat) se lisent dans `preview/scenarios/`. `src/client/application/demos/` rejoue ces scénarios en jeu par `omk_ui demo`. Un guide pour créer un menu de zéro viendra avec le SDK (jalon 4).
+
+## SDK Lua
+
+Une ressource Lua pilote le kit par `lib/client.lua`, livré dans le dossier `omk_ui`. Déclare la dépendance et charge ce fichier en premier, dans le manifeste de ta ressource :
+
+```lua
+dependency 'omk_ui'
+client_scripts { '@omk_ui/lib/client.lua', 'client.lua' }
+```
+
+Le fichier crée une seule table globale, `OmkUi`, avec les mêmes fonctions que le SDK TypeScript (`openMenu`, `pushMenu`, `openForm`, `updatePanel`, `closePanel`, `confirm`, `notify`, `addRadialEntry`, `removeRadialEntry`, `showPrompt`, `hidePrompt`, `version`) et les vocabulaires du contrat (`OmkUi.ItemKind`, `OmkUi.CloseReason`...). Une entrée radiale qui ouvre un menu tient en cinq lignes :
+
+```lua
+OmkUi.addRadialEntry({ version = OmkUi.ContractVersion.V1, id = 'demo.main', label = 'Demo', description = 'A demo menu', icon = OmkUi.IconName.List }, function()
+  local items = { { kind = OmkUi.ItemKind.Action, id = 'hello', label = 'Hello' } }
+  OmkUi.openMenu({ version = OmkUi.ContractVersion.V1, kind = OmkUi.PanelKind.Menu, id = 'demo.list', title = 'Demo', items = items }, {
+    onSelect = function(itemId) OmkUi.notify({ version = OmkUi.ContractVersion.V1, tone = OmkUi.NotificationTone.Info, title = itemId }) end,
+  })
+end)
+```
+
+Utilise un seul SDK par ressource : charger le SDK Lua et le SDK TypeScript dans la même ressource leur fait enregistrer tous deux l'export `omk_ui_reply`, et le dernier gagne sans bruit. Un menu complet en Lua et en TypeScript, avec un faux kit pour le tester, se trouve dans [`openmemorykit/omk-examples`](https://github.com/openmemorykit/omk-examples).
 
 ## Arborescence
 
