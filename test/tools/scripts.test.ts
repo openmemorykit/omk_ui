@@ -4,13 +4,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
+import { bundleProblems, REAL_BUNDLE_MIN_CHARS } from '../../tools/bundle-guard.mjs'
 import { buildScripts, readVersion, scriptOptions } from '../../tools/scripts.mjs'
 
 const BUILD_TIMEOUT = 60_000
 const RESOURCE_NAME = 'omk_ui'
 const WRONG_NAME = 'omk_ui_copy'
 const NATIVE_MISSING = /is not defined/
-const FUNCTION_WRAPPER = /^("use strict";)?\(\(\)=>\{[\s\S]*\}\)\(\);?\s*$/
+const COMMONJS_WARNING = /\[WARNING\][\s\S]*treated as a global variable/
 
 function temporaryFolder(): string {
   return mkdtempSync(join(tmpdir(), 'omk-scripts-'))
@@ -83,28 +84,10 @@ describe('tools/scripts options', () => {
 })
 
 describe('tools/scripts build', () => {
-  it('keeps the client free of module syntax and commonjs wrappers', async () => {
-    const { client } = await buildRepository()
-    expect(client).not.toMatch(/\brequire\(/)
-    expect(client).not.toMatch(/(^|[;}\n])import[\s{*"']/)
-    expect(client).not.toContain('__commonJS')
-  }, BUILD_TIMEOUT)
-
-  it.each(['client', 'server'] as const)('wraps the %s script in a function so it declares nothing in the shared global scope', async (side) => {
+  it.each(['client', 'server'] as const)('builds a %s script that the bundle guard accepts, with the real imports bundled in', async (side) => {
     const built = await buildRepository()
-    expect(built[side]).toMatch(FUNCTION_WRAPPER)
-  }, BUILD_TIMEOUT)
-
-  it('keeps the server a script that exports nothing', async () => {
-    const { server } = await buildRepository()
-    expect(server).not.toContain('module.exports')
-    expect(server).not.toMatch(/(^|[;}\n])(import|export)[\s{*"']/)
-  }, BUILD_TIMEOUT)
-
-  it('leaves no @citizenfx package in either script', async () => {
-    const { client, server } = await buildRepository()
-    expect(client).not.toContain('@citizenfx')
-    expect(server).not.toContain('@citizenfx')
+    expect(bundleProblems(built[side], side)).toEqual([])
+    expect(built[side].length).toBeGreaterThan(REAL_BUNDLE_MIN_CHARS)
   }, BUILD_TIMEOUT)
 
   it.each(['client', 'server'] as const)('refuses to start the %s script under another folder name with one line, touching no other native', async (side) => {
@@ -123,7 +106,7 @@ describe('tools/scripts build', () => {
 
   it('fails the build on an esbuild warning', async () => {
     const root = project('', "export const value = 1\nmodule.exports = value\n")
-    await expect(buildScripts(root)).rejects.toThrow(/commonjs-variable-in-esm|module/)
+    await expect(buildScripts(root)).rejects.toThrow(COMMONJS_WARNING)
   }, BUILD_TIMEOUT)
 
   it('writes both scripts under omk_ui/dist', async () => {
@@ -137,6 +120,6 @@ describe('tools/scripts build', () => {
     const root = project('', "export const value = 1\nmodule.exports = value\n")
     const run = spawnSync('node', [join(process.cwd(), 'tools/scripts.mjs')], { cwd: root, encoding: 'utf8' })
     expect(run.status).toBe(1)
-    expect(run.stderr).toContain('module')
+    expect(run.stderr).toMatch(COMMONJS_WARNING)
   }, BUILD_TIMEOUT)
 })

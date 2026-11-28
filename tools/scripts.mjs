@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { isMainModule } from './main-module.mjs'
 import { build, formatMessages } from 'esbuild'
 
 const DIST_FOLDER = 'omk_ui/dist'
@@ -49,4 +49,4 @@ async function main() {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (isMainModule(import.meta.url)) await main()
