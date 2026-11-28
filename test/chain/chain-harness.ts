@@ -1,4 +1,5 @@
-import type { ValueOf } from '@openmemorykit/core/shared'
+import { createClientEvents, createServerEvents, isPlayerSource, type ClientEvents, type RejectedEvent, type ServerEvents, type ValueOf } from '@openmemorykit/core/shared'
+import { createEventBus, createSerializationFake, EmptyTableShape, type EventBus } from '@openmemorykit/core/testing'
 import type { Reply } from '@openmemorykit/ui/contract'
 import { createClientKit, type ClientKit } from '../../src/client/application/client-kit'
 import type { NuiPort, ServerChannel } from '../../src/client/application/ports'
@@ -8,12 +9,11 @@ import { FromPage, type FromPageMessage } from '../../src/protocol/from-page'
 import type { OwnedReply } from '../../src/protocol/stack'
 import type { ToPageMessage } from '../../src/protocol/to-page'
 import type { ClientChannel } from '../../src/server/application/ports'
-import { ALL_CLIENTS } from '../../src/server/application/ports'
 import type { OmkSubcommand } from '../../src/server/application/omk-subcommand'
 import { createServerKit } from '../../src/server/application/server-kit'
 import type { ServerKit } from '../../src/server/application/ports'
 import { DEFAULT_CONFIG } from '../../src/shared/config/config-schema'
-import type { ServerToClientCommand } from '../../src/shared/net/net-events'
+import { CLIENT_EVENT_SCHEMAS, netEventOf, NetEvent, SERVER_EVENT_SCHEMAS } from '../../src/shared/net/net-events'
 import type { ReportEnvelope } from '../../src/shared/report/report-envelope'
 import english from '../../omk_ui/locales/en.json'
 import french from '../../omk_ui/locales/fr.json'
@@ -43,6 +43,7 @@ export interface Chain {
   readonly pageReplies: PageReply[]
   readonly reportsToServer: ReportEnvelope[]
   readonly replyLines: string[]
+  readonly rejectedEvents: RejectedEvent[]
   settle(): void
   command(subcommand: OmkSubcommand, ...args: readonly string[]): readonly string[]
   holdPageMessages(type: FromPage): void
@@ -52,8 +53,6 @@ export interface Chain {
 interface Queues {
   readonly toPage: string[]
   readonly toClient: string[]
-  readonly toServer: string[]
-  readonly toClientKit: string[]
   readonly heldPageTypes: Set<string>
   readonly heldFlows: Set<HeldFlow>
   readonly sessionTokens: string[]
@@ -82,32 +81,32 @@ function forwardingNui(queues: Queues): NuiPort & ReturnType<typeof createNuiFak
   }
 }
 
-function forwardingServerChannel(queues: Queues, reports: ReportEnvelope[]): ServerChannel & { readonly reports: readonly ReportEnvelope[] } {
+function reportingServerChannel(queues: Queues, reports: ReportEnvelope[], send: (envelope: ReportEnvelope) => void): ServerChannel & { readonly reports: readonly ReportEnvelope[] } {
   return {
     report(envelope) {
       reports.push(envelope)
-      if (!queues.heldFlows.has(HeldFlow.Reports)) queues.toServer.push(roundTrip(envelope))
+      if (!queues.heldFlows.has(HeldFlow.Reports)) send(envelope)
     },
     reports,
   }
 }
 
-function forwardingClientChannel(queues: Queues, recorder: ServerPortsFake['clients']): ClientChannel & ServerPortsFake['clients'] {
+function recordingClientChannel(recorder: ServerPortsFake['clients'], events: ServerEvents<typeof SERVER_EVENT_SCHEMAS>): ClientChannel & ServerPortsFake['clients'] {
   return {
     ...recorder,
     send(target, command) {
       recorder.send(target, command)
-      if (target === CHAIN_PLAYER || target === ALL_CLIENTS) queues.toClientKit.push(roundTrip(command))
+      events.emitToClient(target, netEventOf(command), command)
     },
   }
 }
 
-function serverPorts(queues: Queues): ServerPortsFake {
+function serverPorts(): ServerPortsFake {
   const ports = createServerPortsFake([CHAIN_PLAYER], SERVER_START_AT)
   ports.locales.setBundle('fr', { language: 'fr', messages: french })
   ports.locales.setBundle('en', { language: 'en', messages: english })
   ports.convars.set('version', ARTIFACT_CONVAR)
-  return { ...ports, clients: forwardingClientChannel(queues, ports.clients) }
+  return ports
 }
 
 function pageStore(queues: Queues, page: Fakes): UiStore {
@@ -128,34 +127,28 @@ interface Wiring {
   readonly queues: Queues
   readonly store: UiStore
   readonly page: Fakes
-  readonly kit: () => ClientKit
-  readonly serverKit: () => ServerKit
-  readonly server: ServerPortsFake
+  readonly bus: EventBus
+  readonly kit: ClientKit
   readonly pageReplies: PageReply[]
 }
 
 function settleOnce(wiring: Wiring): boolean {
-  const { queues, store, page, server } = wiring
+  const { queues, store, page, bus } = wiring
   const toPage = queues.toPage.shift()
   if (toPage !== undefined) store.dispatch(withoutToken(toPage))
   const toClient = queues.toClient.shift()
   if (toClient !== undefined) deliverToClient(wiring, JSON.parse(toClient) as FromPageMessage)
-  const toServer = queues.toServer.shift()
-  if (toServer !== undefined) {
-    server.clock.advance(REPORT_REFILL_MS)
-    wiring.serverKit().report(CHAIN_PLAYER, JSON.parse(toServer))
-  }
-  const command = queues.toClientKit.shift()
-  if (command !== undefined) wiring.kit().serverCommand(JSON.parse(command) as ServerToClientCommand)
+  const networkWaiting = bus.pendingNetwork() > 0
+  bus.deliverNetwork()
   const frame = page.frames.shift()
   frame?.()
-  return [toPage, toClient, toServer, command, frame].some((step) => step !== undefined)
+  return [toPage, toClient, frame].some((step) => step !== undefined) || networkWaiting
 }
 
 function deliverToClient(wiring: Wiring, message: FromPageMessage): void {
   if (wiring.queues.heldPageTypes.has(message.type)) return
   recordPageReplies(message, wiring.pageReplies)
-  wiring.kit().pageMessage(message.type, { ...message, [SESSION_TOKEN_FIELD]: wiring.queues.sessionTokens.at(-1) ?? '' })
+  wiring.kit.pageMessage(message.type, { ...message, [SESSION_TOKEN_FIELD]: wiring.queues.sessionTokens.at(-1) ?? '' })
 }
 
 function settle(wiring: Wiring): void {
@@ -165,19 +158,36 @@ function settle(wiring: Wiring): void {
   throw new Error('the chain never settled')
 }
 
+function listenToServerCommands(events: ClientEvents<typeof CLIENT_EVENT_SCHEMAS>, kit: ClientKit): void {
+  events.onFromServer(NetEvent.Trace, (command) => kit.serverCommand(command))
+  events.onFromServer(NetEvent.Notify, (command) => kit.serverCommand(command))
+  events.onFromServer(NetEvent.Command, (command) => kit.serverCommand(command))
+}
+
 export function createChain(): Chain {
-  const queues: Queues = { toPage: [], toClient: [], toServer: [], toClientKit: [], heldPageTypes: new Set(), heldFlows: new Set(), sessionTokens: [] }
+  const queues: Queues = { toPage: [], toClient: [], heldPageTypes: new Set(), heldFlows: new Set(), sessionTokens: [] }
   const reportsToServer: ReportEnvelope[] = []
   const replyLines: string[] = []
   const pageReplies: PageReply[] = []
+  const rejectedEvents: RejectedEvent[] = []
+  const bus = createEventBus(createSerializationFake(EmptyTableShape.List))
+  const clientEvents = createClientEvents(CLIENT_EVENT_SCHEMAS, bus.client(CHAIN_PLAYER), (rejected) => void rejectedEvents.push(rejected))
+  const serverEvents = createServerEvents(SERVER_EVENT_SCHEMAS, bus.server(), (rejected) => void rejectedEvents.push(rejected))
   const base = createClientPortsFake(CLIENT_START_AT)
-  const client: ClientPortsFake = { ...base, nui: forwardingNui(queues), server: forwardingServerChannel(queues, reportsToServer) }
-  const server = serverPorts(queues)
+  const client: ClientPortsFake = { ...base, nui: forwardingNui(queues), server: reportingServerChannel(queues, reportsToServer, (envelope) => clientEvents.emitToServer(NetEvent.Report, envelope)) }
+  const serverBase = serverPorts()
+  const server: ServerPortsFake = { ...serverBase, clients: recordingClientChannel(serverBase.clients, serverEvents) }
   const page = createFakes()
   const store = pageStore(queues, page)
   const kit = createClientKit(client, DEFAULT_CONFIG, KIT_VERSION)
   const serverKit = createServerKit(server, KIT_VERSION)
-  const wiring: Wiring = { queues, store, page, server, pageReplies, kit: () => kit, serverKit: () => serverKit }
+  listenToServerCommands(clientEvents, kit)
+  bus.server().onFromClient(NetEvent.Report, (raw, source) => {
+    if (!isPlayerSource(source)) return
+    server.clock.advance(REPORT_REFILL_MS)
+    serverKit.report(source, raw)
+  })
+  const wiring: Wiring = { queues, store, page, bus, kit, pageReplies }
   serverKit.started()
   queues.toClient.push(roundTrip({ type: FromPage.Ready }))
   settle(wiring)
@@ -191,6 +201,7 @@ export function createChain(): Chain {
     pageReplies,
     reportsToServer,
     replyLines,
+    rejectedEvents,
     settle: () => settle(wiring),
     command(subcommand, ...args) {
       const lines: string[] = []

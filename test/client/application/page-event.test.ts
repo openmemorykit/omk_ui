@@ -1,9 +1,11 @@
 import { CloseReason, KitExport, OpenBlocker, ReplyKind } from '@openmemorykit/ui/contract'
 import { describe, expect, it } from 'vitest'
+import { closeEverything } from '../../../src/client/application/close-everything'
 import { handleContractCall } from '../../../src/client/application/contract-call'
 import { applyPageEvent } from '../../../src/client/application/page-event'
-import { READY_INTERVAL_MS, receiveReady } from '../../../src/client/application/page-link'
+import { READY_INTERVAL_MS, receiveReady } from '../../../src/client/application/boot-page'
 import { firstOpenBlocker, OpenPurpose, openConditionsFrom } from '../../../src/client/domain/open-blockers'
+import { UiMode } from '../../../src/protocol/page-vocabulary'
 import { PAGE_EVENT_MAX_REPLIES } from '../../../src/protocol/page-event'
 import { ToPage } from '../../../src/protocol/to-page'
 import type { OwnedReply, StackEntry } from '../../../src/protocol/stack'
@@ -15,6 +17,8 @@ import { REMOVE_CONFIRM } from '../../fixtures/surfaces'
 import { createReadyHarness, tracedOfKind, withToken, type UseCaseHarness } from './use-case-harness'
 
 const TWO_BOOTS = 2
+const THREE_BOOTS = 3
+const FORCED_BOOT_INTERVAL_MS = 1000
 
 const LIST_ENTRY: StackEntry = { panelId: OWNED_LIST_PANEL.panel.id, owner: FixtureOwner.Whitelist }
 const FUTURE_SEQ = 99
@@ -31,6 +35,7 @@ function withListOpen(): UseCaseHarness {
 }
 
 const backFromList: OwnedReply = { owner: FixtureOwner.Whitelist, reply: PAGE_REPLIES[ReplyKind.PanelClosed] }
+const PAGE_CLOSED_BY_CLOSE_ALL = { kind: ReplyKind.PanelClosed, panelId: OWNED_LIST_PANEL.panel.id, reason: CloseReason.CloseAll } as const
 const radialSelection: OwnedReply = { owner: FixtureOwner.Garage, reply: { ...PAGE_REPLIES[ReplyKind.RadialSelected], entryId: 'garage/main' } }
 
 function blockerFor(harness: UseCaseHarness, caller: string): OpenBlocker | null {
@@ -104,6 +109,23 @@ describe('applyPageEvent', () => {
     expect(harness.ports.replies.attempts).toStrictEqual([])
   })
 
+  it('prints one console line when it forces a Boot', () => {
+    const harness = withListOpen()
+    sendEvent(harness, FUTURE_SEQ, [], [])
+    expect(harness.ports.console.printed).toStrictEqual(['[omk_ui] page rebooted: its stack snapshot could not be reconciled'])
+  })
+
+  it('forces at most one Boot per second, however many unreconcilable events arrive', () => {
+    const harness = withListOpen()
+    sendEvent(harness, FUTURE_SEQ, [], [])
+    sendEvent(harness, FUTURE_SEQ, [], [])
+    sendEvent(harness, FUTURE_SEQ, [], [])
+    expect(harness.ports.nui.boots).toHaveLength(TWO_BOOTS)
+    harness.ports.clock.advance(FORCED_BOOT_INTERVAL_MS)
+    sendEvent(harness, FUTURE_SEQ, [], [])
+    expect(harness.ports.nui.boots).toHaveLength(THREE_BOOTS)
+  })
+
   it('tells the owner of a panel it closed before the forced Boot, once', () => {
     const harness = withListOpen()
     handleContractCall(harness.context, KitExport.ClosePanel, FixtureOwner.Whitelist, [LIST_PANEL.id])
@@ -149,6 +171,32 @@ describe('gate transitions from the page', () => {
   it('starts the cooldown on CloseAll', () => {
     const harness = withListOpen()
     sendEvent(harness, 1, [], [{ owner: FixtureOwner.Whitelist, reply: { kind: ReplyKind.PanelClosed, panelId: OWNED_LIST_PANEL.panel.id, reason: CloseReason.CloseAll } }])
+    expect(blockerFor(harness, FixtureOwner.Garage)).toBe(OpenBlocker.Cooldown)
+  })
+
+  it('does not start the cooldown when the administration closed everything', () => {
+    const harness = withListOpen()
+    harness.store.write({ ...harness.store.read(), mode: UiMode.Panels })
+    closeEverything(harness.context)
+    sendEvent(harness, harness.store.read().registry.commandSeq, [], [{ owner: FixtureOwner.Whitelist, reply: PAGE_CLOSED_BY_CLOSE_ALL }])
+    expect(blockerFor(harness, FixtureOwner.Garage)).toBeNull()
+  })
+
+  it('starts the cooldown on a later CloseAll of the player, once the administration close was answered', () => {
+    const harness = withListOpen()
+    harness.store.write({ ...harness.store.read(), mode: UiMode.Panels })
+    closeEverything(harness.context)
+    const closeSeq = harness.store.read().registry.commandSeq
+    sendEvent(harness, closeSeq, [], [{ owner: FixtureOwner.Whitelist, reply: PAGE_CLOSED_BY_CLOSE_ALL }])
+    sendEvent(harness, closeSeq, [], [{ owner: FixtureOwner.Whitelist, reply: PAGE_CLOSED_BY_CLOSE_ALL }])
+    expect(blockerFor(harness, FixtureOwner.Garage)).toBe(OpenBlocker.Cooldown)
+  })
+
+  it('still starts the cooldown on a CloseAll the page sent before it applied the administration close', () => {
+    const harness = withListOpen()
+    harness.store.write({ ...harness.store.read(), mode: UiMode.Panels })
+    closeEverything(harness.context)
+    sendEvent(harness, 1, [], [{ owner: FixtureOwner.Whitelist, reply: PAGE_CLOSED_BY_CLOSE_ALL }])
     expect(blockerFor(harness, FixtureOwner.Garage)).toBe(OpenBlocker.Cooldown)
   })
 

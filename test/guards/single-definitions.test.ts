@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 
 const SOURCE_FOLDER = 'src'
 const REPORT_LIMIT_LITERALS = /\b(2048|8192)\b/
-const CLOSE_COMMAND_DECLARATION = /^export (type|interface) CloseCommand\b/m
+const STACK_CLOSE_COMMAND_DECLARATION = /^export (type|interface) StackCloseCommand\b/m
+const BARE_CLOSE_COMMAND_DECLARATION = /^export (type|interface) CloseCommand\b/m
 const LOCALE_NAME_PATTERN_COPY = /\[a-z\]\{2\}/
 const OWN_TRY_BLOCK = /\btry\b/
 const RESERVED_KEY_LIST_COPY = /getOwnPropertyNames\(Object\.prototype\)/
@@ -21,8 +22,9 @@ function filesMatching(pattern: RegExp): string[] {
 }
 
 describe('definitions that live in one place', () => {
-  it('declares CloseCommand once, so the stack and the network never share the name', () => {
-    expect(filesMatching(CLOSE_COMMAND_DECLARATION)).toStrictEqual(['src/client/domain/registry-stack.ts'])
+  it('names the stack close command apart from the network one, so they never share a name', () => {
+    expect(filesMatching(STACK_CLOSE_COMMAND_DECLARATION)).toStrictEqual(['src/client/domain/registry-stack.ts'])
+    expect(filesMatching(BARE_CLOSE_COMMAND_DECLARATION)).toStrictEqual([])
   })
 
   it('lists the reserved object keys once, in reserved-keys.ts', () => {

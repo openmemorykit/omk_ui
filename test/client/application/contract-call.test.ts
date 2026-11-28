@@ -30,6 +30,13 @@ describe('callExport', () => {
     expect(callExport(createHarness({ ...INITIAL_CLIENT_SESSION, mode: UiMode.Panels }).context, KitQuery.IsOpen, null, [])).toBe(true)
   })
 
+  it.each(['toString', 'constructor', 'unknownExport'])('refuses the export name %s that is not in the vocabulary, instead of throwing', (name) => {
+    const harness = createReadyHarness()
+    const result = callExport(harness.context, name as KitExport, FixtureOwner.Whitelist, [LIST_PANEL]) as CallResult
+    expect(refusalCode(result)).toBe(ContractErrorCode.UnknownValue)
+    expect(harness.store.read().registry.stack).toStrictEqual([])
+  })
+
   it('handles every other export as a contract call', () => {
     expect(callExport(createReadyHarness().context, KitExport.OpenPanel, FixtureOwner.Whitelist, [LIST_PANEL])).toStrictEqual(CALL_DONE)
   })

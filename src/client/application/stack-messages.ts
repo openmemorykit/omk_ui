@@ -5,7 +5,7 @@ import { StackCommandKind, type RegistryState, type StackCommand } from '../doma
 import { UNAPPLIED_COMMANDS_MAX, type ShowConfirmCommand } from '../domain/registry-stack'
 import { declinedConfirmReply, deliverReplies, panelClosedReply } from './owner-replies'
 import { withPanelsSentBy } from './panels-on-page'
-import { forceBoot } from './page-link'
+import { forceBoot } from './boot-page'
 import { updateBookkeeping, type UseCaseContext } from './use-case-context'
 
 function confirmMessage(command: ShowConfirmCommand, registry: RegistryState): ToPageMessage | null {

@@ -1,5 +1,5 @@
 import { applyPageEvent } from '../../../src/client/application/page-event'
-import { SESSION_TOKEN_FIELD } from '../../../src/client/application/page-link'
+import { SESSION_TOKEN_FIELD } from '../../../src/client/application/page-token'
 import { FromPage, type FromPageMessage } from '../../../src/protocol/from-page'
 import { Intent, IntentPhase } from '../../../src/protocol/intents'
 import type { ToPageMessage } from '../../../src/protocol/to-page'

@@ -161,8 +161,7 @@ export function dropOwner(registry: RegistryState, owner: string): RegistryChang
   return issueCommand(remaining, othersThan(registry.stack, owner), { kind: StackCommandKind.DropOwner, owner })
 }
 
-export function closeAll(registry: RegistryState): RegistryChange {
-  if (registry.stack.length === 0 && registry.confirms.length === 0) return { registry, command: null }
+export function closeAll(registry: RegistryState): IssuedCommand<RegistryState> {
   return issueCommand(registry, [], { kind: StackCommandKind.CloseAll })
 }
 

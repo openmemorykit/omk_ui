@@ -3,7 +3,7 @@ import { FromPage, type FromPageMessageOf } from '../../protocol/from-page'
 import { safeParseReportEnvelope } from '../../shared/report/report-envelope'
 import { ReportKind } from '../../shared/report/report-kind'
 import { printLimitedLine } from './limited-console'
-import { isAuthenticPageCallback } from './page-link'
+import { isAuthenticPageCallback } from './page-token'
 import { ONE_LINE_PER_MINUTE_MS, traceLine } from './trace'
 import type { UseCaseContext } from './use-case-context'
 
