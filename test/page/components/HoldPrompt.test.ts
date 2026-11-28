@@ -1,15 +1,17 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { PromptMode } from '@openmemorykit/ui/contract'
 import { shallowRef } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import HoldPrompt from '../../../src/page/components/HoldPrompt.vue'
 import holdPromptSource from '../../../src/page/components/HoldPrompt.vue?raw'
 import { UI_CONTEXT } from '../../../src/page/components/use-ui'
 import { createInitialState, type UiState } from '../../../src/page/domain/ui-state'
 import { Modality } from '../../../src/protocol/intents'
 import { PromptState } from '../../../src/protocol/page-vocabulary'
+import { promptView } from '../../../src/page/application/views/prompt-view'
 import { prompt, translate } from '../application/views/helpers'
 import { REDUCED_MOTION_CUT_SELECTOR } from '../theme/reduced-motion'
+import { installComponentStyle, keyframeEnds } from './fixtures/component-style'
 
 const HOLD_MS = 1_500
 const ARC_COUNT = 2
@@ -22,7 +24,7 @@ function stateWith(mode: PromptMode, state: PromptState | null, overrides: Parti
 
 function render(state: UiState): VueWrapper {
   const context = { state: shallowRef(state), dispatch: (): void => undefined, translate, viewport: shallowRef(VIEWPORT) }
-  return mount(HoldPrompt, { global: { provide: { [UI_CONTEXT as symbol]: context } } })
+  return mount(HoldPrompt, { attachTo: document.body, global: { provide: { [UI_CONTEXT as symbol]: context } } })
 }
 
 describe('HoldPrompt', () => {
@@ -70,10 +72,38 @@ describe('HoldPrompt', () => {
     expect(ring.attributes('style')).toContain('--ring-ms: 80ms')
   })
 
-  it('recedes the arcs from that start to the empty ring in the cancel duration', () => {
-    expect(holdPromptSource).toMatch(/\[data-state="cancelled"\][^{]*arc[^{]*\{[^}]*animation: omk-ring-recede-right var\(--ring-ms\)/)
-    expect(holdPromptSource).toMatch(/@keyframes omk-ring-recede-right \{\s*from \{ transform: rotate\(var\(--ring-right-from\)\); \}\s*to \{ transform: rotate\(-135deg\); \}/)
-    expect(holdPromptSource).toMatch(/@keyframes omk-ring-recede-left \{\s*from \{ transform: rotate\(var\(--ring-left-from\)\); \}\s*to \{ transform: rotate\(45deg\); \}/)
+  describe('with the stylesheet of the component', () => {
+    let removeStyle = (): void => undefined
+    beforeEach(() => {
+      removeStyle = installComponentStyle(holdPromptSource)
+    })
+    afterEach(() => {
+      removeStyle()
+      document.body.innerHTML = ''
+    })
+
+    const arcOf = (wrapper: VueWrapper, half: 'right' | 'left'): Element => wrapper.get(`.omk-prompt__half--${half} .omk-prompt__arc`).element
+
+    it('recedes each arc of a cancelled ring with its own animation, from where the hold stopped', () => {
+      const wrapper = render(stateWith(PromptMode.Hold, PromptState.Cancelled, {}, HELD_AT_CANCEL))
+      expect(getComputedStyle(arcOf(wrapper, 'right')).animation).toMatch(/^omk-ring-recede-right /)
+      expect(getComputedStyle(arcOf(wrapper, 'left')).animation).toMatch(/^omk-ring-recede-left /)
+      expect(keyframeEnds('omk-ring-recede-right').from).toBe('rotate(var(--ring-right-from))')
+      expect(keyframeEnds('omk-ring-recede-left').from).toBe('rotate(var(--ring-left-from))')
+    })
+
+    it('ends the recede on the empty ring, the angles the view starts a hold with', () => {
+      const empty = promptView(stateWith(PromptMode.Hold, null), translate)?.ringFrom
+      expect(keyframeEnds('omk-ring-recede-right').to).toBe(`rotate(${String(empty?.right)}deg)`)
+      expect(keyframeEnds('omk-ring-recede-left').to).toBe(`rotate(${String(empty?.left)}deg)`)
+    })
+
+    it('fills the arcs of a completed ring with the angles the view gives a full hold', () => {
+      const full = promptView(stateWith(PromptMode.Hold, PromptState.Holding, {}, 1), translate)?.ringFrom
+      const wrapper = render(stateWith(PromptMode.Hold, PromptState.Completed))
+      expect(getComputedStyle(arcOf(wrapper, 'right')).transform).toBe(`rotate(${String(full?.right)}deg)`)
+      expect(getComputedStyle(arcOf(wrapper, 'left')).transform).toBe(`rotate(${String(full?.left)}deg)`)
+    })
   })
 
   it('shows the completed ring', () => {

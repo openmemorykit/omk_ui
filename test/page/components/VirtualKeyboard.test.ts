@@ -1,6 +1,6 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { shallowRef } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { keyboardView, type KeyboardView } from '../../../src/page/application/views/keyboard-view'
 import VirtualKeyboard from '../../../src/page/components/VirtualKeyboard.vue'
 import { UI_CONTEXT, type UiContext } from '../../../src/page/components/use-ui'
@@ -10,6 +10,7 @@ import { LayerKind, createInitialState } from '../../../src/page/domain/ui-state
 import { openKeyboard, type KeyboardState } from '../../../src/page/domain/virtual-keyboard'
 import keyboardSource from '../../../src/page/components/VirtualKeyboard.vue?raw'
 import { translate } from '../application/views/column-fixtures'
+import { installComponentStyle } from './fixtures/component-style'
 
 const CURSOR = 3
 const LIMIT = 40
@@ -17,6 +18,7 @@ const ITEM = 'note'
 const SPACE_ROW = 3
 const SPACE_UNIT = 3
 const SPACE_INDEX = 2
+const MIN_TEXT_SIZE = '19px'
 
 function viewOf(change: Partial<KeyboardState> = {}): KeyboardView {
   const keyboard = { ...openKeyboard(KeyboardLanguage.French, '', LIMIT), ...change }
@@ -199,12 +201,31 @@ describe('VirtualKeyboard', () => {
     expect(long.length).toBeGreaterThan(0)
     for (const key of long) expect(key.find('.omk-key__label').classes()).toContain('omk-key__label--long')
     for (const key of keys.filter((entry) => entry.text().length === 1)) expect(key.find('.omk-key__label').classes()).not.toContain('omk-key__label--long')
-    const css = keyboardSource
-    const label = /\.omk-key__label\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
-    expect(label).toMatch(/max-width:\s*100%/)
-    expect(label).toMatch(/overflow:\s*hidden/)
-    expect(label).toMatch(/text-overflow:\s*ellipsis/)
-    expect(label).toMatch(/white-space:\s*nowrap/)
-    expect(/\.omk-key__label--long\s*\{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/font-size:\s*var\(--text-min\)/)
+  })
+
+  describe('with the stylesheet of the component', () => {
+    let removeStyle = (): void => undefined
+    beforeEach(() => {
+      removeStyle = installComponentStyle(keyboardSource)
+      document.documentElement.style.setProperty('--text-min', MIN_TEXT_SIZE)
+    })
+    afterEach(() => {
+      removeStyle()
+      document.documentElement.style.removeProperty('--text-min')
+      document.body.innerHTML = ''
+    })
+
+    it('clips a long key label to its key on one line, in the smallest text size', () => {
+      const { wrapper } = render(viewOf())
+      const label = wrapper.get('.omk-key__label--long').element
+      const style = getComputedStyle(label)
+      expect(style).toMatchObject({ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: MIN_TEXT_SIZE })
+    })
+
+    it('keeps a one-character label at the size of its key', () => {
+      const { wrapper } = render(viewOf())
+      const single = wrapper.findAll('.omk-key__label').find((label) => !label.classes().includes('omk-key__label--long'))
+      expect(getComputedStyle(single?.element as Element).fontSize).not.toBe(MIN_TEXT_SIZE)
+    })
   })
 })

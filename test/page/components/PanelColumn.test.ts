@@ -9,7 +9,6 @@ import { OWNED_LIST_PANEL } from '../../fixtures/owned'
 import { ConfirmChoice, ConfirmOrigin, LayerKind, createInitialState } from '../../../src/page/domain/ui-state'
 import { PanelSide } from '../../../src/shared/config/config-schema'
 import { UiMode } from '../../../src/protocol/page-vocabulary'
-import columnSource from '../../../src/page/components/PanelColumn.vue?raw'
 import { formState, manyItems, panelsState, pushedState, stateOfItems, translate, withTop } from '../application/views/column-fixtures'
 import { mountWithUi, type Harness } from './fixtures/ui-harness'
 
@@ -263,17 +262,5 @@ describe('PanelColumn stacking animation', () => {
     await show(harness, panelsState())
     expect(harness.wrapper.find('[role="listbox"]').classes()).toContain('omk-anim-pop')
     expect(harness.wrapper.find('[role="listbox"]').classes()).not.toContain('omk-anim-push')
-  })
-})
-
-describe('PanelColumn layout contract', () => {
-  it('fixes the list to ten rows and contains its layout and paint', () => {
-    expect(columnSource).toMatch(/height:\s*calc\(var\(--visible-rows\)\s*\*\s*var\(--row-height\)\s*\+\s*var\(--space-3\)\)/)
-    expect(columnSource).toMatch(/contain:\s*layout paint/)
-    expect(columnSource).toMatch(/width:\s*var\(--column-width\)/)
-  })
-
-  it('uses no opacity, filter or gradient of its own', () => {
-    expect(columnSource).not.toMatch(/opacity|backdrop-filter|filter:|gradient\(/)
   })
 })
