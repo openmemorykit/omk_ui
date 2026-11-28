@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { handleContractCall } from '../../src/client/application/contract-call'
 import { pumpFrame } from '../../src/client/application/pump-inputs'
 import { INITIAL_CLIENT_SESSION } from '../../src/client/application/session-state'
-import { receivePageSnapshot, requestSnapshot } from '../../src/client/application/snapshot'
+import { receivePageSnapshot, requestPageSnapshot } from '../../src/client/application/snapshot'
 import { PadControl, primePadSnapshot } from '../../src/client/domain/pad-snapshot'
 import { transition } from '../../src/page/domain/intent-engine'
 import { FromPage } from '../../src/protocol/from-page'
@@ -41,7 +41,7 @@ function clientReport(page: unknown): unknown {
   harness.ports.controls.setUsingKeyboard(false)
   harness.ports.controls.setPad({ ...NEUTRAL_PAD, held: new Set([PadControl.FrontendAccept]) })
   pumpFrame(harness.ports, harness.store, INPUT_DEFAULTS)
-  requestSnapshot(harness.context, REQUEST_ID)
+  requestPageSnapshot(harness.context, REQUEST_ID)
   receivePageSnapshot(harness.context, { requestId: REQUEST_ID, snapshot: page })
   return harness.ports.server.reports.find((report) => report.kind === ReportKind.Snapshot)
 }

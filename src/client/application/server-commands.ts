@@ -7,7 +7,7 @@ import { sendConsoleIntents } from './console-intents'
 import { playDemo } from './demos/play-demo'
 import { printLimitedLine } from './limited-console'
 import { receiveServerNotification } from './notify-inbox'
-import { requestSnapshot } from './snapshot'
+import { requestPageSnapshot } from './snapshot'
 import { switchTrace } from './switch-trace'
 import { ONE_LINE_PER_MINUTE_MS, traceLimited } from './trace'
 import type { UseCaseContext } from './use-case-context'
@@ -21,7 +21,7 @@ export function receiveServerCommand(context: UseCaseContext, command: ServerToC
       receiveServerNotification(context, command.notification)
       return
     case CommandKind.Snapshot:
-      requestSnapshot(context, command.requestId)
+      requestPageSnapshot(context, command.requestId)
       return
     case CommandKind.Demo:
       playDemo(context, command.demo)
