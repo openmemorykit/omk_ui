@@ -7,6 +7,7 @@ import { createReadyHarness } from './use-case-harness'
 
 const TEXT_PARAMETER = { name: 'text', schema: v.string(ContractErrorCode.WrongType) }
 const COUNT_PARAMETER = { name: 'count', schema: v.number(ContractErrorCode.WrongType) }
+const SECOND_VALUE = 2
 const CALL = { name: KitExport.Notify, owner: FixtureOwner.Garage }
 
 describe('withArguments', () => {
@@ -18,8 +19,8 @@ describe('withArguments', () => {
       seen.push(...values)
       return CALL_DONE
     })
-    expect(handler(harness.context, CALL, ['a', 2])).toStrictEqual(CALL_DONE)
-    expect(seen).toStrictEqual(['a', 2])
+    expect(handler(harness.context, CALL, ['a', SECOND_VALUE])).toStrictEqual(CALL_DONE)
+    expect(seen).toStrictEqual(['a', SECOND_VALUE])
   })
 
   it('refuses a missing argument with the name of its parameter as the path', () => {
