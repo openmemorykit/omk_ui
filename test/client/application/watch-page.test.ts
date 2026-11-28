@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { applyModeChanged } from '../../../src/client/application/apply-mode-changed'
 import { reserveForSelectedOwner, RESERVATION_MS } from '../../../src/client/application/reservation'
 import { FocusReleaseReason } from '../../../src/client/application/release-focus'
 import { INITIAL_CLIENT_SESSION, type ClientSession } from '../../../src/client/application/session-state'
@@ -95,5 +96,15 @@ describe('watchPage', () => {
     harness.ports.clock.advance(1)
     watchPage(harness.context)
     expect(harness.store.read().gate.reservedFor).toBeNull()
+  })
+
+  it('forgets an unanswered intent when the session returns to Idle, so the next opening starts with a clean wait', () => {
+    const harness = createReadyHarness()
+    sentIntents(harness, UiMode.Panels)
+    applyModeChanged(harness.ports, harness.store, { mode: UiMode.Idle })
+    harness.ports.clock.advance(PAGE_SILENCE_MS)
+    applyModeChanged(harness.ports, harness.store, { mode: UiMode.Panels })
+    watchPage(harness.context)
+    expect(tracedOfKind(harness, ReportKind.PageUnresponsive)).toStrictEqual([])
   })
 })
