@@ -8,6 +8,7 @@ import { REMOVE_CONFIRM } from '../../fixtures/surfaces'
 import { registryAfter } from './registry-helpers'
 
 const { Whitelist } = FixtureOwner
+const FIRST_SEQ = 1
 const CLOSE_ALL_SEQ = SHARED_STACK_SEQ.Push + 1
 
 const withListAndAdd = registryAfter(pushPanel(registryAfter(openPanel(EMPTY_REGISTRY, Whitelist, LIST_PANEL)), Whitelist, ADD_PANEL, LIST_PANEL.id))
@@ -27,8 +28,10 @@ describe('closeAll', () => {
     expect(closed.registry.confirms).toStrictEqual(confirming.confirms)
   })
 
-  it('issues no command when nothing is open', () => {
-    expect(closeAll(EMPTY_REGISTRY)).toStrictEqual({ registry: EMPTY_REGISTRY, command: null })
+  it('issues the command even when nothing is open, because the page may hold the radial', () => {
+    const closed = closeAll(EMPTY_REGISTRY)
+    expect(closed.command).toStrictEqual({ kind: StackCommandKind.CloseAll, seq: FIRST_SEQ })
+    expect(closed.registry.commandSeq).toBe(FIRST_SEQ)
   })
 
   it('is replayed as an empty stack over an older snapshot', () => {

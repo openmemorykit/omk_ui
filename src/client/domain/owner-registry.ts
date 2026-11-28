@@ -162,7 +162,6 @@ export function dropOwner(registry: RegistryState, owner: string): RegistryChang
 }
 
 export function closeAll(registry: RegistryState): RegistryChange {
-  if (registry.stack.length === 0 && registry.confirms.length === 0) return { registry, command: null }
   return issueCommand(registry, [], { kind: StackCommandKind.CloseAll })
 }
 
