@@ -34,7 +34,6 @@ export interface ColumnView {
   readonly rows: readonly ColumnRow[]
   readonly windowStart: number
   readonly rowCount: number
-  readonly hiddenBefore: number
   readonly hiddenAfter: number
   readonly counter: CounterView | null
   readonly canScrollUp: boolean
@@ -127,7 +126,6 @@ export function columnView(state: UiState, translate: Translate): ColumnView | n
     rows: Object.freeze(rows),
     windowStart: start,
     rowCount: total,
-    hiddenBefore: start,
     hiddenAfter: total - start - rows.length,
     counter: counterOf(panel, frame, translate),
     canScrollUp: first > NONE,
