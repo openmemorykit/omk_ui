@@ -5,6 +5,7 @@ import { ToPage } from '../../protocol/to-page'
 import { ReportKind } from '../../shared/report/report-kind'
 import { buildBootMessage } from './boot-message'
 import type { RegistryState } from '../domain/owner-registry'
+import { printLimitedLine } from './limited-console'
 import { deliverReplies, panelClosedReply } from './owner-replies'
 import { panelsLostByPage, panelsShownByBoot } from './panels-on-page'
 import type { RandomSource } from './ports'
@@ -13,6 +14,9 @@ import { ONE_LINE_PER_MINUTE_MS, traceLimited, traceLine } from './trace'
 import { updateBookkeeping, type UseCaseContext } from './use-case-context'
 
 export const READY_INTERVAL_MS = 1000
+export const FORCED_BOOT_INTERVAL_MS = 1000
+const FORCED_BOOT_KEY = 'forcedBoot'
+const FORCED_BOOT_LINE = 'page rebooted: its stack snapshot could not be reconciled'
 export const SESSION_TOKEN_FIELD = 'sessionToken'
 const TOKEN_RADIX = 36
 const TOKEN_DRAWS = 3
@@ -70,9 +74,18 @@ export function receiveReady(context: UseCaseContext): void {
   if (readyCount === FIRST_READY) ports.events.emitReady()
 }
 
+function isForcedBootTooSoon(context: UseCaseContext, now: number): boolean {
+  const { lastForcedBootAt } = context.bookkeeping.read()
+  return lastForcedBootAt !== null && now - lastForcedBootAt < FORCED_BOOT_INTERVAL_MS
+}
+
 export function forceBoot(context: UseCaseContext): void {
   const { token, lastReadyAt } = context.store.read().link
-  if (token !== null && lastReadyAt !== null) closeLostPanelsThenBoot(context, token, lastReadyAt)
+  const now = context.ports.clock.now()
+  if (token === null || lastReadyAt === null || isForcedBootTooSoon(context, now)) return
+  updateBookkeeping(context, { lastForcedBootAt: now })
+  printLimitedLine(context, FORCED_BOOT_KEY, ONE_LINE_PER_MINUTE_MS, FORCED_BOOT_LINE)
+  closeLostPanelsThenBoot(context, token, lastReadyAt)
 }
 
 function carriesToken(body: unknown, token: string | null): boolean {

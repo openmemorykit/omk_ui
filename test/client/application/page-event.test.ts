@@ -15,6 +15,8 @@ import { REMOVE_CONFIRM } from '../../fixtures/surfaces'
 import { createReadyHarness, tracedOfKind, withToken, type UseCaseHarness } from './use-case-harness'
 
 const TWO_BOOTS = 2
+const THREE_BOOTS = 3
+const FORCED_BOOT_INTERVAL_MS = 1000
 
 const LIST_ENTRY: StackEntry = { panelId: OWNED_LIST_PANEL.panel.id, owner: FixtureOwner.Whitelist }
 const FUTURE_SEQ = 99
@@ -102,6 +104,23 @@ describe('applyPageEvent', () => {
     sendEvent(harness, FUTURE_SEQ, [], [backFromList])
     expect(harness.ports.nui.boots).toHaveLength(TWO_BOOTS)
     expect(harness.ports.replies.attempts).toStrictEqual([])
+  })
+
+  it('prints one console line when it forces a Boot', () => {
+    const harness = withListOpen()
+    sendEvent(harness, FUTURE_SEQ, [], [])
+    expect(harness.ports.console.printed).toStrictEqual(['[omk_ui] page rebooted: its stack snapshot could not be reconciled'])
+  })
+
+  it('forces at most one Boot per second, however many unreconcilable events arrive', () => {
+    const harness = withListOpen()
+    sendEvent(harness, FUTURE_SEQ, [], [])
+    sendEvent(harness, FUTURE_SEQ, [], [])
+    sendEvent(harness, FUTURE_SEQ, [], [])
+    expect(harness.ports.nui.boots).toHaveLength(TWO_BOOTS)
+    harness.ports.clock.advance(FORCED_BOOT_INTERVAL_MS)
+    sendEvent(harness, FUTURE_SEQ, [], [])
+    expect(harness.ports.nui.boots).toHaveLength(THREE_BOOTS)
   })
 
   it('tells the owner of a panel it closed before the forced Boot, once', () => {
