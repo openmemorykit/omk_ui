@@ -21,8 +21,8 @@ function refusalCode(result: CallResult): ContractErrorCode | undefined {
 }
 
 describe('callExport', () => {
-  it('answers version() with the kit version passed in and the contract version', () => {
-    expect(callExport(createHarness().context, KitQuery.Version, FixtureOwner.Whitelist, [])).toStrictEqual({ kit: KIT_VERSION, contract: ContractVersion.V1 })
+  it('answers version() with the kit version passed in and the list of contract versions it supports', () => {
+    expect(callExport(createHarness().context, KitQuery.Version, FixtureOwner.Whitelist, [])).toStrictEqual({ kit: KIT_VERSION, contract: [ContractVersion.V1] })
   })
 
   it('answers isOpen() from the mode', () => {
