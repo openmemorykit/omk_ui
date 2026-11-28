@@ -183,11 +183,12 @@ describe('receive report: rate limit', () => {
     expect(summaries()).toHaveLength(TWO_SUMMARIES)
   })
 
-  it('limits a flood of reports from a player whose journal is cut as well', () => {
+  it('limits a flood of reports from a player whose journal is cut without printing anything about it', () => {
     const { ports, context } = createServerHarness()
     for (let sent = 0; sent < FLOOD; sent += 1) receiveReport(context, PLAYER, sampleReport(ReportKind.ModeChanged))
-    expect(ports.console.lines).toHaveLength(1)
-    expect(ports.console.lines[0]).toContain('Comptes rendus ignorés')
+    ports.clock.advance(SECOND)
+    receiveReport(context, PLAYER, sampleReport(ReportKind.ModeChanged))
+    expect(ports.console.lines).toStrictEqual([])
   })
 })
 

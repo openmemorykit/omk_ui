@@ -2,10 +2,11 @@ import { isPlainObject } from '@openmemorykit/core/shared'
 import { ReportKind } from '../../shared/report/report-kind'
 import { JSON_MAX_DEPTH } from '../../shared/report/json-value'
 import type { ReportEnvelope } from '../../shared/report/report-envelope'
+import { REPORT_MAX_BYTES } from '../../shared/report/report-limits'
 
 export const TRACE_CAPACITY = 100
 export const TRACE_MAX_BYTES = 65_536
-export const TRACE_LINE_MAX_BYTES = 2048
+export const TRACE_LINE_MAX_BYTES = REPORT_MAX_BYTES
 export const TRACE_LINE_MAX_NODES = 512
 export const TRACE_LINE_MAX_DEPTH = JSON_MAX_DEPTH
 

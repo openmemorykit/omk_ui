@@ -16,6 +16,7 @@ import { Modality } from '../../protocol/intents'
 import { NAMESPACED_ID_MAX_LENGTH, OWNER_MAX_LENGTH } from '../../protocol/namespaced-id'
 import { PromptState, UiMode } from '../../protocol/page-vocabulary'
 import { JsonObjectSchema } from './json-value'
+import { RequestIdentifierSchema } from '../request-identifier'
 import { ownStrictObject } from './own-strict-object'
 import { ReportKind } from './report-kind'
 
@@ -81,6 +82,6 @@ export const ReportPayloadSchema = {
     page: v.nullable(JsonObjectSchema),
     owners: v.pipe(v.array(OwnerUsageSchema), v.maxLength(SNAPSHOT_MAX_OWNERS)),
   }),
-  [ReportKind.ConfirmAsked]: ownStrictObject({ askId: Text, outcome: oneOf(AskOutcome), reason: v.exactOptional(v.picklist([...Object.values(OpenBlocker), ...Object.values(ContractErrorCode)])) }),
+  [ReportKind.ConfirmAsked]: ownStrictObject({ askId: RequestIdentifierSchema, outcome: oneOf(AskOutcome), reason: v.exactOptional(v.picklist([...Object.values(OpenBlocker), ...Object.values(ContractErrorCode)])) }),
   [ReportKind.DemoReply]: ownStrictObject({ owner: Owner, reply: oneOf(ReplyKind) }),
 } as const satisfies Readonly<Record<ReportKind, v.GenericSchema>>
