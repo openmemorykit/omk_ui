@@ -2,7 +2,8 @@ import type { ValueOf } from '@openmemorykit/core/shared'
 import type { HostBridge } from '../../application/ports'
 import { FromPage, type FromPageMessage } from '../../../protocol/from-page'
 import { ToPage, type ToPageMessage } from '../../../protocol/to-page'
-import { createOriginJournal, ORIGIN_PENDING_MAX } from './origin-journal'
+import { createPendingErrors, type PendingErrors } from './pending-errors'
+import { createOriginJournal, ORIGIN_PENDING_MAX, type OriginReport } from './origin-journal'
 
 export const SESSION_TOKEN_KEY = 'sessionToken'
 export const SESSION_TOKEN_MAX_LENGTH = 128
@@ -21,6 +22,7 @@ export const HostWarning = {
   QueuedBeforeBoot: 'queuedBeforeBoot',
   PendingDropped: 'pendingDropped',
   OriginJournalFailed: 'originJournalFailed',
+  OriginPendingDropped: 'originPendingDropped',
 } as const
 export type HostWarning = ValueOf<typeof HostWarning>
 
@@ -31,7 +33,6 @@ const JSON_CONTENT_TYPE = 'application/json; charset=UTF-8'
 const LINE_PREFIX = '[omk_ui] host'
 const DETAIL_MAX_LENGTH = 200
 const REDACTED = '<session token>'
-const START = 0
 const UNKNOWN_ERROR = 'unknown error'
 const TO_PAGE_TYPES: ReadonlySet<unknown> = new Set(Object.values(ToPage))
 const FROM_PAGE_TYPES: ReadonlySet<unknown> = new Set(Object.values(FromPage))
@@ -122,23 +123,6 @@ function createPoster(resourceName: string, post: typeof fetch, warn: Warn): Pos
   }
 }
 
-interface PendingErrors {
-  readonly add: (message: FromPageMessage) => boolean
-  readonly flush: () => void
-}
-
-function createPendingErrors(post: (message: FromPageMessage) => void, capacity: number): PendingErrors {
-  const pending: FromPageMessage[] = []
-  return {
-    add(message) {
-      if (pending.length >= capacity) return false
-      pending.push(message)
-      return true
-    },
-    flush: () => pending.splice(START).forEach(post),
-  }
-}
-
 function keepUntilBoot(message: FromPageMessage, pending: PendingErrors, warn: Warn): void {
   if (message.type === FromPage.PageError) warn(HostWarning.QueuedBeforeBoot, message.message)
   if (!pending.add(message)) warn(HostWarning.PendingDropped, `queue of ${String(PENDING_PAGE_ERRORS_MAX)} page errors is full`)
@@ -226,6 +210,18 @@ function createReadyRetry(win: Window, poster: Poster, shouldRetry: () => boolea
   return { send, stop, reset: () => void (retries = 0) }
 }
 
+function createOriginReporter(currentToken: TokenReader, send: (message: FromPageMessage) => void, pendingOrigins: PendingErrors, warn: Warn): OriginReport {
+  return (message) => {
+    if (currentToken() !== null) {
+      send(message)
+      return true
+    }
+    const queued = pendingOrigins.add(message)
+    if (!queued) warn(HostWarning.OriginPendingDropped, `queue of ${String(ORIGIN_PENDING_MAX)} origin lines is full`)
+    return queued
+  }
+}
+
 export function createFivemHost(win: Window, resourceName: string, post: typeof fetch, warn: (line: string) => void): HostBridge {
   let token: string | null = null
   const currentToken = (): string | null => token
@@ -241,11 +237,7 @@ export function createFivemHost(win: Window, resourceName: string, post: typeof 
     pending.flush()
     pendingOrigins.flush()
   }
-  const reportOrigin = (message: FromPageMessage): boolean => {
-    if (token === null) return pendingOrigins.add(message)
-    send(message)
-    return true
-  }
+  const reportOrigin = createOriginReporter(currentToken, send, pendingOrigins, gate)
   const onMessage = createMessageHandler(createOriginJournal(win, reportOrigin), adoptToken, registrations, gate)
   return {
     send,
