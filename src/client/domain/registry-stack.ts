@@ -82,7 +82,11 @@ function replayCommand(entries: readonly StackEntry[], command: StackCommand): r
   }
 }
 
+const NOTHING_APPLIED = 0
+
 export function pageAppliedCommandSeq(registry: StackState): number {
+  // At the cap, older commands may have been forgotten: the oldest one kept no longer bounds what the page applied.
+  if (registry.unapplied.length >= UNAPPLIED_COMMANDS_MAX) return NOTHING_APPLIED
   const oldestUnapplied = registry.unapplied[0]
   return oldestUnapplied === undefined ? registry.commandSeq : oldestUnapplied.seq - 1
 }
