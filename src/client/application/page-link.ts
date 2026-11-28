@@ -51,7 +51,6 @@ function bootPage(context: UseCaseContext, token: string, readyAt: number): void
   updateBookkeeping(context, { panelsOnPage: panelsShownByBoot(registry), bootCommandSeq: registry.commandSeq })
   ports.nui.sendBoot(buildBootMessage(ports, registry), token)
   queued.forEach((notification) => ports.nui.send({ type: ToPage.Notify, notification }))
-  ports.events.emitReady()
 }
 
 function closeLostPanelsThenBoot(context: UseCaseContext, token: string, readyAt: number): void {
@@ -68,6 +67,7 @@ export function receiveReady(context: UseCaseContext): void {
   updateBookkeeping(context, { readyCount })
   if (readyCount > FIRST_READY) traceLine(ports, store, { at: now, kind: ReportKind.PageReloaded, data: { readyCount } })
   closeLostPanelsThenBoot(context, freshToken(ports.random, readyCount), now)
+  if (readyCount === FIRST_READY) ports.events.emitReady()
 }
 
 export function forceBoot(context: UseCaseContext): void {

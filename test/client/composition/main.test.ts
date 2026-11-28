@@ -25,6 +25,8 @@ const KEY_MAPPING_COUNT = 2
 const GLYPH_SET_ARGUMENT = 'xbox'
 const SNAPSHOT_TIMER_MS = 2001
 const SNAPSHOT_REQUEST_ID = 5
+const RELOAD_DELAY_MS = 1000
+const RELOADED_BOOT_COUNT = 2
 const FIRST_EARLY_FAILURE = 'first early message failed'
 
 type Handler = (...args: never[]) => unknown
@@ -161,6 +163,16 @@ describe('client main', () => {
     expect(bootAt).toBeGreaterThan(names.lastIndexOf('RegisterKeyMapping'))
     expect(bootAt).toBeGreaterThan(names.lastIndexOf('exports'))
     expect(readyAt).toBeGreaterThan(names.lastIndexOf('exports'))
+  })
+
+  it('announces omk_ui:ready at the first Boot only, not at a page reload', async () => {
+    const client = await startClient()
+    const announcements = (): number => client.natives.callsOf(EMIT_NATIVE).filter(([name]) => name === READY_EVENT).length
+    becomeReady(client)
+    gameTime += RELOAD_DELAY_MS
+    becomeReady(client)
+    expect(sentToPage(client).filter((type) => type === ToPage.Boot)).toHaveLength(RELOADED_BOOT_COUNT)
+    expect(announcements()).toBe(1)
   })
 
   it('registers the exports, which answer with the kit version', async () => {
