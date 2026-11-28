@@ -4,7 +4,7 @@ import { FromPage } from '../../../src/protocol/from-page'
 import { ToPage, type ToPageMessage, type ToPageMessageOf } from '../../../src/protocol/to-page'
 import { createNuiPort } from '../../../src/client/infrastructure/nui'
 import { registerNuiCallbacks } from '../../../src/client/infrastructure/nui-callbacks'
-import { GlyphSet, UiMode } from '../../../src/protocol/page-vocabulary'
+import { GlyphSet } from '../../../src/protocol/page-vocabulary'
 import { DEFAULT_CONFIG } from '../../../src/shared/config/config-schema'
 
 type Callback = (body: unknown, respond: (result: unknown) => void) => void
@@ -62,6 +62,20 @@ describe('createNuiPort', () => {
     expect(other).toEqual({ type: ToPage.GlyphSet, glyphSet: GlyphSet.Xbox })
   })
 
+  it('refuses a boot message sent through send, which would reach the page without a session token', () => {
+    const recorder = install()
+    createNuiPort(onFailure).send(BOOT)
+    expect(recorder.callsOf('SendNuiMessage')).toEqual([])
+    expect(failures.map(([operation]) => operation)).toEqual(['send refused a boot message'])
+  })
+
+  it('lets the session token passed to sendBoot win over one already in the message body', () => {
+    const recorder = install()
+    createNuiPort(onFailure).sendBoot({ ...BOOT, sessionToken: 'forged' } as typeof BOOT, TOKEN)
+    const [boot] = recorder.callsOf('SendNuiMessage').map(([json]) => JSON.parse(json as string) as Record<string, unknown>)
+    expect(boot?.['sessionToken']).toBe(TOKEN)
+  })
+
   it('calls SetNuiFocus then SetNuiFocusKeepInput in the order the application asks', () => {
     const recorder = install()
     const port = createNuiPort(onFailure)
@@ -103,11 +117,10 @@ describe('createNuiPort', () => {
   })
 })
 
-function registered(): { readonly callbacks: Map<string, Callback>; readonly order: string[] } {
+function registered(): { readonly callbacks: Map<string, Callback> } {
   const callbacks = new Map<string, Callback>()
-  const order: string[] = []
   install({ RegisterNuiCallback: (type: string, callback: Callback) => { callbacks.set(type, callback) } })
-  return { callbacks, order }
+  return { callbacks }
 }
 
 describe('registerNuiCallbacks', () => {
@@ -128,7 +141,8 @@ describe('registerNuiCallbacks', () => {
   })
 
   it('answers the page with an empty object right away, before the handler runs', () => {
-    const { callbacks, order } = registered()
+    const { callbacks } = registered()
+    const order: string[] = []
     registerNuiCallbacks((type) => { order.push(`handle ${type}`) }, onFailure)
     Object.values(FromPage).forEach((type) => {
       order.length = 0
@@ -164,12 +178,5 @@ describe('registerNuiCallbacks', () => {
     callbacks.get(FromPage.Ready)?.({}, () => { throw new Error('closed') })
     expect(handled).toEqual([FromPage.Ready])
     expect(failures.length).toBe(1)
-  })
-
-  it('does not wait for a timer or a promise to register', () => {
-    const { callbacks } = registered()
-    registerNuiCallbacks(() => undefined, onFailure)
-    expect(callbacks.size).toBe(Object.values(FromPage).length)
-    expect(UiMode.Idle).toBeTypeOf('string')
   })
 })

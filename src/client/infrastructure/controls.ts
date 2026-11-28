@@ -8,12 +8,12 @@ const KEYBOARD_PAD_INDEX = 2
 const SIGNED_BINDING_FLAG = 0x80000000
 const BOTH_GROUPS: readonly ControlGroup[] = Object.freeze([ControlGroup.Main, ControlGroup.Frontend])
 const MAIN_GROUP: readonly ControlGroup[] = Object.freeze([ControlGroup.Main])
-const CONTROLS_READ_ON_MAIN_GROUP_ONLY_BY_SPEC: ReadonlySet<number> = new Set([PadControl.NextCamera, INTERACT_CONTROL, PUSH_TO_TALK_CONTROL])
+const CONTROLS_READ_ON_MAIN_GROUP_ONLY_UNMEASURED_ON_D2: ReadonlySet<number> = new Set([PadControl.NextCamera, INTERACT_CONTROL, PUSH_TO_TALK_CONTROL])
 const PAD_BUTTON_CONTROLS: readonly PadControl[] = Object.freeze(PAD_INTENTS.map(([control]) => control))
 const NEUTRAL_READING: PadReading = Object.freeze({ held: new Set<PadControl>(), stick: Object.freeze({ x: 0, y: 0 }) })
 
 function groupsOf(control: number): readonly ControlGroup[] {
-  return CONTROLS_READ_ON_MAIN_GROUP_ONLY_BY_SPEC.has(control) ? MAIN_GROUP : BOTH_GROUPS
+  return CONTROLS_READ_ON_MAIN_GROUP_ONLY_UNMEASURED_ON_D2.has(control) ? MAIN_GROUP : BOTH_GROUPS
 }
 
 function isHeld(control: number): boolean {
