@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { RADIAL_SELECTOR, runChecks } from './capture/checks.mjs'
 import { buildMatrix, captureUrl } from './capture/matrix.mjs'
-import { freezePromptRing, PROMPT_RING_FRACTION, settleAnimations, surveyPage } from './capture/page-scripts.mjs'
+import { freezePromptRing, PROMPT_RING_FRACTION, settleAnimations, surveyPageScript } from './capture/page-scripts.mjs'
 import { serveStatic } from './capture/serve.mjs'
 
 const PLAYWRIGHT_MODULE = '/pw'
@@ -41,7 +41,7 @@ async function capturePage(browser, base, out, capture) {
     if (ready) {
       await page.evaluate(settleAnimations)
       await page.evaluate(freezePromptRing, PROMPT_RING_FRACTION)
-      survey = await page.evaluate(surveyPage, RADIAL_SELECTOR)
+      survey = await page.evaluate(surveyPageScript(RADIAL_SELECTOR))
     }
   } catch (error) {
     failures.push({ check: 'capture-error', message: String(error instanceof Error ? error.message : error).split('\n')[0] })

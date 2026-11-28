@@ -203,11 +203,12 @@ describe('checkContrast', () => {
     expect(checksOf(checkContrast(survey({ texts: [tinted] }), 'day'))).toEqual(['contrast'])
   })
 
-  it('holds a text outside the three roles, such as a grey written in a component, to a floor of 3:1', () => {
+  it('holds a text outside the three roles, such as a grey written in a component, to the body-text floor of 4.5:1', () => {
     const failures = checkContrast(survey({ texts: [text({ text: 'Grey', role: 'other', color: 'rgb(70, 70, 80)' })] }), 'day')
     expect(checksOf(failures)).toEqual(['contrast'])
     expect(failures[0]?.message).toContain('Grey')
-    expect(checkContrast(survey({ texts: [text({ role: 'other', color: 'rgb(120, 120, 130)' })] }), 'day')).toEqual([])
+    expect(checksOf(checkContrast(survey({ texts: [text({ role: 'other', color: 'rgb(110, 110, 120)' })] }), 'day'))).toEqual(['contrast'])
+    expect(checkContrast(survey({ texts: [text({ role: 'other', color: 'rgb(130, 130, 140)' })] }), 'day')).toEqual([])
   })
 
   it('does nothing on the night scene', () => {

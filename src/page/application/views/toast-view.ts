@@ -13,7 +13,6 @@ export interface ToastView {
 
 export interface ToastsView {
   readonly toasts: readonly ToastView[]
-  readonly waiting: number
   readonly waitingLabel: string | null
 }
 
@@ -41,5 +40,5 @@ export function toastsView(state: UiState, translate: Translate): ToastsView {
     }
   })
   const waiting = state.toasts.waiting.length
-  return { toasts, waiting, waitingLabel: waiting === NONE_WAITING ? null : translate('ui.toast.waiting', { count: waiting }) }
+  return { toasts, waitingLabel: waiting === NONE_WAITING ? null : translate('ui.toast.waiting', { count: waiting }) }
 }

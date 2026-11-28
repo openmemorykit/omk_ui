@@ -7,6 +7,7 @@ import { TO_PAGE_SAMPLES } from '../../fixtures/messages'
 import { OWNED_REMOVE_CONFIRM } from '../../fixtures/owned'
 import { trackListeners, type ListenerLedger } from '../infrastructure/ledger'
 import appSource from '../../../src/page/App.vue?raw'
+import { installComponentStyle } from '../components/fixtures/component-style'
 import { FULL_HD, mountScripted, ROOT_SELECTOR, type MountedPage, type ScriptedHost } from './rig'
 
 createApp({ render: () => null }).unmount()
@@ -15,6 +16,7 @@ const BOOT = TO_PAGE_SAMPLES[ToPage.Boot]
 const SMALL = { width: 1280, height: 720 }
 const FIRST_SEQ = 1
 const COMMAND_SEQ = 9
+const TOP_OFFSET = '7px'
 
 let page: MountedPage<ScriptedHost>
 let ledger: ListenerLedger
@@ -136,11 +138,13 @@ describe('legend placement', () => {
     const placement = page.container.querySelector('.omk-radial-layer [data-surface="legend"]')?.closest('.omk-app__radial-legend')
     expect(placement).not.toBeNull()
     expect(placement?.parentElement?.classList.contains('omk-radial-layer')).toBe(true)
-    const rule = /\.omk-app__radial-legend\s*\{([^}]*)\}/.exec(appSource)?.[1] ?? ''
-    expect(rule).toMatch(/position:\s*absolute/)
-    expect(rule).toMatch(/left:\s*50%/)
-    expect(rule).toMatch(/transform:\s*translateX\(-50%\)/)
-    expect(rule).toMatch(/top:\s*var\(--space-/)
+    document.documentElement.style.setProperty('--space-6', TOP_OFFSET)
+    installComponentStyle(appSource)
+    const style = getComputedStyle(placement as Element)
+    expect(style.position).toBe('absolute')
+    expect(style.left).toBe('50%')
+    expect(style.transform).toBe('translateX(-50%)')
+    expect(style.top).toBe(TOP_OFFSET)
   })
 })
 
