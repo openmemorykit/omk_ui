@@ -14,8 +14,13 @@ function speedWhenDriving(): number | null {
   return GetEntitySpeed(vehicle)
 }
 
+function isScreenDimension(value: number): boolean {
+  return Number.isInteger(value) && value > 0
+}
+
 function readResolution(): ScreenSize {
   const [width, height] = GetActiveScreenResolution()
+  if (!isScreenDimension(width) || !isScreenDimension(height)) return FALLBACK_RESOLUTION
   return { width, height }
 }
 

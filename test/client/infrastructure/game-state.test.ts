@@ -25,8 +25,10 @@ function driving(driver: number, speed: number): void {
 
 afterEach(() => natives.restore())
 
+const FRACTION = 0.5
+
 describe('game state port', () => {
-  it('rates a driver above 10 km/h by the speed of the vehicle', () => {
+  it('gives the speed of the vehicle the player drives', () => {
     driving(PED, SPEED_OVER_TEN_KMH)
     expect(createGameStatePort(vi.fn()).drivenVehicleSpeed()).toBe(SPEED_OVER_TEN_KMH)
     expect(natives.callsOf('GetPedInVehicleSeat')).toEqual([[VEHICLE, DRIVER_SEAT]])
@@ -62,6 +64,11 @@ describe('game state port', () => {
     const game = createGameStatePort(vi.fn())
     expect([game.isPauseMenuActive(), game.isNuiFocused(), game.gameBuild()]).toEqual([true, true, BUILD])
     expect(game.resolution()).toEqual(WIDE_SCREEN)
+  })
+
+  it.each([[0, 0], [-1, WIDE_SCREEN.height], [WIDE_SCREEN.width, Number.NaN], [Number.POSITIVE_INFINITY, WIDE_SCREEN.height], [WIDE_SCREEN.width + FRACTION, WIDE_SCREEN.height]])('falls back to 1920x1080 for the unusable resolution %s x %s (m8 of task 10)', (width, height) => {
+    natives = installNatives({ GetActiveScreenResolution: () => [width, height] })
+    expect(createGameStatePort(vi.fn()).resolution()).toEqual({ width: 1920, height: 1080 })
   })
 
   it('keeps native failures out of the caller and reports each one', () => {

@@ -20,7 +20,8 @@ function resultOfFailedCall(name: KitExportName): CallResult | boolean {
 }
 
 function exportHandler(name: KitExportName, callKit: KitExportCaller, onFailure: FailureHandler): (...args: unknown[]) => unknown {
-  return (...args) => guardedCall(onFailure, `export ${name}`, () => callKit(name, invokingOwner(), args), resultOfFailedCall(name))
+  const resultOnFailure = resultOfFailedCall(name)
+  return (...args) => guardedCall(onFailure, `export ${name}`, () => callKit(name, invokingOwner(), args), resultOnFailure)
 }
 
 export function registerKitExports(callKit: KitExportCaller, onFailure: FailureHandler): void {

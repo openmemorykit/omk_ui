@@ -84,6 +84,15 @@ describe('registerKitExports', () => {
     expect(failures).toEqual([['export openPanel', boom]])
   })
 
+  it('builds the refusal of a failed export once, not at every call (m2 of task 9)', () => {
+    const handlers = new Map<string, (...args: unknown[]) => unknown>()
+    natives = installNatives({ GetInvokingResource: () => invoking })
+    vi.stubGlobal('exports', (name: string, handler: (...args: unknown[]) => unknown) => { handlers.set(name, handler) })
+    registerKitExports(() => { throw new Error('boom') }, () => undefined)
+    const openPanel = handlers.get('openPanel')
+    expect(openPanel?.({})).toBe(openPanel?.({}))
+  })
+
   it('answers false for isOpen when the kit throws', () => {
     const fake = setUp(() => { throw new Error('boom') })
     expect(fake.exports[OWN_NAME]?.['isOpen']?.()).toBe(false)
