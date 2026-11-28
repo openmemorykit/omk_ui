@@ -98,4 +98,12 @@ describe('createClientLocaleSource', () => {
     expect(source().read('en')).toBeNull()
     expect(failures).toEqual([])
   })
+
+  it('reports a failing warning handler to the failure handler instead of letting it escape (t9 M3)', () => {
+    setUp({ 'locales/en.json': ENGLISH, 'locales/overrides/en.json': { 'ui.nothing': 'x' } })
+    const failure = new Error('warning broke')
+    const throwing = createClientLocaleSource(() => { throw failure }, (operation, cause) => failures.push([operation, cause]))
+    expect(throwing.read('en')?.language).toBe('en')
+    expect(failures).toEqual([['report locale warning', failure]])
+  })
 })
