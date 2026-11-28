@@ -1,14 +1,11 @@
-import type { ValueOf } from '@openmemorykit/core/shared'
+import { KIT_READY_EVENT } from '@openmemorykit/ui/contract'
 import type { LocalEvents } from '../application/ports'
 import { guardedCall, type FailureHandler } from '../../shared/guarded-call'
-
-export const LocalEventName = { Ready: 'omk_ui:ready' } as const
-export type LocalEventName = ValueOf<typeof LocalEventName>
 
 export function createLocalEvents(onFailure: FailureHandler): LocalEvents {
   return {
     emitReady: () => {
-      guardedCall(onFailure, `emit ${LocalEventName.Ready}`, () => emit(LocalEventName.Ready), undefined)
+      guardedCall(onFailure, `emit ${KIT_READY_EVENT}`, () => emit(KIT_READY_EVENT), undefined)
     },
   }
 }
