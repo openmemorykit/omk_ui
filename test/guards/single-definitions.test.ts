@@ -8,6 +8,7 @@ const STACK_CLOSE_COMMAND_DECLARATION = /^export (type|interface) StackCloseComm
 const BARE_CLOSE_COMMAND_DECLARATION = /^export (type|interface) CloseCommand\b/m
 const LOCALE_NAME_PATTERN_COPY = /\[a-z\]\{2\}/
 const OWN_TRY_BLOCK = /\btry\b/
+const PRINTABLE_CONTROL_CLASS_COPY = /\\p\{Cf\}/
 const RESERVED_KEY_LIST_COPY = /getOwnPropertyNames\(Object\.prototype\)/
 
 function sourceFiles(folder: string): string[] {
@@ -29,6 +30,10 @@ describe('definitions that live in one place', () => {
 
   it('lists the reserved object keys once, in reserved-keys.ts', () => {
     expect(filesMatching(RESERVED_KEY_LIST_COPY)).toStrictEqual(['src/shared/reserved-keys.ts'])
+  })
+
+  it('writes the neutralisation of console text once, in shared/printable, for the server and the client', () => {
+    expect(filesMatching(PRINTABLE_CONTROL_CLASS_COPY)).toStrictEqual(['src/shared/printable.ts'])
   })
 
   it('writes the 2048 and 8192 byte limits of a report once, in shared/report', () => {

@@ -2,7 +2,7 @@ import { CALL_DONE, CallStatus, ContractErrorCode, NotificationSchema, refusedCa
 import { validateContract, ValidationStatus } from '@openmemorykit/ui/validation'
 import { CommandKind } from '../../shared/net/net-events'
 import { OWNER_MAX_LENGTH } from '../../protocol/namespaced-id'
-import { printable } from './server-log'
+import { printable } from '../../shared/printable'
 import { ALL_CLIENTS } from './ports'
 import type { ServerContext } from './server-context'
 

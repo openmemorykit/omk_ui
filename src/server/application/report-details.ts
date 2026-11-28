@@ -1,4 +1,5 @@
-import { printable, UNKNOWN_VALUE } from './server-log'
+import { printable } from '../../shared/printable'
+import { UNKNOWN_VALUE } from './server-log'
 
 const ENTRY_SEPARATOR = ', '
 

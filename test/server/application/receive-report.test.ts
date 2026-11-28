@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { flushExpiredSnapshots, receiveReport } from '../../../src/server/application/receive-report'
-import { PRINTABLE_MAX_LENGTH } from '../../../src/server/application/server-log'
+import { PRINTABLE_MAX_LENGTH } from '../../../src/shared/printable'
 import { ReportKind } from '../../../src/shared/report/report-kind'
 import { sampleReport } from '../../fixtures/reports'
 import { ABSENT_PLAYER, AFTER_TIMEOUT_MS, collectReplies, createServerHarness, LOG_PREFIX, OTHER_PLAYER, PLAYER, type ServerHarness } from './server-harness'
