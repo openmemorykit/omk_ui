@@ -12,7 +12,7 @@ import { radialDemo } from './radial'
 import { toastsDemo } from './toasts'
 
 export const DEMO_OWNER_PREFIX = 'omk_ui_demo_'
-const ASK_SCENARIO_OWNER = 'ask'
+const ASK_DEMO_OWNER_NAME = 'ask'
 
 export const DEMOS: ReadonlyMap<DemoName, Demo> = new Map(
   [radialDemo, listDemo, longListDemo, formDemo, confirmDemo, keyboardDemo, toastsDemo, promptDemo].map((demo) => [demo.name, demo] as const),
@@ -22,7 +22,7 @@ export function demoOwnerOf(scenarioOwner: string): string {
   return `${DEMO_OWNER_PREFIX}${scenarioOwner}`
 }
 
-export const ASK_OWNER = demoOwnerOf(ASK_SCENARIO_OWNER)
+export const ASK_OWNER = demoOwnerOf(ASK_DEMO_OWNER_NAME)
 
 function isCallStep(step: ScenarioStep): step is CallStep {
   return step.kind === StepKind.Call
