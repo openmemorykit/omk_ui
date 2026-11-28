@@ -183,7 +183,7 @@ describe('client main', () => {
 
   it('registers the exports, which answer with the kit version', async () => {
     const client = await startClient()
-    expect(callExport(client, VERSION_EXPORT)).toStrictEqual({ kit: KIT_VERSION, contract: ContractVersion.V1 })
+    expect(callExport(client, VERSION_EXPORT)).toStrictEqual({ kit: KIT_VERSION, contract: [ContractVersion.V1] })
     expect([...client.exportsByName.keys()]).toEqual(expect.arrayContaining(Object.values(KitExport)))
   })
 

@@ -1,11 +1,14 @@
 import { createManualClock } from '@openmemorykit/core/testing'
 import { describe, expect, it } from 'vitest'
 import { createFailureReporter } from '../../../src/client/application/failure-reporter'
+import { PRINTABLE_MAX_LENGTH } from '../../../src/shared/printable'
 import { ONE_LINE_PER_OPERATION_INTERVAL_MS } from '../../../src/shared/rate-limit/operation-limiter'
 import { createConsoleFake } from '../fakes/console-fake'
 
 const OPERATION = 'controls.readPad'
 const TWO_LINES = 2
+const LONG_CAUSE_LENGTH = 500
+const PREFIX_LENGTH = '[omk_ui] '.length
 
 describe('client failure reporter', () => {
   it('prints one line with the operation and the message, behind the kit prefix', () => {
@@ -32,5 +35,15 @@ describe('client failure reporter', () => {
     report(OPERATION, new Error('one'))
     report('game.resolution', new Error('two'))
     expect(console.printed).toHaveLength(TWO_LINES)
+  })
+
+  it('cuts a long cause and neutralises colour codes, line breaks and direction marks, as the server does', () => {
+    const console = createConsoleFake()
+    const cause = `^1red\nline\u202Eflip${'x'.repeat(LONG_CAUSE_LENGTH)}`
+    createFailureReporter(console, createManualClock(0))(OPERATION, new Error(cause))
+    const line = console.printed[0] ?? ''
+    expect(line.length).toBeLessThanOrEqual(PREFIX_LENGTH + PRINTABLE_MAX_LENGTH)
+    expect(line).toContain('^ 1red line flip')
+    expect(line).not.toMatch(/[\n\u202E]|\^\d/u)
   })
 })

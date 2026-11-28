@@ -1,6 +1,6 @@
 import { hasOwnKey, isPlainObject, type UnknownRecord } from '@openmemorykit/core/shared'
 
-import { printable } from '../server-log'
+import { printable } from '../../../shared/printable'
 
 export type Section = UnknownRecord | null
 

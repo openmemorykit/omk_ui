@@ -1,6 +1,7 @@
 import { checkArtifact, MINIMUM_ARTIFACT, ArtifactStatus, type ArtifactCheck } from '../domain/artifact-rule'
 import type { ServerContext } from './server-context'
-import { printable, UNKNOWN_VALUE } from './server-log'
+import { printable } from '../../shared/printable'
+import { UNKNOWN_VALUE } from './server-log'
 
 const VERSION_CONVAR = 'version'
 const RAW_VERSION_MAX_LENGTH = 80

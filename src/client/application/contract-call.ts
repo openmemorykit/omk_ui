@@ -17,7 +17,7 @@ export type KitQuery = ValueOf<typeof KitQuery>
 
 export interface KitVersion {
   readonly kit: string
-  readonly contract: ContractVersion
+  readonly contract: readonly ContractVersion[]
 }
 
 const NOT_SERIALIZABLE = 'notSerializable'
@@ -58,6 +58,6 @@ export function callExport(context: UseCaseContext, name: KitExport | KitQuery, 
     if (owner !== null && claimsDemoOwnerName(owner)) return refuseClaimedDemoOwner(context, name, owner)
     return handleContractCall(context, name, owner, args)
   }
-  if (name === KitQuery.Version) return { kit: context.kitVersion, contract: ContractVersion.V1 }
+  if (name === KitQuery.Version) return { kit: context.kitVersion, contract: [ContractVersion.V1] }
   return context.store.read().mode !== UiMode.Idle
 }

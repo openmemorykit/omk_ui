@@ -14,6 +14,7 @@ export function createClientLocaleSource(onWarning: (warning: LocaleWarning) => 
   return createMergedLocaleSource({
     readFile: (path) => readResourceFile(path, onFailure),
     onWarning,
+    onFailure,
     includesKey: (key) => PAGE_KEY_PREFIXES.some((prefix) => key.startsWith(prefix)),
   })
 }

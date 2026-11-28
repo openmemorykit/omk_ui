@@ -5,7 +5,7 @@ import { ToPage } from '../../protocol/to-page'
 import { bootPanels } from './boot'
 import { isNewerCommand, isRecord, NO_REPLIES } from './guards'
 import { closeAllFrames, closePanelFrame, discardedReply, dropOwnerFrames, isAddressablePanel, replacedStack, type StackChange } from './navigation'
-import { refusedConfirmReplies } from './stack-commands'
+import { refusedConfirmReplies, withoutOwnerSurfaces } from './stack-commands'
 import { stackEvent, unchanged, withEffects, type Transition } from './ui-effects'
 import type { UiState } from './ui-state'
 
@@ -39,7 +39,7 @@ function fallbackChange(base: UiState, command: UnknownRecord): StackChange | nu
     case ToPage.ClosePanel:
       return closePanelFrame(base, command.panelId as string, base.appliedCommandSeq)
     case ToPage.DropOwner:
-      return unchangedStack(dropOwnerFrames(base, command.owner as string, base.appliedCommandSeq), NO_REPLIES)
+      return unchangedStack(withoutOwnerSurfaces(dropOwnerFrames(base, command.owner as string, base.appliedCommandSeq), command.owner as string), NO_REPLIES)
     case ToPage.CloseAll:
       return closeAllFrames(base, CloseReason.CloseAll)
     case ToPage.ShowConfirm:
