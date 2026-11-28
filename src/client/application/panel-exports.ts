@@ -8,7 +8,7 @@ import { refuseCall, refuseOpening, type ContractCall } from './call-refusals'
 import { withArguments } from './export-arguments'
 import { ownerCallBlocker } from './open-gate'
 import { commitToRegistry, sendToReadyPage } from './registry-commit'
-import { endReservation } from './reservation'
+import { endExpiredReservation, endReservation } from './reservation'
 import type { UseCaseContext } from './use-case-context'
 
 export const ExportParameterName = {
@@ -45,6 +45,7 @@ function releaseReservationFor(context: UseCaseContext, owner: string, result: C
 }
 
 function blockedOpening(context: UseCaseContext, call: ContractCall): CallResult | null {
+  endExpiredReservation(context)
   const blocker = ownerCallBlocker(context, call.owner)
   return blocker === null ? null : refuseOpening(context, call, blocker)
 }
