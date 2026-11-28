@@ -12,6 +12,8 @@ export type LocaleFile =
   | { readonly status: typeof LocaleFileStatus.Unusable; readonly warnings: readonly LocaleWarning[] }
   | { readonly status: typeof LocaleFileStatus.Read; readonly entries: ReadonlyMap<string, unknown>; readonly warnings: readonly LocaleWarning[] }
 
+export type ReadLocaleFile = Extract<LocaleFile, { readonly status: typeof LocaleFileStatus.Read }>
+
 function parse(content: string): unknown {
   try {
     return JSON.parse(content) as unknown

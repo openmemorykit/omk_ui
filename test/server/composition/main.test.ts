@@ -18,6 +18,9 @@ const NOTIFY_EXPORT_MODULE = '../../../src/server/infrastructure/notify-export'
 const REGISTRATION_FAILURE = 'the export could not be registered'
 const KIT_FAILURE = 'the kit could not be built'
 const NO_REPLY_KEY = 'log.debug.noReply'
+const VERSION_CONVAR = 'version'
+const TOO_OLD_ARTIFACT = 'FXServer-master v1.0.0.1000 linux'
+const TOO_OLD_KEY = 'log.artifact.tooOld'
 
 type Handler = (...args: never[]) => unknown
 type CommandHandler = (source: number, args: string[]) => void
@@ -37,6 +40,7 @@ interface StartedServer extends ServerRecords {
 
 let started: StartedServer | null = null
 let gameTime = 0
+let versionConvar = ''
 
 const LOCALE_FILES: ReadonlyMap<string, string> = new Map([
   ['locales/en.json', JSON.stringify(english)],
@@ -56,7 +60,7 @@ function installServerNatives(resourceName: string, records: ServerRecords): Nat
     TriggerClientEvent: () => undefined,
     IsPlayerAceAllowed: () => false,
     GetInvokingResource: () => 'garage',
-    GetConvar: (_name: string, fallback: string) => fallback,
+    GetConvar: (name: string, fallback: string) => (name === VERSION_CONVAR && versionConvar.length > 0 ? versionConvar : fallback),
     LoadResourceFile: (_resource: string, path: string) => LOCALE_FILES.get(path) ?? null,
     GetGameTimer: () => gameTime,
     GetNumPlayerIndices: () => 0,
@@ -83,6 +87,7 @@ async function startServer(resourceName = RESOURCE_NAME): Promise<StartedServer>
 }
 
 afterEach(() => {
+  versionConvar = ''
   vi.doUnmock(KIT_MODULE)
   vi.doUnmock(NOTIFY_EXPORT_MODULE)
   started?.natives.restore()
@@ -159,5 +164,13 @@ describe('server main', () => {
     server.commands.get(KIT_COMMAND)?.(PLAYER_SOURCE, ['version'])
     expect(server.lines).toHaveLength(1)
     expect(server.lines[0]).toContain(DENIED_LINE)
+  })
+
+  it('reads the artifact version through the GetConvar native when it builds the ports', async () => {
+    versionConvar = TOO_OLD_ARTIFACT
+    const server = await startServer()
+    const tooOldLines = [english, french].map((bundle) => bundle[TOO_OLD_KEY].split('{build}')[0] ?? '')
+    expect(server.natives.callsOf('GetConvar').map(([name]) => name)).toContain(VERSION_CONVAR)
+    expect(server.lines.some((line) => tooOldLines.some((start) => line.includes(start) && line.includes('1000')))).toBe(true)
   })
 })

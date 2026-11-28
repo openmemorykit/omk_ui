@@ -3,6 +3,9 @@ import { LocaleWarningKind, type LocaleWarning } from '../../../src/shared/local
 import { createMergedLocaleSource } from '../../../src/shared/locales/merged-locale-source'
 
 const LOWERCASE_A = 97
+const ENGLISH_PATH = 'locales/en.json'
+const FIRST_KEY = 'ui.first'
+const SECOND_KEY = 'ui.second'
 const ENGLISH = { 'ui.close': 'Close', 'log.line': 'Line {text}', 'keybind.radial': 'Radial' }
 
 function readerOf(reads: string[], files: Readonly<Record<string, unknown>>): (path: string) => string | null {
@@ -66,5 +69,46 @@ describe('createMergedLocaleSource', () => {
     const readsBefore = reads.length
     source.read(names[0] as string)
     expect(reads.length).toBeGreaterThan(readsBefore)
+  })
+
+  it('hands the failure of the file reader to onFailure', () => {
+    const failures: unknown[] = []
+    const failure = new Error('boom')
+    const source = createMergedLocaleSource({
+      readFile: () => { throw failure },
+      onWarning: () => undefined,
+      onFailure: (_operation, thrown) => failures.push(thrown),
+    })
+    expect(source.read('en')).toBeNull()
+    expect(failures).toStrictEqual([failure])
+  })
+
+  it('does not cache a failure, so the next read tries again', () => {
+    let calls = 0
+    const reader = (path: string): string | null => {
+      calls += 1
+      if (calls === 1) throw new Error('boom')
+      return path === ENGLISH_PATH ? JSON.stringify(ENGLISH) : null
+    }
+    const source = createMergedLocaleSource({ readFile: reader, onWarning: () => undefined, onFailure: () => undefined })
+    expect(source.read('en')).toBeNull()
+    expect(source.read('en')?.language).toBe('en')
+  })
+
+  it('still sends the warnings that follow one the handler failed on, and hands the failure to onFailure', () => {
+    const delivered: LocaleWarning[] = []
+    const failures: unknown[] = []
+    const files = { 'locales/en.json': ENGLISH, 'locales/overrides/en.json': { [FIRST_KEY]: 'x', [SECOND_KEY]: 'x' } }
+    const source = createMergedLocaleSource({
+      readFile: readerOf([], files),
+      onWarning: (warning) => {
+        if (warning.key === FIRST_KEY) throw new Error('boom')
+        delivered.push(warning)
+      },
+      onFailure: (_operation, thrown) => failures.push(thrown),
+    })
+    source.read('en')
+    expect(delivered.map((warning) => warning.key)).toStrictEqual([SECOND_KEY])
+    expect(failures).toHaveLength(1)
   })
 })

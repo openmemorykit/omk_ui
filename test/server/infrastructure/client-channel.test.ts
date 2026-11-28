@@ -4,7 +4,7 @@ import { ALL_CLIENTS } from '../../../src/server/application/ports'
 import { CommandKind, DemoName, NetEvent, type ServerToClientCommand } from '../../../src/shared/net/net-events'
 import { createClientChannel } from '../../../src/server/infrastructure/client-channel'
 import { createKitServerEvents } from '../../../src/server/infrastructure/server-events'
-import { installServerEventNatives, type ServerEventNatives } from './server-adapter-natives'
+import { installServerEventNatives, type ServerEventNatives } from './server-event-natives'
 
 const PLAYER = 2
 const TRACE_ON: ServerToClientCommand = { kind: CommandKind.Trace, active: true }

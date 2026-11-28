@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 const SOURCE_FOLDER = 'src'
 const REPORT_LIMIT_LITERALS = /\b(2048|8192)\b/
 const CLOSE_COMMAND_DECLARATION = /^export (type|interface) CloseCommand\b/m
+const LOCALE_NAME_PATTERN_COPY = /\[a-z\]\{2\}/
+const OWN_TRY_BLOCK = /\btry\b/
 const RESERVED_KEY_LIST_COPY = /getOwnPropertyNames\(Object\.prototype\)/
 
 function sourceFiles(folder: string): string[] {
@@ -29,5 +31,13 @@ describe('definitions that live in one place', () => {
 
   it('writes the 2048 and 8192 byte limits of a report once, in shared/report', () => {
     expect(filesMatching(REPORT_LIMIT_LITERALS)).toStrictEqual(['src/shared/report/report-limits.ts'])
+  })
+
+  it('writes the shape of a locale name once, so the client never sends the server a name the merge refuses', () => {
+    expect(filesMatching(LOCALE_NAME_PATTERN_COPY)).toStrictEqual(['src/shared/locales/locale-name.ts'])
+  })
+
+  it('guards the server locale reader with the shared guardedCall, not a block of its own', () => {
+    expect(readFileSync('src/server/infrastructure/locales.ts', 'utf8')).not.toMatch(OWN_TRY_BLOCK)
   })
 })

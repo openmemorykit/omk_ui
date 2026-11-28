@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NetEvent } from '../../../src/shared/net/net-events'
 import { createKitServerEvents } from '../../../src/server/infrastructure/server-events'
-import { installServerEventNatives, type ServerEventNatives } from './server-adapter-natives'
+import { installServerEventNatives, type ServerEventNatives } from './server-event-natives'
 
 const PLAYER = 2
 
