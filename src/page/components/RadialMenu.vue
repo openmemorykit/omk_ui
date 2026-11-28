@@ -29,21 +29,24 @@ const needle = computed(() => {
   return `translate(${NEEDLE_RADIUS * Math.cos(radians)} ${NEEDLE_RADIUS * Math.sin(radians)}) rotate(${angle})`
 })
 
-function aimAt(event: MouseEvent): StickEvent | null {
+interface Aim { readonly vector: StickEvent | null }
+
+function aimAt(event: MouseEvent): Aim | null {
   if (!(event.currentTarget instanceof Element)) return null
   const box = event.currentTarget.getBoundingClientRect()
   const center = { x: box.left + box.width * MIDDLE, y: box.top + box.height * MIDDLE }
-  return pointerVector({ x: event.clientX, y: event.clientY }, center, box.width / (RADIAL_SUBRING_OUTER * HALVES), RADIAL_SUBRING_OUTER)
+  return { vector: pointerVector({ x: event.clientX, y: event.clientY }, center, box.width / (RADIAL_SUBRING_OUTER * HALVES), RADIAL_SUBRING_OUTER) }
 }
 
 function aim(event: PointerEvent): void {
-  if (event.currentTarget instanceof Element) dispatch({ type: PageCommandType.PointerAim, vector: aimAt(event) })
+  const aimed = aimAt(event)
+  if (aimed !== null) dispatch({ type: PageCommandType.PointerAim, vector: aimed.vector })
 }
 
 function confirm(event: MouseEvent): void {
-  const vector = aimAt(event)
-  if (vector === null) return
-  dispatch({ type: PageCommandType.PointerAim, vector })
+  const aimed = aimAt(event)
+  if (aimed === null || aimed.vector === null) return
+  dispatch({ type: PageCommandType.PointerAim, vector: aimed.vector })
   dispatch({ type: PageCommandType.LocalIntent, intent: Intent.Confirm, phase: IntentPhase.Press, fromEscape: false })
   dispatch({ type: PageCommandType.LocalIntent, intent: Intent.Confirm, phase: IntentPhase.Release, fromEscape: false })
 }

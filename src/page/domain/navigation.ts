@@ -7,6 +7,7 @@ import { mergeFormOnUpdate, openForm, type FormState } from './form'
 import { isNewerCommand, isRecord, NO_REPLIES } from './guards'
 import { firstFocusable, nearestFocusable } from './list-focus'
 import { FORM_SUBMIT_ROW_ID, isSubmitRow, rowWindowStart } from './panel-rows'
+import { UiMode } from '../../protocol/page-vocabulary'
 import { ConfirmChoice, ConfirmOrigin, LayerKind, type ConfirmLayer, type Frame, type Layer, type UiState } from './ui-state'
 
 export interface StackChange { readonly state: UiState; readonly replies: readonly OwnedReply[] }
@@ -191,4 +192,9 @@ export function popTopFrame(state: UiState): StackChange {
 export function closeAllFrames(state: UiState, reason: CloseAllReason = CloseReason.CloseAll): StackChange {
   if (state.stack.length === 0) return { state, replies: NO_REPLIES }
   return { state: { ...state, stack: [] }, replies: closingReplies(state.stack, reason) }
+}
+
+export function closeAllToIdle(state: UiState, reason: CloseAllReason): StackChange {
+  const closed = closeAllFrames(state, reason)
+  return { ...closed, state: { ...closed.state, mode: UiMode.Idle } }
 }

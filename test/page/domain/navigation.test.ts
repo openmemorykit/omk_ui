@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { FormStatus, setFieldValue } from '../../../src/page/domain/form'
 import {
   closeAllFrames,
+  closeAllToIdle,
   closePanelFrame,
   dropOwnerFrames,
   FRAME_MAX_LAYERS,
@@ -12,6 +13,7 @@ import {
   showConfirmLayer,
 } from '../../../src/page/domain/navigation'
 import { stackSnapshot } from '../../../src/page/domain/page-event'
+import { UiMode } from '../../../src/protocol/page-vocabulary'
 import { ConfirmChoice, ConfirmOrigin, createInitialState, LayerKind } from '../../../src/page/domain/ui-state'
 import { ENABLED_TOGGLE, PLAYER_LINK } from '../../fixtures/items'
 import { FixtureOwner, OWNED_ADD_PANEL, OWNED_LIST_PANEL, OWNED_REMOVE_CONFIRM } from '../../fixtures/owned'
@@ -173,6 +175,16 @@ describe('popTopFrame and closeAllFrames', () => {
     expect(closedReplies(replies).map((reply) => [reply.panelId, reply.reason])).toEqual([[ADD_ID, CloseReason.CloseAll], [LIST_ID, CloseReason.CloseAll]])
     const empty = createInitialState()
     expect(closeAllFrames(empty)).toEqual({ state: empty, replies: [] })
+  })
+})
+
+describe('closeAllToIdle', () => {
+  it('closes every frame like closeAllFrames and leaves the page idle, even from an empty stack', () => {
+    const listening = { ...listAndAdd(), mode: UiMode.Panels }
+    const { state, replies } = closeAllToIdle(listening, CloseReason.CloseAll)
+    expect(state).toMatchObject({ stack: [], mode: UiMode.Idle })
+    expect(closedReplies(replies).map((reply) => reply.reason)).toEqual([CloseReason.CloseAll, CloseReason.CloseAll])
+    expect(closeAllToIdle({ ...createInitialState(), mode: UiMode.Waiting }, CloseReason.CloseAll).state.mode).toBe(UiMode.Idle)
   })
 })
 
