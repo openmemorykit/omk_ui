@@ -93,7 +93,7 @@ function sendSnapshot(context: UseCaseContext, page: JsonObject | null): void {
   ports.server.report({ kind: ReportKind.Snapshot, at, data: bytes > SNAPSHOT_REPORT_MAX_BYTES ? { ...complete, page: null } : complete })
 }
 
-export function requestPageSnapshot(context: UseCaseContext, requestId: number): void {
+export function requestSnapshot(context: UseCaseContext, requestId: number): void {
   if (context.bookkeeping.read().pendingSnapshot !== null) sendSnapshot(context, null)
   if (!context.store.read().link.ready) {
     sendSnapshot(context, null)
