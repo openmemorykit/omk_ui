@@ -144,4 +144,24 @@ describe('mergeLocale', () => {
     expect(merged.warnings.length).toBeLessThanOrEqual(WARNINGS_CAP_WITH_MARKER)
     expect(merged.warnings[merged.warnings.length - 1]?.kind).toBe(LocaleWarningKind.Truncated)
   })
+
+  it('applies the cap after the key filter, so hidden warnings leave no truncation marker', () => {
+    const hidden = Object.fromEntries(Array.from({ length: 100 }, (_item, index) => [`log.nothing${index}`, 'x']))
+    const merged = mergeLocale(filesOf({ [ENGLISH_PATH]: ENGLISH, [GERMAN_PATH]: hidden }), 'de', (key) => !key.startsWith('log.'))
+    expect(merged.warnings).toEqual([])
+  })
+
+  it('caps what remains after the key filter', () => {
+    const shown = Object.fromEntries(Array.from({ length: 100 }, (_item, index) => [`ui.nothing${index}`, 'x']))
+    const hidden = Object.fromEntries(Array.from({ length: 100 }, (_item, index) => [`log.nothing${index}`, 'x']))
+    const merged = mergeLocale(filesOf({ [ENGLISH_PATH]: ENGLISH, [GERMAN_PATH]: { ...hidden, ...shown } }), 'de', (key) => !key.startsWith('log.'))
+    expect(merged.warnings).toHaveLength(WARNINGS_CAP_WITH_MARKER)
+    expect(merged.warnings.slice(0, -1).every((warning) => warning.key?.startsWith('ui.'))).toBe(true)
+  })
+
+  it('shows only printable characters of a requested name in the path it reports', () => {
+    const merged = mergeLocale(filesOf({ [ENGLISH_PATH]: ENGLISH }), 'x\n^1y\u202Ez')
+    expect(merged.warnings).toHaveLength(1)
+    expect(merged.warnings[0]?.file).toMatch(/^locales\/[A-Za-z0-9._?-]+\.json$/)
+  })
 })

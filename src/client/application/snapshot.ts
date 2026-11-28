@@ -5,6 +5,7 @@ import { namespaceId } from '../../protocol/namespaced-id'
 import { ToPage } from '../../protocol/to-page'
 import { JsonObjectSchema, type JsonObject, type JsonValue } from '../../shared/report/json-value'
 import { ReportKind } from '../../shared/report/report-kind'
+import { SNAPSHOT_MAX_BYTES } from '../../shared/report/report-limits'
 import { SNAPSHOT_MAX_OWNERS, type OwnerUsage } from '../../shared/report/report-payloads'
 import { ClientSnapshotField, LastIntentField, ResolutionField } from '../../shared/report/snapshot-fields'
 import { radialOrder, visiblePrompt, type RegistryState } from '../domain/owner-registry'
@@ -16,7 +17,7 @@ import type { ClientSession, PageLink } from './session-state'
 import { updateBookkeeping, type UseCaseContext } from './use-case-context'
 
 export const PAGE_SNAPSHOT_WAIT_MS = 2000
-export const SNAPSHOT_REPORT_MAX_BYTES = 8192
+export const SNAPSHOT_REPORT_MAX_BYTES = SNAPSHOT_MAX_BYTES
 const REQUEST_FIELD = 'requestId' satisfies keyof FromPageMessageOf<typeof FromPage.Snapshot>
 const SNAPSHOT_FIELD = 'snapshot' satisfies keyof FromPageMessageOf<typeof FromPage.Snapshot>
 

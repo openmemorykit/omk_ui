@@ -29,7 +29,10 @@ interface CommandHarness {
 
 let restore: (() => void) | null = null
 
-function installCommand(aceAllowed: boolean, overrides: Partial<KitCommandHandlers> = {}, natives: Readonly<Record<string, (...args: never[]) => unknown>> = {}): CommandHarness {
+type NativeImplementations = Readonly<Record<string, (...args: never[]) => unknown>>
+type FailureObserver = (operation: string, failure: unknown) => void
+
+function installCommand(aceAllowed: boolean, overrides: Partial<KitCommandHandlers> = {}, natives: NativeImplementations = {}, onFailure?: FailureObserver): CommandHarness {
   let registered: CommandHandler | null = null
   const recorder = installNatives({
     RegisterCommand: (_name: string, handler: CommandHandler) => {
@@ -54,7 +57,7 @@ function installCommand(aceAllowed: boolean, overrides: Partial<KitCommandHandle
     unknownSubcommand: (name) => harness.unknown.push(name),
     denied: (source) => harness.denied.push(source),
     ...overrides,
-  }, (operation, failure) => harness.failures.push([operation, failure]))
+  }, onFailure ?? ((operation, failure) => harness.failures.push([operation, failure])))
   return harness
 }
 
@@ -155,23 +158,13 @@ describe('kit command omk_ui', () => {
   })
 
   it('survives a failure handler that fails too', () => {
-    let registered: CommandHandler | null = null
-    const recorder = installNatives({
-      RegisterCommand: (_name: string, handler: CommandHandler) => {
-        registered = handler
-      },
-      IsPlayerAceAllowed: () => true,
-    })
-    restore = () => recorder.restore()
-    registerKitCommand({
+    const harness = installCommand(true, {
       run: () => {
         throw new Error('subcommand failed')
       },
-      unknownSubcommand: () => undefined,
-      denied: () => undefined,
-    }, () => {
+    }, {}, () => {
       throw new Error('journal failed')
     })
-    expect(() => registered?.(CONSOLE, [OmkSubcommand.Config])).not.toThrow()
+    expect(() => harness.type(CONSOLE, [OmkSubcommand.Config])).not.toThrow()
   })
 })

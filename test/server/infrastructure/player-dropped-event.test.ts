@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PLAYER_DROPPED_EVENT, registerPlayerDropped } from '../../../src/server/infrastructure/player-dropped-event'
-import { installServerEventNatives, type ServerEventNatives } from './server-adapter-natives'
+import { installServerEventNatives, type ServerEventNatives } from './server-event-natives'
 
 const PLAYER = 6
 const LOCAL_TRIGGER = ''

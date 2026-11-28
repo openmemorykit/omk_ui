@@ -39,12 +39,13 @@ describe('typecheck script', () => {
 describe('check script', () => {
   const steps = (scripts['check'] ?? '').split(' && ')
 
-  it('chains lint, typecheck, test, build, sizes, css-guard and version in order', () => {
+  it('chains lint, typecheck, test, build, bundle-guard, sizes, css-guard and version in order', () => {
     expect(steps).toEqual([
       'npm run lint',
       'npm run typecheck',
       'npm test',
       'npm run build',
+      'node tools/bundle-guard.mjs omk_ui/dist',
       'node tools/sizes.mjs omk_ui/web',
       'node tools/css-guard.mjs omk_ui/web/assets',
       'node tools/version.mjs',
@@ -53,6 +54,12 @@ describe('check script', () => {
 
   it('runs check before the release archive', () => {
     expect(scripts['release']).toBe('npm run check && node tools/release.mjs')
+  })
+})
+
+describe('bundle-guard script', () => {
+  it('checks the built scripts in omk_ui/dist', () => {
+    expect(scripts['bundle-guard']).toBe('node tools/bundle-guard.mjs omk_ui/dist')
   })
 })
 

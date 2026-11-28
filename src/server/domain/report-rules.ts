@@ -1,9 +1,8 @@
 import { hasOwnKey, inspectShape, isPlainObject, serializedByteLength, ShapeRefusal, type ShapeLimits, type ValueOf } from '@openmemorykit/core/shared'
 import { safeParseReportEnvelope, type ReportEnvelope } from '../../shared/report/report-envelope'
+import { REPORT_MAX_BYTES, SNAPSHOT_MAX_BYTES } from '../../shared/report/report-limits'
 import { ReportKind } from '../../shared/report/report-kind'
 
-export const REPORT_MAX_BYTES = 2048
-export const SNAPSHOT_MAX_BYTES = 8192
 export const REPORT_SHAPE_LIMITS: ShapeLimits = Object.freeze({ maxDepth: 10, maxNodes: 4096 })
 
 export const ReportDecision = { Accepted: 'accepted', NotTraced: 'notTraced', TooLarge: 'tooLarge', Invalid: 'invalid' } as const

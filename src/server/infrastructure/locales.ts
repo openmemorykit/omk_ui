@@ -9,5 +9,5 @@ function readResourceFile(path: string, onFailure: FailureHandler): string | nul
 }
 
 export function createServerLocaleSource(onWarning: (warning: LocaleWarning) => void, onFailure: FailureHandler): LocaleSource {
-  return createMergedLocaleSource({ readFile: (path) => readResourceFile(path, onFailure), onWarning })
+  return createMergedLocaleSource({ readFile: (path) => readResourceFile(path, onFailure), onWarning, onFailure })
 }

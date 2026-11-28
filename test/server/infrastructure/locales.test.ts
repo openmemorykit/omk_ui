@@ -69,4 +69,11 @@ describe('createServerLocaleSource', () => {
     setUp({}, () => undefined as unknown as string)
     expect(source().read('en')).toBeNull()
   })
+
+  it('hands the failure of the warning handler to onFailure instead of losing it', () => {
+    setUp({ 'locales/en.json': ENGLISH, 'locales/overrides/en.json': { 'log.nothing': 'x' } })
+    const locales = createServerLocaleSource(() => { throw new Error('boom') }, (operation, cause) => failures.push([operation, cause]))
+    expect(locales.read('en')?.language).toBe('en')
+    expect(failures.map(([operation]) => operation)).toStrictEqual(['report locale warning'])
+  })
 })

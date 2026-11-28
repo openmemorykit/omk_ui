@@ -23,7 +23,8 @@ export function relayNotification(context: ServerContext, target: unknown, notif
 }
 
 function describeTarget(context: ServerContext, target: unknown): string {
-  return target === ALL_CLIENTS ? context.log.translate('log.trace.allPlayers') : printable(String(target))
+  if (target === ALL_CLIENTS) return context.log.translate('log.trace.allPlayers')
+  return typeof target === 'number' ? printable(String(target)) : typeof target
 }
 
 function journalCall(context: ServerContext, target: unknown, caller: string | null, result: CallResult): void {

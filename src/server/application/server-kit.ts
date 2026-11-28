@@ -11,19 +11,24 @@ import { serverStarted } from './server-started'
 export function createServerKit(ports: ServerPorts, version: string): ServerKit {
   const context = createServerContext(ports, version)
   const localeWarnings = createLocaleWarningQueue(context)
-  const thenPrintLocaleWarnings = <Result>(result: Result): Result => {
-    localeWarnings.printAll()
-    return result
+
+  function printingLocaleWarningsAfter<Arguments extends readonly unknown[], Result>(entry: (...args: Arguments) => Result): (...args: Arguments) => Result {
+    return (...args) => {
+      const result = entry(...args)
+      localeWarnings.printAll()
+      return result
+    }
   }
+
   return {
-    command: (subcommand, args, reply) => thenPrintLocaleWarnings(runSubcommand(context, subcommand, args, reply)),
-    unknownSubcommand: (name, reply) => thenPrintLocaleWarnings(unknownSubcommandLines(context, name).forEach(reply)),
-    denied: (_source, reply) => thenPrintLocaleWarnings(prefixBlock([context.log.translate('log.command.denied')]).forEach(reply)),
-    report: (source, raw) => thenPrintLocaleWarnings(receiveReport(context, source, raw)),
-    playerDropped: (source) => thenPrintLocaleWarnings(playerDropped(context, source)),
-    notifyExport: (target, notification, caller) => thenPrintLocaleWarnings(notifyFromResource(context, target, notification, caller)),
-    started: () => thenPrintLocaleWarnings(serverStarted(context)),
-    flushExpired: () => thenPrintLocaleWarnings(flushExpiredSnapshots(context)),
+    command: printingLocaleWarningsAfter((subcommand, args, reply) => runSubcommand(context, subcommand, args, reply)),
+    unknownSubcommand: printingLocaleWarningsAfter((name, reply) => unknownSubcommandLines(context, name).forEach(reply)),
+    denied: printingLocaleWarningsAfter((_source, reply) => prefixBlock([context.log.translate('log.command.denied')]).forEach(reply)),
+    report: printingLocaleWarningsAfter((source, raw) => receiveReport(context, source, raw)),
+    playerDropped: printingLocaleWarningsAfter((source) => playerDropped(context, source)),
+    notifyExport: printingLocaleWarningsAfter((target, notification, caller) => notifyFromResource(context, target, notification, caller)),
+    started: printingLocaleWarningsAfter(() => serverStarted(context)),
+    flushExpired: printingLocaleWarningsAfter(() => flushExpiredSnapshots(context)),
     localeWarning: (warning) => localeWarnings.add(warning),
   }
 }

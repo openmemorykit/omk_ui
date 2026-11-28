@@ -13,14 +13,14 @@ const NOTIFICATION = { version: 1, tone: NotificationTone.Info, title: 'Bienvenu
 const NOT_A_NUMBER_TARGET = '2'
 
 interface Notified {
-  readonly target: number
+  readonly target: unknown
   readonly notification: unknown
   readonly caller: string | null
 }
 
 let recorder: NativeRecorder | null = null
 
-function installExport(invoker: unknown, notify: (target: number, notification: unknown, caller: string | null) => CallResult, failures: unknown[][] = []): ExportsFake {
+function installExport(invoker: unknown, notify: (target: unknown, notification: unknown, caller: string | null) => CallResult, failures: unknown[][] = []): ExportsFake {
   recorder = installNatives({ GetInvokingResource: () => invoker })
   const fake = createExportsFake(createSerializationFake(EmptyTableShape.List), KIT_RESOURCE_NAME)
   vi.stubGlobal('exports', fake.exports)
@@ -68,7 +68,17 @@ describe('server export notify', () => {
     expect(ports.clients.sent).toStrictEqual([{ target: PLAYER, command: { kind: CommandKind.Notify, notification: NOTIFICATION } }])
   })
 
-  it('hands a target that is not a number as an unknown target, which the application refuses', () => {
+  it('hands the target as received, so the journal can say what it was', () => {
+    const notified: Notified[] = []
+    const fake = installExport(CALLER, (target, notification, caller) => {
+      notified.push({ target, notification, caller })
+      return CALL_DONE
+    })
+    callNotify(fake, NOT_A_NUMBER_TARGET, NOTIFICATION)
+    expect(notified.map((entry) => entry.target)).toStrictEqual([NOT_A_NUMBER_TARGET])
+  })
+
+  it('hands a target that is not a number to the application, which refuses it as an unknown target', () => {
     const { ports, context } = createServerHarness()
     const fake = installExport(CALLER, (target, notification, caller) => notifyFromResource(context, target, notification, caller))
     const result = callNotify(fake, NOT_A_NUMBER_TARGET, NOTIFICATION)

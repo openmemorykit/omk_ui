@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { isMainModule } from './main-module.mjs'
 
 const MANIFEST = 'omk_ui/fxmanifest.lua'
 const PACKAGE = 'package.json'
@@ -38,4 +38,4 @@ function run(write) {
   if (error !== undefined) fail(error)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) run(process.argv.includes(WRITE_FLAG))
+if (isMainModule(import.meta.url)) run(process.argv.includes(WRITE_FLAG))

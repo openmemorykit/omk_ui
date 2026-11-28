@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { isMainModule } from './main-module.mjs'
 
 const BOUNDARY = String.raw`(?<![\w-])`
 const MATH_FUNCTIONS = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2']
@@ -131,4 +131,4 @@ function main(dir) {
   console.log(`${names.length} fichier(s) CSS sans motif interdit`)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv[2] ?? '')
+if (isMainModule(import.meta.url)) main(process.argv[2] ?? '')
