@@ -10,6 +10,8 @@ const LOCALE_NAME_PATTERN_COPY = /\[a-z\]\{2\}/
 const OWN_TRY_BLOCK = /\btry\b/
 const PRINTABLE_CONTROL_CLASS_COPY = /\\p\{Cf\}/
 const RESERVED_KEY_LIST_COPY = /getOwnPropertyNames\(Object\.prototype\)/
+const KIT_LINK_LITERALS = /'omk_ui_reply'|'omk_ui:ready'/
+const KIT_RESOURCE_LITERAL = "'omk_ui'"
 
 function sourceFiles(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -42,6 +44,11 @@ describe('definitions that live in one place', () => {
 
   it('writes the shape of a locale name once, so the client never sends the server a name the merge refuses', () => {
     expect(filesMatching(LOCALE_NAME_PATTERN_COPY)).toStrictEqual(['src/shared/locales/locale-name.ts'])
+  })
+
+  it('takes the reply export, the ready event and the kit name from kit-link of the contract, shared with the SDK', () => {
+    expect(filesMatching(KIT_LINK_LITERALS)).toStrictEqual([])
+    expect(readFileSync('src/shared/kit-resource.ts', 'utf8')).not.toContain(KIT_RESOURCE_LITERAL)
   })
 
   it('guards the server locale reader with the shared guardedCall, not a block of its own', () => {

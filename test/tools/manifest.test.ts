@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { readSource } from '../page/theme/read-source'
 
 const manifest = readSource('omk_ui/fxmanifest.lua')
-const files = ['web/index.html', 'web/assets/*', 'web/fonts/*', 'locales/*.json', 'locales/overrides/*.json', 'branding/*']
+const files = ['web/index.html', 'web/assets/*', 'web/fonts/*', 'locales/*.json', 'locales/overrides/*.json', 'branding/*', 'lib/client.lua']
 
 const declarationOrder = [
   "fx_version 'cerulean'",

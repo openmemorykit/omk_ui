@@ -1,6 +1,7 @@
+import { KIT_READY_EVENT } from '@openmemorykit/ui/contract'
 import { installNatives, type NativeRecorder } from '@openmemorykit/core/testing'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createLocalEvents, LocalEventName } from '../../../src/client/infrastructure/local-events'
+import { createLocalEvents } from '../../../src/client/infrastructure/local-events'
 
 let natives: NativeRecorder | null = null
 
@@ -13,8 +14,8 @@ describe('createLocalEvents', () => {
   it('emits omk_ui:ready locally, without payload', () => {
     natives = installNatives({ emit: () => undefined })
     createLocalEvents(() => undefined).emitReady()
-    expect(natives.callsOf('emit')).toEqual([[LocalEventName.Ready]])
-    expect(LocalEventName.Ready).toBe('omk_ui:ready')
+    expect(natives.callsOf('emit')).toEqual([[KIT_READY_EVENT]])
+    expect(KIT_READY_EVENT).toBe('omk_ui:ready')
   })
 
   it('reports a failing emit and lets nothing escape', () => {

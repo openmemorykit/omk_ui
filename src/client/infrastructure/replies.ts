@@ -1,8 +1,6 @@
-import type { Reply } from '@openmemorykit/ui/contract'
+import { REPLY_EXPORT, type Reply } from '@openmemorykit/ui/contract'
 import type { OwnerReplyPort } from '../application/ports'
 import { guardedCall, type FailureHandler } from '../../shared/guarded-call'
-
-const REPLY_EXPORT = 'omk_ui_reply'
 
 interface OwnerExports {
   readonly [REPLY_EXPORT]: (reply: Reply) => unknown

@@ -19,6 +19,7 @@ const delivered = [
   'locales/fr.json',
   'locales/overrides/.gitkeep',
   'branding/logo.png',
+  'lib/client.lua',
   'LICENSE',
   'THIRD_PARTY.md',
 ]
@@ -92,7 +93,7 @@ describe('tools/export-build', () => {
     expect(listing(join(target, 'omk_ui'))).toContain('web/index.html')
   })
 
-  it.each(['web/index.html', 'dist/client.js', 'dist/server.js', 'fxmanifest.lua'])('refuses a delivered folder without %s and writes nothing', (path) => {
+  it.each(['web/index.html', 'dist/client.js', 'dist/server.js', 'fxmanifest.lua', 'lib/client.lua'])('refuses a delivered folder without %s and writes nothing', (path) => {
     const target = destination()
     expect(() => exportBuild(project(path), target)).toThrow(path)
     expect(readdirSync(target)).toEqual([])
@@ -188,9 +189,9 @@ describe('tools/export-build: links and interrupted writes', () => {
 
   it('refuses a delivered folder whose manifest names a file the export would not carry, and writes nothing', () => {
     const root = project()
-    writeFileSync(join(root, 'omk_ui', 'fxmanifest.lua'), "client_scripts { 'lib/client.lua' }\n")
+    writeFileSync(join(root, 'omk_ui', 'fxmanifest.lua'), "client_scripts { 'lib/extra.lua' }\n")
     const target = destination()
-    expect(() => exportBuild(root, target)).toThrow('lib/client.lua')
+    expect(() => exportBuild(root, target)).toThrow('lib/extra.lua')
     expect(readdirSync(target)).toEqual([])
   })
 

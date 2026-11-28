@@ -19,7 +19,7 @@ vi.mock('node:fs', async (importOriginal) => {
   }
 })
 
-const delivered = ['fxmanifest.lua', 'config.lua', 'client/config_export.lua', 'server/config_export.lua', 'dist/client.js', FAILING_FILE, 'web/index.html']
+const delivered = ['fxmanifest.lua', 'config.lua', 'client/config_export.lua', 'server/config_export.lua', 'dist/client.js', FAILING_FILE, 'web/index.html', 'lib/client.lua']
 
 function project(): string {
   const root = mkdtempSync(join(tmpdir(), 'omk-export-failure-'))
