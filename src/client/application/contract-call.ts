@@ -1,4 +1,4 @@
-import type { ValueOf } from '@openmemorykit/core/shared'
+import { hasOwnKey, type ValueOf } from '@openmemorykit/core/shared'
 import { CALL_MAX_BYTES, ContractErrorCode, ContractVersion, KitExport, refusedCall, type CallResult } from '@openmemorykit/ui/contract'
 import { isNamespaceOwner } from '../../protocol/namespaced-id'
 import { UiMode } from '../../protocol/page-vocabulary'
@@ -39,6 +39,7 @@ function admissionRefusal(context: UseCaseContext, call: ContractCall, args: rea
 export function handleContractCall(context: UseCaseContext, name: KitExport, owner: string | null, args: readonly unknown[]): CallResult {
   if (owner === null || !isNamespaceOwner(owner)) return refusedCall([{ path: RegistryErrorPath.Root, code: ContractErrorCode.BadIdentifier }])
   const call = { name, owner }
+  if (!hasOwnKey(EXPORT_HANDLERS, name)) return refuseCall(context, call, [{ path: RegistryErrorPath.Root, code: ContractErrorCode.UnknownValue }])
   return admissionRefusal(context, call, args) ?? EXPORT_HANDLERS[name](context, call, args)
 }
 
