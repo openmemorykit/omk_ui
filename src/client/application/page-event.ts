@@ -46,18 +46,23 @@ function applyStackSnapshot(context: UseCaseContext, snapshot: StackSnapshot | n
   return true
 }
 
+interface PageClosure {
+  readonly emptiedStack: boolean
+  readonly byAdministration: boolean
+}
+
 function isClosedByPlayer(reason: CloseReason, emptiedStack: boolean): boolean {
   return reason === CloseReason.CloseAll || (reason === CloseReason.Back && emptiedStack)
 }
 
-function settleReply(context: UseCaseContext, { owner, reply }: LocalReply, emptiedStack: boolean): void {
+function settleReply(context: UseCaseContext, { owner, reply }: LocalReply, closure: PageClosure): void {
   const session = context.store.read()
   switch (reply.kind) {
     case ReplyKind.ConfirmAnswered:
       context.store.write({ ...session, registry: settleConfirm(session.registry, owner, reply.confirmId) })
       return
     case ReplyKind.PanelClosed:
-      if (isClosedByPlayer(reply.reason, emptiedStack)) context.store.write({ ...session, gate: closedByPlayer(session.gate, context.ports.clock.now()) })
+      if (!closure.byAdministration && isClosedByPlayer(reply.reason, closure.emptiedStack)) context.store.write({ ...session, gate: closedByPlayer(session.gate, context.ports.clock.now()) })
       return
     case ReplyKind.RadialSelected:
       reserveForSelectedOwner(context, owner)
@@ -65,6 +70,13 @@ function settleReply(context: UseCaseContext, { owner, reply }: LocalReply, empt
     default:
       return
   }
+}
+
+function consumeAdministrationClose(context: UseCaseContext, stack: StackSnapshot | null): boolean {
+  const { administrationCloseSeq } = context.bookkeeping.read()
+  if (administrationCloseSeq === null || stack === null || stack.appliedCommandSeq < administrationCloseSeq) return false
+  updateBookkeeping(context, { administrationCloseSeq: null })
+  return true
 }
 
 export function applyPageEvent(context: UseCaseContext, body: unknown): void {
@@ -77,7 +89,7 @@ export function applyPageEvent(context: UseCaseContext, body: unknown): void {
   const replies = received.replies.filter((owned) => v.is(ReplySchema, owned.reply))
   const unread = received.unreadReplies + received.replies.length - replies.length
   if (unread > 0) printLimitedLine(context, ReportKind.ReplyUndelivered, ONE_LINE_PER_MINUTE_MS, `unreadable page replies ignored: ${unread}`)
-  const emptiedStack = received.stack !== null && received.stack.entries.length === 0
-  replies.forEach((owned) => settleReply(context, owned, emptiedStack))
+  const closure = { emptiedStack: received.stack !== null && received.stack.entries.length === 0, byAdministration: consumeAdministrationClose(context, received.stack) }
+  replies.forEach((owned) => settleReply(context, owned, closure))
   deliverReplies(context, replies)
 }

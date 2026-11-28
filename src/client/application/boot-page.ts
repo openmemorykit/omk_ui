@@ -37,7 +37,7 @@ function bootPage(context: UseCaseContext, token: string, readyAt: number): void
   const queued = session.link.queuedNotifications
   const link: PageLink = { ...session.link, ready: true, token, lastReadyAt: readyAt, unackedSince: null, lastAckSeq: session.link.intentSeq, queuedNotifications: [] }
   store.write({ ...session, registry, link })
-  updateBookkeeping(context, { panelsOnPage: panelsShownByBoot(registry), bootCommandSeq: registry.commandSeq })
+  updateBookkeeping(context, { panelsOnPage: panelsShownByBoot(registry), bootCommandSeq: registry.commandSeq, administrationCloseSeq: null })
   ports.nui.sendBoot(buildBootMessage(ports, registry), token)
   queued.forEach((notification) => ports.nui.send({ type: ToPage.Notify, notification }))
 }

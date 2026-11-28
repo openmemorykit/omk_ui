@@ -14,6 +14,7 @@ export interface PageBookkeeping {
   readonly panelsOnPage: PanelsOnPage
   readonly reservedAt: number | null
   readonly lastForcedBootAt: number | null
+  readonly administrationCloseSeq: number | null
   readonly pendingSnapshot: PendingSnapshot | null
 }
 
@@ -36,6 +37,7 @@ export const EMPTY_PAGE_BOOKKEEPING: PageBookkeeping = Object.freeze({
   panelsOnPage: NO_PANELS_ON_PAGE,
   reservedAt: null,
   lastForcedBootAt: null,
+  administrationCloseSeq: null,
   pendingSnapshot: null,
 })
 
