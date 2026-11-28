@@ -8,6 +8,8 @@ const SUGGESTION_REMOVAL_DELAY_MS = 500
 const DEFAULT_KEY_INDEX = 3
 const RESTRICTED_INDEX = 2
 const RADIAL_COMMAND = '+omk_ui_radial'
+const NUMERIC_RESOURCE_NAME = 7
+const SUGGESTION_EVENT = 'chat:addSuggestion'
 const GLYPHS_COMMAND = 'omk_glyphs'
 const RADIAL_DESCRIPTION = 'Open the radial menu (omk_ui)'
 const INTERACT_DESCRIPTION = 'Interact with a prompt (omk_ui)'
@@ -16,10 +18,13 @@ type Handler = (source: number, args: string[]) => void
 
 let natives: NativeRecorder
 let handlers: Map<string, Handler>
+let resourceStartListeners: ((name: unknown) => void)[]
 
 function install(): void {
   handlers = new Map()
+  resourceStartListeners = []
   natives = installNatives({
+    on: (_name: string, listener: (name: unknown) => void) => resourceStartListeners.push(listener),
     RegisterCommand: (name: string, handler: Handler) => handlers.set(name, handler),
     RegisterKeyMapping: () => undefined,
     TriggerEvent: () => undefined,
@@ -110,6 +115,37 @@ describe('key mapping', () => {
     expect(natives.callsOf('TriggerEvent')).toEqual([['chat:addSuggestion', '/omk_glyphs', 'Change the glyph set', [{ name: 'xbox|playstation', help: 'The controller family' }]]])
   })
 
+  it('adds the omk_glyphs chat suggestion again each time the chat resource starts, and only then', () => {
+    const glyphs = { onCommand: vi.fn(), help: 'Change the glyph set', argumentHelp: 'The controller family' }
+    registerKeyMappings(options({ glyphs }))
+    const expected = ['chat:addSuggestion', '/omk_glyphs', 'Change the glyph set', [{ name: 'xbox|playstation', help: 'The controller family' }]]
+    expect(natives.callsOf('on').map(([name]) => name)).toEqual(['onClientResourceStart'])
+    resourceStartListeners.forEach((listener) => { listener('garage'); listener(NUMERIC_RESOURCE_NAME); listener('chat') })
+    expect(natives.callsOf('TriggerEvent')).toEqual([expected, expected])
+  })
+
+  it('adds no omk_glyphs suggestion when the chat resource starts and no help text is given', () => {
+    registerKeyMappings(options())
+    resourceStartListeners.forEach((listener) => listener('chat'))
+    expect(natives.callsOf('TriggerEvent')).toEqual([])
+  })
+
+  it('keeps a failing chat suggestion out of the resource start event and reports it', () => {
+    const failure = new Error('chat broke')
+    natives.restore()
+    resourceStartListeners = []
+    natives = installNatives({
+      on: (_name: string, listener: (name: unknown) => void) => resourceStartListeners.push(listener),
+      RegisterCommand: () => undefined,
+      RegisterKeyMapping: () => undefined,
+      TriggerEvent: (event: string) => { if (event === SUGGESTION_EVENT && resourceStartListeners.length > 0) throw failure },
+    })
+    const onFailure = vi.fn<FailureHandler>()
+    registerKeyMappings(options({ glyphs: { onCommand: vi.fn(), help: 'Help' }, onFailure }))
+    expect(() => resourceStartListeners.forEach((listener) => listener('chat'))).not.toThrow()
+    expect(onFailure).toHaveBeenCalledWith('keyMapping.omk_glyphs.suggestion', failure)
+  })
+
   it('hands an empty argument list to omk_glyphs when the command arrives without arguments', () => {
     const onCommand = vi.fn()
     registerKeyMappings(options({ glyphs: { onCommand } }))
@@ -132,6 +168,7 @@ describe('key mapping', () => {
     natives.restore()
     handlers = new Map()
     natives = installNatives({
+      on: () => undefined,
       RegisterCommand: (name: string, handler: Handler) => {
         if (name === RADIAL_COMMAND) throw new Error('register failed')
         handlers.set(name, handler)
