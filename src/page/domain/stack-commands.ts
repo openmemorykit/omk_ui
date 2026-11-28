@@ -57,7 +57,7 @@ export const handleClosePanel: CommandHandler<UiCommandOf<typeof ToPage.ClosePan
   return stackTransition(closePanelFrame(state, message.panelId, message.commandSeq))
 }
 
-function withoutOwnerSurfaces(state: UiState, owner: string): UiState {
+export function withoutOwnerSurfaces(state: UiState, owner: string): UiState {
   const prompt = state.prompt?.prompt.owner === owner ? null : state.prompt
   const entries = state.radial.entries.filter((owned) => owned.owner !== owner)
   const radial = entries.length === state.radial.entries.length ? state.radial : withRadialEntries(state.radial, entries)

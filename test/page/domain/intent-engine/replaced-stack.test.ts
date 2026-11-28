@@ -6,9 +6,9 @@ import { UiEffectType } from '../../../../src/page/domain/ui-effects'
 import type { OwnedPanel } from '../../../../src/protocol/owned'
 import type { OwnedReply } from '../../../../src/protocol/stack'
 import { ToPage } from '../../../../src/protocol/to-page'
-import { FixtureOwner, OWNED_ADD_PANEL, OWNED_LIST_PANEL } from '../../../fixtures/owned'
+import { FixtureOwner, OWNED_ADD_PANEL, OWNED_GARAGE_RADIAL_ENTRY, OWNED_HOLD_PROMPT, OWNED_LIST_PANEL, OWNED_WHITELIST_RADIAL_ENTRY } from '../../../fixtures/owned'
 import { menuPanel } from '../navigation-helpers'
-import { events, NOW, openPanel, throwingPanel, withPanels } from './engine-helpers'
+import { events, NOW, openPanel, radialEntries, run, throwingPanel, withPanels } from './engine-helpers'
 
 const OPEN_SEQ = 3
 const LIST_ID = OWNED_LIST_PANEL.panel.id
@@ -48,5 +48,13 @@ describe('the fallback of a stack command whose handler throws', () => {
     const next = fallbackTransition(garageOnTop, { type: ToPage.DropOwner, commandSeq: OPEN_SEQ, owner: FixtureOwner.Garage })
     expect(next.state.stack).toEqual([])
     expect(events(next.effects)).toEqual([{ stack: emptyStackAt(OPEN_SEQ), replies: [] }])
+  })
+
+  it('removes the prompt and the radial entries of a dropped owner too, as the registry does', () => {
+    const surfaces = [{ type: ToPage.ShowPrompt, prompt: OWNED_HOLD_PROMPT }, radialEntries([OWNED_GARAGE_RADIAL_ENTRY, OWNED_WHITELIST_RADIAL_ENTRY])] as const
+    const garage = run(withPanels([menuPanel('top', FixtureOwner.Garage)]), surfaces).state
+    const next = fallbackTransition(garage, { type: ToPage.DropOwner, commandSeq: OPEN_SEQ, owner: FixtureOwner.Garage })
+    expect(next.state.prompt).toBeNull()
+    expect(next.state.radial.entries).toEqual([OWNED_WHITELIST_RADIAL_ENTRY])
   })
 })
