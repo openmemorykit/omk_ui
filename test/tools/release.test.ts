@@ -22,8 +22,9 @@ const delivered = [
   'locales/overrides/server.json',
   'branding/.gitkeep',
   'branding/logo.png',
+  'lib/client.lua',
 ]
-const stray = ['notes.txt', 'web/.DS_Store', 'dist/client.js.map', 'client/main.lua', 'locales/draft.txt', 'locales/overrides/draft.txt', 'src/main.ts']
+const stray = ['notes.txt', 'web/.DS_Store', 'dist/client.js.map', 'client/main.lua', 'locales/draft.txt', 'locales/overrides/draft.txt', 'src/main.ts', 'lib/server.lua']
 
 const VERSION_LINE = "version '0.1.0'\n"
 
@@ -74,7 +75,7 @@ describe('tools/release', () => {
     expect(spawnSync('ls', [join(root, 'omk_ui')], { encoding: 'utf8' }).stdout).not.toContain('LICENSE')
   })
 
-  it.each(['web/index.html', 'dist/client.js', 'dist/server.js', 'config.lua', 'client/config_export.lua', 'server/config_export.lua', 'fxmanifest.lua'])('refuses a delivered folder without %s', (path) => {
+  it.each(['web/index.html', 'dist/client.js', 'dist/server.js', 'config.lua', 'client/config_export.lua', 'server/config_export.lua', 'fxmanifest.lua', 'lib/client.lua'])('refuses a delivered folder without %s', (path) => {
     expect(() => buildArchive(project(path))).toThrow(path)
   })
 
@@ -94,8 +95,8 @@ describe('tools/release', () => {
 describe('tools/release: the files the manifest names', () => {
   it.each([
     ['shared_script', "shared_script 'lib/shared.lua'\n"],
-    ['client_script', "client_script 'lib/client.lua'\n"],
-    ['client_scripts', "client_scripts { 'client/config_export.lua', 'lib/client.lua' }\n"],
+    ['client_script', "client_script 'lib/extra.lua'\n"],
+    ['client_scripts', "client_scripts { 'client/config_export.lua', 'lib/extra.lua' }\n"],
     ['server_script', 'server_script "lib/server.lua"\n'],
     ['server_scripts', "server_scripts {\n  'server/config_export.lua',\n  'lib/server.lua',\n}\n"],
     ['ui_page', "ui_page 'web/other.html'\n"],
@@ -105,8 +106,8 @@ describe('tools/release: the files the manifest names', () => {
   })
 
   it('refuses a file the manifest names that exists on disk but that the archive would not carry', () => {
-    const manifest = `${VERSION_LINE}client_scripts { 'lib/client.lua' }\n`
-    expect(() => buildArchive(project('', manifest, ['lib/client.lua']))).toThrow('lib/client.lua')
+    const manifest = `${VERSION_LINE}client_scripts { 'lib/extra.lua' }\n`
+    expect(() => buildArchive(project('', manifest, ['lib/extra.lua']))).toThrow('lib/extra.lua')
   })
 
   it('refuses a pattern of the manifest that matches a file the archive would not carry', () => {

@@ -29,4 +29,5 @@ files {
   'locales/*.json',
   'locales/overrides/*.json',
   'branding/*',
+  'lib/client.lua',
 }

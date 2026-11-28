@@ -15,6 +15,7 @@ const REQUIRED = [
   'dist/client.js',
   'dist/server.js',
   'web/index.html',
+  'lib/client.lua',
 ]
 const DELIVERED = [
   /^fxmanifest\.lua$/,
@@ -25,6 +26,7 @@ const DELIVERED = [
   /^locales\/[^/]+\.json$/,
   /^locales\/overrides\/([^/]+\.json|\.gitkeep)$/,
   /^branding\/[^/]+$/,
+  /^lib\/client\.lua$/,
 ]
 const ROOT_FILES = ['LICENSE', 'THIRD_PARTY.md']
 const MANIFEST = 'fxmanifest.lua'
