@@ -250,8 +250,7 @@ local function isHiddenCodepoint(codepoint)
 end
 
 local function printableCharacter(character)
-  local readable, codepoint = pcall(utf8.codepoint, character)
-  if not readable or isHiddenCodepoint(codepoint) then return NEUTRAL_CHARACTER end
+  if utf8.len(character) ~= 1 or isHiddenCodepoint(utf8.codepoint(character)) then return NEUTRAL_CHARACTER end
   return character
 end
 
@@ -417,9 +416,15 @@ local function isReadableFormResult(result)
   return type(result) == LuaType.Table and FORM_OUTCOMES[result.outcome] == true
 end
 
+local function readableFormResultOf(onSubmit, values)
+  local result = onSubmit(values)
+  if isReadableFormResult(result) then return result end
+  return nil
+end
+
 local function settledFormResult(entry, panelId, values)
-  local succeeded, result = pcall(entry.onSubmit, values)
-  if succeeded and isReadableFormResult(result) then return result end
+  local succeeded, result = pcall(readableFormResultOf, entry.onSubmit, values)
+  if succeeded and result ~= nil then return result end
   printLine(SdkWarningKind.SubmitFailed, panelId)
   return { outcome = FormOutcome.Rejected }
 end

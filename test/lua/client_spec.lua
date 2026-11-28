@@ -268,6 +268,12 @@ describe('OmkUi with a kit', function()
       assert.truthy(line:find('^ 1red', 1, true))
       assert.is_true(utf8.len(line) <= 260)
     end)
+
+    it('prints valid UTF-8 when the caller holds broken sequences', function()
+      world:reply({ kind = 'promptCompleted', promptId = 'notes.prompt' }, 'a\195\169\169b\237\160\128c\255')
+      assert.is_not_nil(utf8.len(world.lines[1]))
+      assert.truthy(world.lines[1]:find('from a', 1, true))
+    end)
   end)
 
   describe('confirm', function()
@@ -301,6 +307,7 @@ describe('OmkUi with a kit', function()
       ['returns a string'] = function() return 'accepted' end,
       ['returns nothing'] = function() end,
       ['returns an unknown outcome'] = function() return { outcome = 'maybe' } end,
+      ['returns a table whose outcome raises when read'] = function() return setmetatable({}, { __index = function() error('no outcome') end }) end,
     }) do
       it('resolves with Rejected and warns submitFailed when onSubmit ' .. label, function()
         local resolved = submit_with(on_submit)
