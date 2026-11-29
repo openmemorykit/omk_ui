@@ -7,6 +7,12 @@ const MATH_FUNCTIONS = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2']
 const LONE_PROPERTIES = ['translate', 'rotate', 'scale']
 const WRAPPING_AT_RULES = /^@(?:media|supports|layer)\b/
 const KEYFRAMES_AT_RULE = /^@(?:-\w+-)?keyframes\b/
+const URL_OPENING = 'url('
+const Char = { Slash: '/', Star: '*', DoubleQuote: '"', SingleQuote: "'", Backslash: '\\', CloseParen: ')', OpenBrace: '{', CloseBrace: '}', Semicolon: ';' }
+const BlockKind = { Keyframes: 'keyframes', Frame: 'frame', Wrapper: 'wrapper', Rule: 'rule' }
+const ESCAPED_LENGTH = 2
+const PLAIN_LENGTH = 1
+const COMMENT_END = '*/'
 
 const RULES = [
   [':has(', /:has\(/],
@@ -30,21 +36,21 @@ const RULES = [
 ]
 
 function skipComment(css, start) {
-  const end = css.indexOf('*/', start + 2)
-  return end === -1 ? css.length : end + 2
+  const end = css.indexOf(COMMENT_END, start + COMMENT_END.length)
+  return end === -1 ? css.length : end + COMMENT_END.length
 }
 
 function skipString(css, start) {
   const quote = css[start]
   let at = start + 1
-  while (at < css.length && css[at] !== quote) at += css[at] === '\\' ? 2 : 1
+  while (at < css.length && css[at] !== quote) at += css[at] === Char.Backslash ? ESCAPED_LENGTH : PLAIN_LENGTH
   return at + 1
 }
 
 function skipUrl(css, start) {
-  let at = start + 'url('.length
-  while (at < css.length && css[at] !== ')') {
-    at = css[at] === '"' || css[at] === "'" ? skipString(css, at) : at + 1
+  let at = start + URL_OPENING.length
+  while (at < css.length && css[at] !== Char.CloseParen) {
+    at = css[at] === Char.DoubleQuote || css[at] === Char.SingleQuote ? skipString(css, at) : at + 1
   }
   return at + 1
 }
@@ -54,12 +60,12 @@ export function stripCss(css) {
   let at = 0
   while (at < css.length) {
     const char = css[at]
-    if (char === '/' && css[at + 1] === '*') {
+    if (char === Char.Slash && css[at + 1] === Char.Star) {
       at = skipComment(css, at)
-    } else if (char === '"' || char === "'") {
+    } else if (char === Char.DoubleQuote || char === Char.SingleQuote) {
       out += '""'
       at = skipString(css, at)
-    } else if (css.slice(at, at + 'url('.length).toLowerCase() === 'url(') {
+    } else if (css.slice(at, at + URL_OPENING.length).toLowerCase() === URL_OPENING) {
       out += 'url()'
       at = skipUrl(css, at)
     } else {
@@ -71,25 +77,25 @@ export function stripCss(css) {
 }
 
 function blockKind(prelude, parent) {
-  if (parent === 'keyframes') return 'frame'
-  if (KEYFRAMES_AT_RULE.test(prelude)) return 'keyframes'
-  return WRAPPING_AT_RULES.test(prelude) ? 'wrapper' : 'rule'
+  if (parent === BlockKind.Keyframes) return BlockKind.Frame
+  if (KEYFRAMES_AT_RULE.test(prelude)) return BlockKind.Keyframes
+  return WRAPPING_AT_RULES.test(prelude) ? BlockKind.Wrapper : BlockKind.Rule
 }
 
 function hasNesting(css) {
   const stack = []
   let prelude = ''
   for (const char of css) {
-    if (char === '{') {
+    if (char === Char.OpenBrace) {
       const parent = stack.at(-1)
       const kind = blockKind(prelude.trim().toLowerCase(), parent)
-      if (parent === 'rule' && (kind === 'rule' || kind === 'wrapper')) return true
+      if (parent === BlockKind.Rule && (kind === BlockKind.Rule || kind === BlockKind.Wrapper)) return true
       stack.push(kind)
       prelude = ''
-    } else if (char === '}') {
+    } else if (char === Char.CloseBrace) {
       stack.pop()
       prelude = ''
-    } else if (char === ';') {
+    } else if (char === Char.Semicolon) {
       prelude = ''
     } else {
       prelude += char

@@ -5,6 +5,11 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createZip } from '../../tools/zip.mjs'
 
+const BYTE_TWO = 2
+const BYTE_MAX = 255
+const BIG_BYTES = 100_000
+const COMPRESSION_FACTOR = 10
+
 function unzip(args: string[], bytes: Buffer): { status: number | null; stdout: string } {
   const dir = mkdtempSync(join(tmpdir(), 'omk-zip-'))
   const path = join(dir, 'a.zip')
@@ -17,7 +22,7 @@ describe('tools/zip', () => {
   const entries = [
     { name: 'dir/hello.txt', data: Buffer.from('hello hello hello hello') },
     { name: 'empty.txt', data: Buffer.alloc(0) },
-    { name: 'é/accent.bin', data: Buffer.from([0, 1, 2, 255]) },
+    { name: 'é/accent.bin', data: Buffer.from([0, 1, BYTE_TWO, BYTE_MAX]) },
   ]
 
   it('produces an archive that unzip lists with every name', () => {
@@ -43,8 +48,8 @@ describe('tools/zip', () => {
   })
 
   it('compresses repetitive data', () => {
-    const big = Buffer.alloc(100_000, 'a')
-    expect(createZip([{ name: 'big.txt', data: big }]).length).toBeLessThan(big.length / 10)
+    const big = Buffer.alloc(BIG_BYTES, 'a')
+    expect(createZip([{ name: 'big.txt', data: big }]).length).toBeLessThan(big.length / COMPRESSION_FACTOR)
   })
 
   it('refuses duplicate names', () => {
