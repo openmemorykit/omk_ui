@@ -1,10 +1,10 @@
 import { runSubcommand, unknownSubcommandLines } from './commands/run-subcommand'
+import { deniedCommand } from './denied-command'
 import { createLocaleWarningQueue } from './locale-warnings'
 import { playerDropped } from './player-dropped'
 import type { ServerKit, ServerPorts } from './ports'
 import { flushExpiredSnapshots, receiveReport } from './receive-report'
 import { createServerContext } from './server-context'
-import { prefixBlock } from './server-log'
 import { notifyFromResource } from './server-notify'
 import { serverStarted } from './server-started'
 
@@ -23,7 +23,7 @@ export function createServerKit(ports: ServerPorts, version: string): ServerKit 
   return {
     command: printingLocaleWarningsAfter((subcommand, args, reply) => runSubcommand(context, subcommand, args, reply)),
     unknownSubcommand: printingLocaleWarningsAfter((name, reply) => unknownSubcommandLines(context, name).forEach(reply)),
-    denied: printingLocaleWarningsAfter((_source, reply) => prefixBlock([context.log.translate('log.command.denied')]).forEach(reply)),
+    denied: printingLocaleWarningsAfter((source, reply) => deniedCommand(context, source, reply)),
     report: printingLocaleWarningsAfter((source, raw) => receiveReport(context, source, raw)),
     playerDropped: printingLocaleWarningsAfter((source) => playerDropped(context, source)),
     notifyExport: printingLocaleWarningsAfter((target, notification, caller) => notifyFromResource(context, target, notification, caller)),

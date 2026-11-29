@@ -13,6 +13,7 @@ const CONSOLE_SOURCE = 0
 const PLAYER_SOURCE = 7
 const NOTIFY_EXPORT = 'notify'
 const DENIED_LINE = 'omk_ui.admin'
+const REPLY_AND_JOURNAL_LINES = 2
 const KIT_MODULE = '../../../src/server/application/server-kit'
 const NOTIFY_EXPORT_MODULE = '../../../src/server/infrastructure/notify-export'
 const REGISTRATION_FAILURE = 'the export could not be registered'
@@ -158,12 +159,14 @@ describe('server main', () => {
     expect(server.lines.join('\n')).toContain('version')
   })
 
-  it('refuses a player without the admin permission with one translated line', async () => {
+  it('refuses a player without the admin permission, and writes who was refused in the console', async () => {
     const server = await startServer()
     server.lines.length = 0
     server.commands.get(KIT_COMMAND)?.(PLAYER_SOURCE, ['version'])
-    expect(server.lines).toHaveLength(1)
+    expect(server.lines).toHaveLength(REPLY_AND_JOURNAL_LINES)
     expect(server.lines[0]).toContain(DENIED_LINE)
+    expect(server.lines[1]).toContain(DENIED_LINE)
+    expect(server.lines[1]).toContain(`joueur ${PLAYER_SOURCE}`)
   })
 
   it('reads the artifact version through the GetConvar native when it builds the ports', async () => {
