@@ -132,6 +132,7 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 - JS: 170 Ko minified and 60 Ko gzip (level 9), summed over `assets/*.js`
 - CSS: 30 Ko minified
 - fonts: 2 families, 150 Ko in total, licences included
+- scripts: `dist/client.js` 141 Ko and `dist/server.js` 76 Ko at most (the size measured on 29/11 plus 20 %, to be reviewed once the session points are done)
 - no file containing `data-omk-preview` (the preview code never ships), no file of `assets/` containing `~standard` (valibot is not in the delivered page)
 
 `node tools/css-guard.mjs omk_ui/web/assets` rejects what Chromium 103 lacks (`:has(`, `color-mix(`, `@container`, `dvh`/`svh`/`lvh`, lone `translate`/`rotate`/`scale`, trigonometric functions, `linear(`, `oklch(`/`oklab(`, `@starting-style`, `:modal`, native nesting, `text-wrap: balance`) and what the visual rule forbids (`backdrop-filter`, `blur(`, gradients).
@@ -297,6 +298,7 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 - JS : 170 Ko minifié et 60 Ko gzip (niveau 9), somme de `assets/*.js`
 - CSS : 30 Ko minifié
 - polices : 2 familles, 150 Ko en tout, licences comprises
+- scripts : `dist/client.js` 141 Ko et `dist/server.js` 76 Ko au plus (la taille mesurée le 29/11 plus 20 %, à revoir une fois les points de la session faits)
 - aucun fichier contenant `data-omk-preview` (le code d'aperçu n'est jamais livré), aucun fichier de `assets/` contenant `~standard` (valibot n'est pas dans la page livrée)
 
 `node tools/css-guard.mjs omk_ui/web/assets` refuse ce qui manque à Chromium 103 (`:has(`, `color-mix(`, `@container`, `dvh`/`svh`/`lvh`, `translate`/`rotate`/`scale` seuls, fonctions trigonométriques, `linear(`, `oklch(`/`oklab(`, `@starting-style`, `:modal`, imbrication native, `text-wrap: balance`) et ce que la règle visuelle interdit (`backdrop-filter`, `blur(`, dégradés).
