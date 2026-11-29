@@ -1,6 +1,7 @@
-import { ReplyKind } from '@openmemorykit/ui/contract'
+import { FormOutcome, ReplyKind } from '@openmemorykit/ui/contract'
 import { describe, expect, it } from 'vitest'
-import { DEMO_OWNERS } from '../../src/client/application/demos/demo-catalog'
+import { DEMO_OWNERS, demoOwnerOf } from '../../src/client/application/demos/demo-catalog'
+import { FromPage } from '../../src/protocol/from-page'
 import { Intent } from '../../src/protocol/intents'
 import { UiMode } from '../../src/protocol/page-vocabulary'
 import { ToPage } from '../../src/protocol/to-page'
@@ -92,6 +93,17 @@ describe('client, page and server chain on the eight demos', () => {
     expect(journalReplyKinds(chain)).toStrictEqual(expectedJournalKinds)
     expect(chain.reportsToServer.filter((report) => report.kind === ReportKind.ReplyUndelivered)).toStrictEqual([])
     expect(chain.reportsToServer.filter((report) => report.kind === ReportKind.ContractRefused || report.kind === ReportKind.CallLimited)).toStrictEqual([])
+  })
+
+  it('answers the submission of the form demo with an acceptance, which the page receives', () => {
+    const chain = demoChain(DemoName.Form)
+    const owner = demoOwnerOf('whitelist')
+    const submission = { kind: ReplyKind.FormSubmitted, panelId: `${owner}/new-player`, submissionId: 1, values: { identifier: 'license:3fa09c11d7', alias: 'Alex', role: 'player' } }
+    chain.kit.pageMessage(FromPage.Event, { sessionToken: chain.client.nui.boots.at(-1)?.sessionToken, event: { stack: null, replies: [{ owner, reply: submission }] } })
+    chain.settle()
+    expect(journalReplyKinds(chain)).toStrictEqual([ReplyKind.FormSubmitted])
+    expect(chain.client.nui.sentOfType(ToPage.ResolveForm).map(({ submissionId, result }) => [submissionId, result])).toStrictEqual([[1, { outcome: FormOutcome.Accepted }]])
+    expect(chain.reportsToServer.filter((report) => report.kind === ReportKind.ContractRefused)).toStrictEqual([])
   })
 
   it('opens the whitelist list of the radial demo when a sector is selected', () => {
