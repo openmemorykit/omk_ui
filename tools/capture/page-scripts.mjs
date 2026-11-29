@@ -1,6 +1,8 @@
+export const ESSENTIAL_MOTION_SELECTOR = '[data-motion="essential"], .omk-spinner'
+
 const PAGE_CONSTANTS = {
   skippedTags: ['SCRIPT', 'STYLE', 'NOSCRIPT'],
-  essential: '[data-motion="essential"], .omk-spinner',
+  essential: ESSENTIAL_MOTION_SELECTOR,
   previewChrome: '[data-surface^="preview-"]:not([data-surface="preview-scene"])',
   msPerSecond: 1000,
   alphaOpaque: 1,
@@ -144,11 +146,10 @@ export function surveyPageScript(radialSelector) {
   return `(() => {\n${declarations.join('\n')}\nreturn surveyPage(${JSON.stringify(radialSelector)})\n})()`
 }
 
-export async function settleAnimations() {
-  const ESSENTIAL = '[data-motion="essential"], .omk-spinner'
+export async function settleAnimations(essentialSelector) {
   const finite = document.getAnimations().filter((animation) => {
     const target = animation.effect?.target
-    return animation.effect?.getComputedTiming().iterations !== Infinity && !(target instanceof Element && target.closest(ESSENTIAL) !== null)
+    return animation.effect?.getComputedTiming().iterations !== Infinity && !(target instanceof Element && target.closest(essentialSelector) !== null)
   })
   await Promise.all(finite.map((animation) => animation.finished.catch(() => undefined)))
 }
