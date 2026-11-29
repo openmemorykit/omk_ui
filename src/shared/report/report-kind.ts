@@ -10,6 +10,7 @@ export const ReportKind = {
   ModalityChanged: 'modalityChanged',
   BindingRead: 'bindingRead',
   CameraReplayed: 'cameraReplayed',
+  LongPressView: 'longPressView',
   ReleaseGuard: 'releaseGuard',
   TextEntry: 'textEntry',
   OpenRefused: 'openRefused',

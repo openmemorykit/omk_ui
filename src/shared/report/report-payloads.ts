@@ -68,6 +68,7 @@ export const ReportPayloadSchema = {
   [ReportKind.ModalityChanged]: ownStrictObject({ modality: oneOf(Modality) }),
   [ReportKind.BindingRead]: ownStrictObject({ radial: Text, interact: Text, pushToTalk: Text }),
   [ReportKind.CameraReplayed]: ownStrictObject({ context: Count, before: Count, expected: Count, actual: Count }),
+  [ReportKind.LongPressView]: ownStrictObject({ context: Count, before: Count, actual: Count }),
   [ReportKind.ReleaseGuard]: ownStrictObject({ active: Flag, guard: Text }),
   [ReportKind.TextEntry]: ownStrictObject({ active: Flag }),
   [ReportKind.OpenRefused]: ownStrictObject({ reason: oneOf(OpenBlocker), owner: v.exactOptional(Owner) }),

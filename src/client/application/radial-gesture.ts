@@ -63,7 +63,7 @@ function replayCamera(ports: ClientPorts, store: SessionStore, input: InputConfi
 function traceLongPress(ports: ClientPorts, store: SessionStore, viewAtPress: CameraViewMode): void {
   const context = ports.camera.context()
   const actual = ports.camera.read(context)
-  traceLine(ports, store, { at: ports.clock.now(), kind: ReportKind.CameraReplayed, data: { context, before: viewAtPress, expected: viewAtPress, actual } })
+  traceLine(ports, store, { at: ports.clock.now(), kind: ReportKind.LongPressView, data: { context, before: viewAtPress, actual } })
 }
 
 function followDecision(ports: ClientPorts, store: SessionStore, input: InputConfig, decision: GestureDecision): void {
@@ -109,7 +109,7 @@ export function radialRelease(ports: ClientPorts, store: SessionStore, input: In
   startOrStopPump(ports, store)
 }
 
-function verdictOnViewControl(ports: ClientPorts, keyboardReadingLastFrame: boolean): ViewPressVerdict {
+function verdictOfViewPressAfterIsUsingKeyboardLag(ports: ClientPorts, keyboardReadingLastFrame: boolean): ViewPressVerdict {
   return verdictOfViewPress({
     modality: readModality(ports),
     justPressed: ports.controls.isJustPressed(VIEW_CONTROL),
@@ -131,7 +131,7 @@ function readViewPress(ports: ClientPorts, store: SessionStore, input: InputConf
   const session = store.read()
   const listening = session.mode === UiMode.Idle || session.paused
   if (!listening || session.gesture.phase !== GesturePhase.Idle) return
-  const verdict = verdictOnViewControl(ports, keyboardReadingLastFrame)
+  const verdict = verdictOfViewPressAfterIsUsingKeyboardLag(ports, keyboardReadingLastFrame)
   if (verdict === ViewPressVerdict.ToConfirmNextFrame) store.write({ ...session, viewPressUnconfirmed: true })
   if (verdict !== ViewPressVerdict.PadPress) return
   if (session.paused) {

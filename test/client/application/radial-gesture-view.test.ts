@@ -109,11 +109,12 @@ describe('what the kit does with View besides opening the radial', () => {
     ports.camera.setMode(0, CameraViewMode.FirstPerson)
     ports.clock.advance(INPUT.padHoldMs)
     pumpFrame(ports, store, INPUT)
-    expect(linesOf(store, ReportKind.CameraReplayed).map((line) => line.data)).toStrictEqual([{ context: 0, before: CameraViewMode.ThirdPersonNear, expected: CameraViewMode.ThirdPersonNear, actual: CameraViewMode.FirstPerson }])
+    expect(linesOf(store, ReportKind.LongPressView).map((line) => line.data)).toStrictEqual([{ context: 0, before: CameraViewMode.ThirdPersonNear, actual: CameraViewMode.FirstPerson }])
+    expect(linesOf(store, ReportKind.CameraReplayed)).toStrictEqual([])
     expect(ports.camera.writes).toStrictEqual([])
     ports.controls.endFrame()
     pumpFrame(ports, store, INPUT)
-    expect(linesOf(store, ReportKind.CameraReplayed)).toHaveLength(1)
+    expect(linesOf(store, ReportKind.LongPressView)).toHaveLength(1)
   })
 
   it('traces the view of a press that is released after the threshold as a long press too', () => {
@@ -124,7 +125,7 @@ describe('what the kit does with View besides opening the radial', () => {
     ports.clock.advance(INPUT.padHoldMs)
     ports.controls.releaseControl(VIEW_CONTROL)
     pumpFrame(ports, store, INPUT)
-    expect(linesOf(store, ReportKind.CameraReplayed)).toHaveLength(1)
+    expect(linesOf(store, ReportKind.LongPressView)).toHaveLength(1)
     expect(ports.camera.writes).toStrictEqual([])
   })
 
@@ -135,6 +136,6 @@ describe('what the kit does with View besides opening the radial', () => {
     pressView(ports, store)
     ports.clock.advance(INPUT.padHoldMs)
     pumpFrame(ports, store, INPUT)
-    expect(linesOf(store, ReportKind.CameraReplayed)).toStrictEqual([])
+    expect(linesOf(store, ReportKind.LongPressView)).toStrictEqual([])
   })
 })
