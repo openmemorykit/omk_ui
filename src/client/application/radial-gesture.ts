@@ -1,14 +1,16 @@
 import { Modality } from '../../protocol/intents'
 import { UiMode } from '../../protocol/page-vocabulary'
 import { ToPage } from '../../protocol/to-page'
+import type { CameraViewMode } from '../../shared/config/camera-view-mode'
 import type { InputConfig } from '../../shared/config/config-schema'
 import { ReportKind } from '../../shared/report/report-kind'
 import { DEFAULT_CAMERA_CYCLE, nextCameraMode } from '../domain/camera-cycle'
 import { ControlGroup } from '../domain/focus-policy'
-import { firstOpenBlocker, openConditionsFrom, OpenPurpose, type OpenConditions, type OpenGate } from '../domain/open-blockers'
+import { firstOpenBlocker, openConditionsFrom, OpenPurpose, type OpenSituation } from '../domain/open-blockers'
 import { GestureDecision, GesturePhase, GestureSignal, stepGesture } from '../domain/open-gesture'
 import type { GestureSettings, GestureState, GestureStep } from '../domain/open-gesture'
 import { GuardKind, VIEW_CONTROL } from '../domain/release-guard'
+import { ViewPressVerdict, verdictOfViewPress } from '../domain/view-press'
 import { changeModality, readModality } from './change-modality'
 import { FrameStep, runGuardedStep } from './guarded-frame-step'
 import { ONCE_PER_KIT_LIFETIME, printLimited } from './limited-console'
@@ -34,7 +36,7 @@ export function startIdleTick(ports: ClientPorts, input: InputConfig): void {
   if (input.padHoldGesture) ports.idle.start()
 }
 
-function gestureSituation(ports: ClientPorts, session: ClientSession, input: InputConfig): Omit<OpenConditions, keyof OpenGate> {
+function gestureSituation(ports: ClientPorts, session: ClientSession, input: InputConfig): OpenSituation {
   const drivenSpeed = ports.game.drivenVehicleSpeed()
   return {
     pauseMenuActive: ports.game.isPauseMenuActive(),
@@ -58,6 +60,12 @@ function replayCamera(ports: ClientPorts, store: SessionStore, input: InputConfi
   traceLine(ports, store, { at: ports.clock.now(), kind: ReportKind.CameraReplayed, data: { context, before, expected, actual } })
 }
 
+function traceLongPress(ports: ClientPorts, store: SessionStore, viewAtPress: CameraViewMode): void {
+  const context = ports.camera.context()
+  const actual = ports.camera.read(context)
+  traceLine(ports, store, { at: ports.clock.now(), kind: ReportKind.LongPressView, data: { context, before: viewAtPress, actual } })
+}
+
 function followDecision(ports: ClientPorts, store: SessionStore, input: InputConfig, decision: GestureDecision): void {
   if (decision === GestureDecision.Open) ports.nui.send({ type: ToPage.OpenRadial })
   if (decision === GestureDecision.CycleCamera) replayCamera(ports, store, input)
@@ -71,7 +79,8 @@ function pressGesture(ports: ClientPorts, store: SessionStore, input: InputConfi
     return null
   }
   const step = stepGesture(session.gesture, { signal: GestureSignal.Press, modality, at: ports.clock.now() }, gestureSettings(input))
-  store.write({ ...session, gesture: step.state })
+  const viewAtPadPress = isPadGesture(step.state) ? ports.camera.read(ports.camera.context()) : null
+  store.write({ ...session, gesture: step.state, viewAtPadPress })
   followDecision(ports, store, input, step.decision)
   startOrStopPump(ports, store)
   return step
@@ -100,13 +109,33 @@ export function radialRelease(ports: ClientPorts, store: SessionStore, input: In
   startOrStopPump(ports, store)
 }
 
+function verdictOfViewPressAfterIsUsingKeyboardLag(ports: ClientPorts, keyboardReadingLastFrame: boolean): ViewPressVerdict {
+  return verdictOfViewPress({
+    modality: readModality(ports),
+    justPressed: ports.controls.isJustPressed(VIEW_CONTROL),
+    held: ports.controls.isDisabledPressed(VIEW_CONTROL),
+    keyboardReadingLastFrame,
+  })
+}
+
+function resumeFromPauseByView(ports: ClientPorts, store: SessionStore): void {
+  resumeFromPause(ports, store)
+  store.write({ ...store.read(), gesture: { phase: GesturePhase.Held, modality: Modality.Gamepad } })
+  ports.controls.disable(ControlGroup.Main, VIEW_CONTROL)
+  startOrStopPump(ports, store)
+}
+
 function readViewPress(ports: ClientPorts, store: SessionStore, input: InputConfig): void {
+  const keyboardReadingLastFrame = store.read().viewPressUnconfirmed
+  if (keyboardReadingLastFrame) store.write({ ...store.read(), viewPressUnconfirmed: false })
   const session = store.read()
   const listening = session.mode === UiMode.Idle || session.paused
   if (!listening || session.gesture.phase !== GesturePhase.Idle) return
-  if (!ports.controls.isJustPressed(VIEW_CONTROL) || readModality(ports) !== Modality.Gamepad) return
+  const verdict = verdictOfViewPressAfterIsUsingKeyboardLag(ports, keyboardReadingLastFrame)
+  if (verdict === ViewPressVerdict.ToConfirmNextFrame) store.write({ ...session, viewPressUnconfirmed: true })
+  if (verdict !== ViewPressVerdict.PadPress) return
   if (session.paused) {
-    resumeFromPause(ports, store)
+    resumeFromPauseByView(ports, store)
     return
   }
   changeModality(ports, store, Modality.Gamepad)
@@ -118,6 +147,13 @@ export function idleFrame(ports: ClientPorts, store: SessionStore, input: InputC
   runGuardedStep(ports, store, FrameStep.IdleTick, () => readViewPress(ports, store, input), undefined)
 }
 
+function settleViewAtPress(ports: ClientPorts, store: SessionStore, decision: GestureDecision): void {
+  const { viewAtPadPress } = store.read()
+  if (viewAtPadPress === null || decision === GestureDecision.Ignore) return
+  if (decision === GestureDecision.Open) traceLongPress(ports, store, viewAtPadPress)
+  store.write({ ...store.read(), viewAtPadPress: null })
+}
+
 export function stepPadGestureFrame(ports: ClientPorts, store: SessionStore, input: InputConfig): boolean {
   const session = store.read()
   if (!isPadGesture(session.gesture)) return false
@@ -127,5 +163,6 @@ export function stepPadGestureFrame(ports: ClientPorts, store: SessionStore, inp
   const step = stepGesture(session.gesture, signal, gestureSettings(input))
   store.write({ ...session, gesture: step.state })
   followDecision(ports, store, input, step.decision)
+  settleViewAtPress(ports, store, step.decision)
   return step.blockCameraControl
 }

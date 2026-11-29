@@ -19,6 +19,8 @@ describe('initial client session', () => {
       paused: false,
       modality: Modality.KeyboardMouse,
       gesture: IDLE_GESTURE,
+      viewPressUnconfirmed: false,
+      viewAtPadPress: null,
       guard: NO_GUARD,
       pad: null,
       link: EMPTY_PAGE_LINK,

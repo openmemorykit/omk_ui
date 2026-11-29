@@ -25,6 +25,8 @@ export interface OpenGate {
   readonly reservedFor: string | null
 }
 
+export type OpenSituation = Omit<OpenConditions, keyof OpenGate>
+
 export const OPEN_GATE: OpenGate = Object.freeze({ cooldownUntil: null, reservedFor: null })
 
 function movingTooFast(conditions: OpenConditions): boolean {
@@ -62,7 +64,7 @@ export function firstOpenBlocker(conditions: OpenConditions, purpose: OpenPurpos
   return rule === undefined ? null : rule.blocker
 }
 
-export function openConditionsFrom(gate: OpenGate, situation: Omit<OpenConditions, keyof OpenGate>): OpenConditions {
+export function openConditionsFrom(gate: OpenGate, situation: OpenSituation): OpenConditions {
   return { ...situation, cooldownUntil: gate.cooldownUntil, reservedFor: gate.reservedFor }
 }
 

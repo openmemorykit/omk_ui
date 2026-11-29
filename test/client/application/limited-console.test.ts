@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { ONCE_PER_KIT_LIFETIME, printLimited } from '../../../src/client/application/limited-console'
 import { LIMITED_TRACE_KEYS_MAX, ONE_LINE_PER_MINUTE_MS } from '../../../src/client/application/trace'
+import { PRINTABLE_MAX_LENGTH, printable } from '../../../src/shared/printable'
 import { expectKeepInputNeverTurnedOn, storeWith, watchedPorts } from './watched-ports'
 
 const LINE = 'something happened'
@@ -8,7 +9,17 @@ const KEY = 'something'
 
 afterEach(expectKeepInputNeverTurnedOn)
 
+const COLOUR_CODE_LINE = '[omk_ui] garage ^1refused\u202e'
+
 describe('printLimited', () => {
+  it('neutralises colour codes and control characters, and cuts the line like every console line of the kit', () => {
+    const ports = watchedPorts()
+    printLimited(ports, storeWith(), KEY, ONE_LINE_PER_MINUTE_MS, `${COLOUR_CODE_LINE}${'x'.repeat(PRINTABLE_MAX_LENGTH)}`)
+    expect(ports.console.printed).toStrictEqual([printable(`${COLOUR_CODE_LINE}${'x'.repeat(PRINTABLE_MAX_LENGTH)}`)])
+    expect(ports.console.printed[0]).toHaveLength(PRINTABLE_MAX_LENGTH)
+    expect(ports.console.printed[0]).toContain('^ 1refused ')
+  })
+
   it('prints the first line for a key', () => {
     const ports = watchedPorts()
     printLimited(ports, storeWith(), KEY, ONE_LINE_PER_MINUTE_MS, LINE)

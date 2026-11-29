@@ -59,7 +59,8 @@ function moveVisiblePrompt(ports: ClientPorts, store: SessionStore, move: Prompt
 }
 
 export function interactPress(ports: ClientPorts, store: SessionStore): void {
-  if (store.read().mode !== UiMode.Idle) return
+  const session = store.read()
+  if (session.mode !== UiMode.Idle || session.paused) return
   moveVisiblePrompt(ports, store, pressByCommand)
 }
 

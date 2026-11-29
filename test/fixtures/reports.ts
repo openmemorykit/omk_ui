@@ -17,6 +17,7 @@ export const PAYLOAD_SAMPLES = deepFrozen({
   [ReportKind.ModalityChanged]: { modality: Modality.Gamepad },
   [ReportKind.BindingRead]: { radial: 'F1', interact: 'E', pushToTalk: 'N' },
   [ReportKind.CameraReplayed]: { context: 0, before: 1, expected: 4, actual: 4 },
+  [ReportKind.LongPressView]: { context: 0, before: 1, actual: 1 },
   [ReportKind.ReleaseGuard]: { active: true, guard: 'pad' },
   [ReportKind.TextEntry]: { active: true },
   [ReportKind.OpenRefused]: { reason: OpenBlocker.PauseMenu, owner: 'garage' },

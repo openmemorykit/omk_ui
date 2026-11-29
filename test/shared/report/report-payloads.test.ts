@@ -66,6 +66,7 @@ describe('report payloads: fields', () => {
     ['a negative silence', ReportKind.PageUnresponsive, { silentMs: -1 }],
     ['an infinite paint duration', ReportKind.PanelPainted, { durationMs: Number.POSITIVE_INFINITY }],
     ['a fractional view mode', ReportKind.CameraReplayed, { actual: FRACTION }],
+    ['a fractional view after a long press', ReportKind.LongPressView, { actual: FRACTION }],
     ['an empty owner', ReportKind.UnknownField, { owner: '' }],
     ['an ask outcome outside the vocabulary', ReportKind.ConfirmAsked, { outcome: UNKNOWN_VALUE }],
     ['an ask identifier written as text', ReportKind.ConfirmAsked, { askId: '3' }],

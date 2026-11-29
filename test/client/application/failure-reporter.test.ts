@@ -1,6 +1,7 @@
 import { createManualClock } from '@openmemorykit/core/testing'
 import { describe, expect, it } from 'vitest'
 import { createFailureReporter } from '../../../src/client/application/failure-reporter'
+import { CONSOLE_PREFIX } from '../../../src/client/application/limited-console'
 import { PRINTABLE_MAX_LENGTH } from '../../../src/shared/printable'
 import { ONE_LINE_PER_OPERATION_INTERVAL_MS } from '../../../src/shared/rate-limit/operation-limiter'
 import { createConsoleFake } from '../fakes/console-fake'
@@ -8,7 +9,7 @@ import { createConsoleFake } from '../fakes/console-fake'
 const OPERATION = 'controls.readPad'
 const TWO_LINES = 2
 const LONG_CAUSE_LENGTH = 500
-const PREFIX_LENGTH = '[omk_ui] '.length
+const PREFIX_LENGTH = CONSOLE_PREFIX.length + 1
 
 describe('client failure reporter', () => {
   it('prints one line with the operation and the message, behind the kit prefix', () => {

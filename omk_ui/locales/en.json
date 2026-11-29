@@ -110,6 +110,7 @@
   "log.report.modalityChanged": "Modality: {details}",
   "log.report.bindingRead": "Bound key read: {details}",
   "log.report.cameraReplayed": "View replayed: {details}",
+  "log.report.longPressView": "View after a long press: {details}",
   "log.report.releaseGuard": "Release guard: {details}",
   "log.report.textEntry": "Text entry: {details}",
   "log.report.openRefused": "Opening refused: {details}",

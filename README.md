@@ -25,7 +25,7 @@ To build the archive yourself, run `npm run release` in Docker: it runs `check`,
 
 The default key of the radial menu is F1. It is a key mapping: each player can change it in the key settings of GTA. The default only applies to players who never had the command (`+omk_ui_radial`): a later change of the default key does not move the key of existing players.
 
-On a gamepad, the radial opens by holding View (control 0). The kit reads this control directly; it is not a key mapping, so it cannot be reassigned in FiveM. The hold lasts `input.padHoldMs` (300 ms by default).
+On a gamepad, the radial opens by holding View (control 0). The kit reads this control directly; it is not a key mapping, so it cannot be reassigned in FiveM. The hold lasts `input.padHoldMs` (300 ms by default). View and Back are two different controls for the game (0 and 244): the kit reads only View. Whether they are the same physical button depends on the pad and has not been checked in game. A View press right after keyboard use is confirmed one frame later, when the pad is read and View is still held.
 
 Conflicts with other resources:
 
@@ -191,7 +191,7 @@ Pour construire l'archive toi-même, lance `npm run release` dans Docker : il la
 
 La touche par défaut du menu radial est F1. C'est une liaison de touche : chaque joueur peut la changer dans les réglages de touches de GTA. La valeur par défaut ne s'applique qu'aux joueurs qui n'ont encore jamais eu la commande (`+omk_ui_radial`) : un changement ultérieur de la touche par défaut ne déplace pas la touche des joueurs existants.
 
-À la manette, le radial s'ouvre en maintenant View (contrôle 0). Le kit lit ce contrôle directement ; ce n'est pas une liaison de touche, donc elle ne se réassigne pas dans FiveM. Le maintien dure `input.padHoldMs` (300 ms par défaut).
+À la manette, le radial s'ouvre en maintenant View (contrôle 0). Le kit lit ce contrôle directement ; ce n'est pas une liaison de touche, donc elle ne se réassigne pas dans FiveM. Le maintien dure `input.padHoldMs` (300 ms par défaut). View et Back sont deux contrôles différents pour le jeu (0 et 244) : le kit ne lit que View. Qu'ils soient ou non le même bouton physique dépend de la manette et n'a pas été vérifié en jeu. Un appui sur View juste après le clavier est confirmé une frame plus tard, quand la manette est lue et View encore tenu.
 
 Conflits avec d'autres ressources :
 
