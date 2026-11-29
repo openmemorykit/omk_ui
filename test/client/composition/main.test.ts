@@ -1,6 +1,7 @@
 import { installNatives, type NativeRecorder } from '@openmemorykit/core/testing'
 import { CallStatus, ContractErrorCode, ContractVersion, IconName, KitExport, type CallResult } from '@openmemorykit/ui/contract'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { RESOURCE_STOP_EVENT, ResourceState } from '../../../src/client/infrastructure/resource-stop'
 import { FromPage } from '../../../src/protocol/from-page'
 import { Intent } from '../../../src/protocol/intents'
 import { ToPage } from '../../../src/protocol/to-page'
@@ -13,7 +14,6 @@ const WRONG_NAME = 'omk_ui_copy'
 const MAIN_PATH = '../../../src/client/main'
 const KIT_VERSION = '9.9.9-test'
 const GARAGE = 'garage'
-const RESOURCE_STOP_EVENT = 'onResourceStop'
 const PAGE_CALLBACK_COUNT = Object.values(FromPage).length
 const VERSION_EXPORT = 'version'
 const KIT_MODULE = '../../../src/client/application/client-kit'
@@ -64,6 +64,7 @@ function installClientNatives(resourceName: string, records: ClientRecords): Nat
     emitNet: () => undefined,
     removeEventListener: () => undefined,
     GetInvokingResource: () => invokingResource,
+    GetResourceState: () => ResourceState.Stopping,
     RegisterCommand: () => undefined,
     RegisterKeyMapping: () => undefined,
     TriggerEvent: () => undefined,

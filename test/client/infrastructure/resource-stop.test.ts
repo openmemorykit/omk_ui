@@ -1,10 +1,12 @@
 import { installNatives, type NativeRecorder } from '@openmemorykit/core/testing'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { registerResourceStop, RESOURCE_STOP_EVENT, ResourceStopOperation } from '../../../src/client/infrastructure/resource-stop'
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
+import { registerResourceStop, RESOURCE_STOP_EVENT, ResourceState, ResourceStopOperation, type ResourceStopHandlers } from '../../../src/client/infrastructure/resource-stop'
 
 const KIT = 'omk_ui'
 const OTHER = 'garage'
 const NUMERIC_NAME = 7
+const STARTED = 'started'
+const MISSING = 'missing'
 
 type StopListener = (name: unknown) => void
 
@@ -15,9 +17,14 @@ function install(overrides: Readonly<Record<string, (...args: never[]) => unknow
   listeners = []
   natives = installNatives({
     GetCurrentResourceName: () => KIT,
+    GetResourceState: () => ResourceState.Stopping,
     on: (_name: string, listener: StopListener) => listeners.push(listener),
     ...overrides,
   })
+}
+
+function handlersSpy(): Readonly<Record<keyof ResourceStopHandlers, Mock>> {
+  return { onOtherResourceStopped: vi.fn(), onSelfStopping: vi.fn(), onForgedStop: vi.fn() }
 }
 
 function stop(name: unknown): void {
@@ -32,14 +39,14 @@ afterEach(() => {
 describe('registerResourceStop', () => {
   it('listens to onResourceStop once, as a local event', () => {
     install()
-    registerResourceStop({ onOtherResourceStopped: vi.fn(), onSelfStopping: vi.fn() }, vi.fn())
+    registerResourceStop(handlersSpy(), vi.fn())
     expect(natives?.callsOf('on').map(([name]) => name)).toEqual([RESOURCE_STOP_EVENT])
     expect(RESOURCE_STOP_EVENT).toBe('onResourceStop')
   })
 
   it('tells the kit it is stopping when the stopped resource is the current one', () => {
     install()
-    const handlers = { onOtherResourceStopped: vi.fn(), onSelfStopping: vi.fn() }
+    const handlers = handlersSpy()
     registerResourceStop(handlers, vi.fn())
     stop(KIT)
     expect(handlers.onSelfStopping).toHaveBeenCalledTimes(1)
@@ -48,7 +55,7 @@ describe('registerResourceStop', () => {
 
   it('hands the name of another stopped resource to the kit', () => {
     install()
-    const handlers = { onOtherResourceStopped: vi.fn(), onSelfStopping: vi.fn() }
+    const handlers = handlersSpy()
     registerResourceStop(handlers, vi.fn())
     stop(OTHER)
     expect(handlers.onOtherResourceStopped).toHaveBeenCalledWith(OTHER)
@@ -58,7 +65,7 @@ describe('registerResourceStop', () => {
   it('reads the current resource name at each event, not at registration', () => {
     let current = KIT
     install({ GetCurrentResourceName: () => current })
-    const handlers = { onOtherResourceStopped: vi.fn(), onSelfStopping: vi.fn() }
+    const handlers = handlersSpy()
     registerResourceStop(handlers, vi.fn())
     current = OTHER
     stop(OTHER)
@@ -67,7 +74,7 @@ describe('registerResourceStop', () => {
 
   it('ignores an event whose resource name is not a text', () => {
     install()
-    const handlers = { onOtherResourceStopped: vi.fn(), onSelfStopping: vi.fn() }
+    const handlers = handlersSpy()
     registerResourceStop(handlers, vi.fn())
     ;[undefined, null, NUMERIC_NAME, {}].forEach(stop)
     expect(handlers.onOtherResourceStopped).not.toHaveBeenCalled()
@@ -78,7 +85,7 @@ describe('registerResourceStop', () => {
     install()
     const failure = new Error('handler broke')
     const onFailure = vi.fn()
-    registerResourceStop({ onOtherResourceStopped: () => { throw failure }, onSelfStopping: () => { throw failure } }, onFailure)
+    registerResourceStop({ onOtherResourceStopped: () => { throw failure }, onSelfStopping: () => { throw failure }, onForgedStop: vi.fn() }, onFailure)
     expect(() => {
       stop(OTHER)
       stop(KIT)
@@ -90,16 +97,66 @@ describe('registerResourceStop', () => {
     const failure = new Error('native broke')
     install({ GetCurrentResourceName: () => { throw failure } })
     const onFailure = vi.fn()
-    registerResourceStop({ onOtherResourceStopped: vi.fn(), onSelfStopping: vi.fn() }, onFailure)
+    registerResourceStop(handlersSpy(), onFailure)
     expect(() => stop(OTHER)).not.toThrow()
     expect(onFailure).toHaveBeenCalledWith(ResourceStopOperation.Event, failure)
+  })
+
+  it.each([ResourceState.Stopping, ResourceState.Stopped])('trusts a stop whose resource reads %s, for the kit and for another resource', (state) => {
+    install({ GetResourceState: () => state })
+    const handlers = handlersSpy()
+    registerResourceStop(handlers, vi.fn())
+    stop(KIT)
+    stop(OTHER)
+    expect(handlers.onSelfStopping).toHaveBeenCalledTimes(1)
+    expect(handlers.onOtherResourceStopped).toHaveBeenCalledWith(OTHER)
+    expect(handlers.onForgedStop).not.toHaveBeenCalled()
+  })
+
+  it('reads the state of the resource named by the event', () => {
+    install()
+    registerResourceStop(handlersSpy(), vi.fn())
+    stop(OTHER)
+    expect(natives?.callsOf('GetResourceState')).toEqual([[OTHER]])
+  })
+
+  it.each([STARTED, MISSING])('ignores a forged stop of the kit itself while it reads %s, and says it was forged', (state) => {
+    install({ GetResourceState: () => state })
+    const handlers = handlersSpy()
+    registerResourceStop(handlers, vi.fn())
+    stop(KIT)
+    expect(handlers.onSelfStopping).not.toHaveBeenCalled()
+    expect(handlers.onOtherResourceStopped).not.toHaveBeenCalled()
+    expect(handlers.onForgedStop).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([STARTED, MISSING])('ignores a forged stop of another resource while it reads %s, and says it was forged', (state) => {
+    install({ GetResourceState: () => state })
+    const handlers = handlersSpy()
+    registerResourceStop(handlers, vi.fn())
+    stop(OTHER)
+    expect(handlers.onOtherResourceStopped).not.toHaveBeenCalled()
+    expect(handlers.onSelfStopping).not.toHaveBeenCalled()
+    expect(handlers.onForgedStop).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a failing GetResourceState out of the event, reports it and trusts nothing', () => {
+    const failure = new Error('state native broke')
+    install({ GetResourceState: () => { throw failure } })
+    const handlers = handlersSpy()
+    const onFailure = vi.fn()
+    registerResourceStop(handlers, onFailure)
+    expect(() => stop(KIT)).not.toThrow()
+    expect(onFailure).toHaveBeenCalledWith(ResourceStopOperation.Event, failure)
+    expect(handlers.onSelfStopping).not.toHaveBeenCalled()
+    expect(handlers.onForgedStop).not.toHaveBeenCalled()
   })
 
   it('keeps a failing registration out of startup and reports it', () => {
     const failure = new Error('on broke')
     install({ on: () => { throw failure } })
     const onFailure = vi.fn()
-    expect(() => registerResourceStop({ onOtherResourceStopped: vi.fn(), onSelfStopping: vi.fn() }, onFailure)).not.toThrow()
+    expect(() => registerResourceStop(handlersSpy(), onFailure)).not.toThrow()
     expect(onFailure).toHaveBeenCalledWith(ResourceStopOperation.Register, failure)
   })
 })
