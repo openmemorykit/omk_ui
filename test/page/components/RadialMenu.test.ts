@@ -30,7 +30,7 @@ const ENTRIES = Array.from({ length: SECTORS }, (_unused, index) => radialEntry(
 
 function mountRadial(state = radialState(ENTRIES), legend = ''): { wrapper: VueWrapper; dispatch: Mock<Dispatch> } {
   const dispatch = vi.fn<Dispatch>()
-  const context: UiContext = { state: shallowRef(state), dispatch, translate, viewport: shallowRef({ width: 1920, height: 1080 }) }
+  const context: UiContext = { state: shallowRef(state), dispatch, report: () => undefined, translate, viewport: shallowRef({ width: 1920, height: 1080 }) }
   const wrapper = mount(RadialMenu, { global: { provide: { [UI_CONTEXT as symbol]: context } }, slots: { legend } })
   return { wrapper, dispatch }
 }

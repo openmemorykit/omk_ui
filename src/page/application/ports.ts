@@ -10,6 +10,7 @@ export const AnnounceUrgency = { Polite: 'polite', Assertive: 'assertive' } as c
 export type AnnounceUrgency = ValueOf<typeof AnnounceUrgency>
 
 export type Dispatch = (command: UiCommand) => void
+export type ReportToHost = (message: FromPageMessage) => void
 
 export interface HostBridge {
   send(message: FromPageMessage): void

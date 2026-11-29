@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { logoRefusal } from '../application/logo-refusal'
 import { BrandKind, ColumnRowKind, columnView } from '../application/views/column-view'
 import { CHEVRON_DOWN, CHEVRON_RIGHT, CHEVRON_UP, INFO } from './chrome-icons'
 import FormSubmitRow from './FormSubmitRow.vue'
@@ -9,13 +10,23 @@ import { useUi } from './use-ui'
 const PUSH = 'omk-anim-push'
 const POP = 'omk-anim-pop'
 const NO_ROWS = 0
-const { state, translate } = useUi()
+const { state, translate, report } = useUi()
 const view = computed(() => columnView(state.value, translate))
 const enterClass = shallowRef(PUSH)
 const list = useTemplateRef<HTMLElement>('list')
+const refusedLogo = shallowRef<string | null>(null)
+const showsLogo = computed(() => view.value?.brand.kind === BrandKind.Logo && view.value.brand.logo !== refusedLogo.value)
 
 const rowsBefore = computed(() => `calc(${String(view.value?.windowStart ?? NO_ROWS)} * var(--row-height))`)
 const rowsAfter = computed(() => `calc(${String(view.value?.hiddenAfter ?? NO_ROWS)} * var(--row-height))`)
+
+function checkLogoSize(event: Event): void {
+  const image = event.target as HTMLImageElement
+  const refusal = logoRefusal(image.naturalWidth, image.naturalHeight)
+  if (refusal === null) return
+  refusedLogo.value = view.value?.brand.logo ?? null
+  report(refusal)
+}
 
 function revealActive(): void {
   const wanted = view.value?.activeDescendant ?? null
@@ -45,7 +56,7 @@ onMounted(() => {
 <template>
   <section v-if="view !== null" class="omk-column omk-surface-deep omk-surface-lifted" data-surface="column" :data-side="view.side" :data-dimmed="view.dimmed ? '' : undefined">
     <header class="omk-banner">
-      <img v-if="view.brand.kind === BrandKind.Logo" class="omk-logo" :src="view.brand.logo ?? ''" alt="" />
+      <img v-if="showsLogo" class="omk-logo" :src="view.brand.logo ?? ''" alt="" @load="checkLogoSize" />
       <span v-else class="omk-monogram" aria-hidden="true">{{ view.brand.monogram }}</span>
       <span class="omk-banner__text">
         <span class="omk-title">{{ view.title }}</span>
