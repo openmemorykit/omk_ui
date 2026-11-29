@@ -10,6 +10,7 @@ import { ABSENT_PLAYER, createServerHarness, OTHER_PLAYER, PLAYER } from './serv
 const TRACE_ON = { kind: CommandKind.Trace, active: true }
 const BURST = PLAYER_REPORT_BUCKET.capacity
 const LATE_PLAYER = 9
+const SECOND = 1000
 const BOTH_PLAYERS = 2
 
 function withTraceOnStart(): ReturnType<typeof createServerHarness> {
@@ -114,5 +115,17 @@ describe('client ready', () => {
     for (let sent = 0; sent < BURST + BURST; sent += 1) clientReady(context, PLAYER)
     expect(ports.clients.sentTo(PLAYER)).toStrictEqual([TRACE_ON])
     expect(context.intake.trackedPlayerCount).toBe(1)
+  })
+
+  it('refuses a first announcement from a player whose rate limit is spent by other messages', () => {
+    const { ports, context } = createServerHarness([PLAYER])
+    context.traces.activateAll()
+    for (let sent = 0; sent < BURST; sent += 1) context.intake.admit(PLAYER, ports.clock.now())
+    clientReady(context, PLAYER)
+    expect(ports.clients.sentTo(PLAYER)).toStrictEqual([])
+    expect(context.readyClients.trackedCount).toBe(0)
+    ports.clock.advance(SECOND)
+    clientReady(context, PLAYER)
+    expect(ports.clients.sentTo(PLAYER)).toStrictEqual([TRACE_ON])
   })
 })
