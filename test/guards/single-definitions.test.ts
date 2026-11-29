@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -45,8 +45,13 @@ describe('definitions that live in one place', () => {
     expect(filesMatching(RESERVED_KEY_LIST_COPY)).toStrictEqual(['src/shared/reserved-keys.ts'])
   })
 
-  it('writes the neutralisation of console text once, in shared/printable, for the server and the client', () => {
-    expect(filesMatching(PRINTABLE_CONTROL_CLASS_COPY)).toStrictEqual(['src/shared/printable.ts'])
+  it('takes the neutralisation of console text from core, with no copy of it in src', () => {
+    expect(filesMatching(PRINTABLE_CONTROL_CLASS_COPY)).toStrictEqual([])
+    expect(existsSync('src/shared/printable.ts')).toBe(false)
+  })
+
+  it('takes the operation limiter and the token bucket from core, with no copy of them in src', () => {
+    expect(existsSync('src/shared/rate-limit')).toBe(false)
   })
 
   it('writes the 2048 and 8192 byte limits of a report once, in shared/report', () => {

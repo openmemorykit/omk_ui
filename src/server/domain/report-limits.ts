@@ -1,4 +1,4 @@
-import { fullBucket, takeTokens, type TokenBucket } from '../../shared/rate-limit/token-bucket'
+import { fullBucket, takeTokens, type TokenBucket } from '@openmemorykit/core/shared'
 import { PLAYER_REPORT_BUCKET } from '../../shared/report/report-bucket'
 
 export const IGNORED_SUMMARY_INTERVAL_MS = 1000

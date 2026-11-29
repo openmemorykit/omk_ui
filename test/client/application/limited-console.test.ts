@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { ONCE_PER_KIT_LIFETIME, printLimited } from '../../../src/client/application/limited-console'
 import { LIMITED_TRACE_KEYS_MAX, ONE_LINE_PER_MINUTE_MS } from '../../../src/client/application/trace'
-import { PRINTABLE_MAX_LENGTH, printable } from '../../../src/shared/printable'
+import { PRINTABLE_MAX_LENGTH, printable } from '@openmemorykit/core/shared'
 import { expectKeepInputNeverTurnedOn, storeWith, watchedPorts } from './watched-ports'
 
 const LINE = 'something happened'

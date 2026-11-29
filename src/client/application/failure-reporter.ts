@@ -1,8 +1,7 @@
 import { describeError } from '../../shared/describe-error'
 import type { FailureHandler } from '../../shared/guarded-call'
 import type { Clock } from '../../shared/ports'
-import { printable } from '../../shared/printable'
-import { createOperationLimiter } from '../../shared/rate-limit/operation-limiter'
+import { createOperationLimiter, printable } from '@openmemorykit/core/shared'
 import { CONSOLE_PREFIX } from './limited-console'
 import type { ConsolePort } from './ports'
 
