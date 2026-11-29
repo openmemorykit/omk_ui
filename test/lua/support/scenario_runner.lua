@@ -158,14 +158,8 @@ local STEPS = {
   expectHandlers = function(run, step) luassert.same(step.expectHandlers, fresh(run.handler_calls, 'handlers', run)) end,
   expectKitCalls = function(run, step) luassert.same(step.expectKitCalls, fresh(run.kit_calls, 'kit_calls', run)) end,
   expectWarnings = function(run, step) luassert.same(step.expectWarnings, warning_kinds(run)) end,
-  kitStopped = function(run)
-    run.world:set_resource_state(KIT_RESOURCE, 'stopping')
-    run.world:trigger_event(nil, 'onResourceStop', KIT_RESOURCE)
-  end,
-  kitReady = function(run)
-    run.world:set_resource_state(KIT_RESOURCE, 'started')
-    run.world:trigger_event(KIT_RESOURCE, 'omk_ui:ready')
-  end,
+  kitStopped = function(run) run.world:trigger_event(nil, 'onResourceStop', KIT_RESOURCE) end,
+  kitReady = function(run) run.world:trigger_event(KIT_RESOURCE, 'omk_ui:ready') end,
   forgedReply = function(run, step) forged_reply(run, step.forgedReply) end,
 }
 

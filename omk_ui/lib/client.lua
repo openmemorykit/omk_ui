@@ -63,7 +63,6 @@ local KitExport = {
   RemoveRadialEntry = 'removeRadialEntry', ShowPrompt = 'showPrompt', HidePrompt = 'hidePrompt',
 }
 local KitQuery = { Version = 'version' }
-local ResourceState = { Stopping = 'stopping', Stopped = 'stopped' }
 local LuaType = { Table = 'table', String = 'string', Number = 'number', Boolean = 'boolean' }
 local ClaimKind = { Claimed = 'claimed', Evicted = 'evicted', Missing = 'missing' }
 local LineKind = { ForgedCall = 'forgedCall', HandlerFailed = 'handlerFailed', Refused = 'refused' }
@@ -82,7 +81,6 @@ local REPLY_FIELDS = {
   [ReplyKind.PromptCompleted] = { { 'promptId', FieldCheck.Identifier } },
 }
 local PANEL_REPLY_KINDS = { [ReplyKind.ItemSelected] = true, [ReplyKind.ValueChanged] = true, [ReplyKind.FormSubmitted] = true }
-local KIT_STOP_STATES = { [ResourceState.Stopping] = true, [ResourceState.Stopped] = true }
 
 local KIND_FIELD = 'kind'
 local PANEL_INSTANCES_MAX = 8
@@ -100,6 +98,7 @@ local NEUTRAL_CHARACTER = ' '
 local COLOUR_CODE_PATTERN = '%^(%d)'
 local NEUTRAL_COLOUR_CODE = '^ %1'
 local NO_CALLER = '-'
+local NO_INVOKING_RESOURCE = ''
 local NO_ERROR = 'unknown'
 local CALL_RESULT_DETAIL = 'callResult'
 local QUEUE_FULL_DETAIL = 'queueFull'
@@ -610,12 +609,17 @@ local function fromKitOnly(event, listener)
   end
 end
 
+local function triggeredByTheEngine(caller)
+  return caller == nil or caller == NO_INVOKING_RESOURCE
+end
+
 local function onResourceStop(resourceName)
   if resourceName ~= KIT_RESOURCE then return end
-  if KIT_STOP_STATES[GetResourceState(KIT_RESOURCE)] then
+  local caller = GetInvokingResource()
+  if triggeredByTheEngine(caller) then
     closeEverythingOnKitStop()
   else
-    reportForgedCall(RESOURCE_STOP_EVENT, GetInvokingResource())
+    reportForgedCall(RESOURCE_STOP_EVENT, caller)
   end
 end
 

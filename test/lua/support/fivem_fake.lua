@@ -4,8 +4,7 @@ local FivemFake = {}
 
 local SDK_PATH = 'omk_ui/lib/client.lua'
 local CONSUMER_RESOURCE = 'notes'
-local STARTED = 'started'
-local GLOBAL_NAMES = { 'exports', 'GetInvokingResource', 'GetResourceState', 'GetGameTimer', 'CreateThread', 'promise', 'Citizen', 'AddEventHandler', 'TriggerEvent', 'print', 'OmkUi' }
+local GLOBAL_NAMES = { 'exports', 'GetInvokingResource', 'GetGameTimer', 'CreateThread', 'promise', 'Citizen', 'AddEventHandler', 'TriggerEvent', 'print', 'OmkUi' }
 
 local World = {}
 World.__index = World
@@ -39,6 +38,7 @@ function World:reply(reply, invoker)
   return self:call_export(CONSUMER_RESOURCE, 'omk_ui_reply', invoker or 'omk_ui', reply)
 end
 
+-- The engine raises onResourceStop outside any script: pass nil as invoker, GetInvokingResource() then reads nil.
 function World:trigger_event(invoker, name, ...)
   local arguments = table.pack(...)
   self:with_invoker(invoker, function()
@@ -56,10 +56,6 @@ end
 
 function World:pending_threads()
   return #self.threads
-end
-
-function World:set_resource_state(resource, state)
-  self.resource_states[resource] = state
 end
 
 function World:advance_clock(milliseconds)
@@ -113,7 +109,6 @@ local function install_globals(world)
     __index = function(_, resource) return export_proxy(world, resource) end,
   })
   _G.GetInvokingResource = function() return world.invoking_resource end
-  _G.GetResourceState = function(resource) return world.resource_states[resource] or STARTED end
   _G.GetGameTimer = function() return world.clock end
   _G.CreateThread = function(task) table.insert(world.threads, task) end
   _G.promise = { new = function() return new_promise(world) end }
@@ -135,7 +130,6 @@ function FivemFake.install()
   local world = setmetatable({
     consumer = CONSUMER_RESOURCE,
     registered_exports = {},
-    resource_states = {},
     event_handlers = {},
     threads = {},
     lines = {},
