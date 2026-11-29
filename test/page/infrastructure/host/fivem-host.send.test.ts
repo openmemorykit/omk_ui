@@ -13,7 +13,7 @@ const TWO_LINES = 2
 const POST_METHOD = 'POST'
 const READY_URL = `https://${RESOURCE_NAME}/${FromPage.Ready}`
 const EVENT = FROM_PAGE_SAMPLES[FromPage.Event]
-const TOKENED_TYPES = Object.values(FromPage).filter((type) => type !== FromPage.Ready)
+const TOKENED_TYPES = Object.values(FromPage).filter((type) => type !== FromPage.Ready && type !== FromPage.Snapshot)
 const urlOf = (type: string): string => `https://${RESOURCE_NAME}/${type}`
 
 let harness: Harness

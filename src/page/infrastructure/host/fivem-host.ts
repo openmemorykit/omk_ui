@@ -1,8 +1,10 @@
 import type { ValueOf } from '@openmemorykit/core/shared'
 import type { HostBridge } from '../../application/ports'
 import { FromPage, type FromPageMessage } from '../../../protocol/from-page'
+import { PAGE_ORIGINS_FIELD } from '../../../protocol/origin-counts'
 import { ToPage, type ToPageMessage } from '../../../protocol/to-page'
 import { createPendingErrors, type PendingErrors } from './pending-errors'
+import { MessageDecision, createOriginCounters, type OriginCounters } from './origin-counters'
 import { createOriginJournal, ORIGIN_PENDING_MAX, type OriginReport } from './origin-journal'
 
 export const SESSION_TOKEN_KEY = 'sessionToken'
@@ -23,6 +25,7 @@ export const HostWarning = {
   PendingDropped: 'pendingDropped',
   OriginJournalFailed: 'originJournalFailed',
   OriginPendingDropped: 'originPendingDropped',
+  OriginCountFailed: 'originCountFailed',
 } as const
 export type HostWarning = ValueOf<typeof HostWarning>
 
@@ -128,14 +131,18 @@ function keepUntilBoot(message: FromPageMessage, pending: PendingErrors, warn: W
   if (!pending.add(message)) warn(HostWarning.PendingDropped, `queue of ${String(PENDING_PAGE_ERRORS_MAX)} page errors is full`)
 }
 
-function createSender(currentToken: TokenReader, poster: Poster, ready: () => void, pending: PendingErrors, warn: Warn): (message: FromPageMessage) => void {
+function withOriginCounts(counters: OriginCounters, message: FromPageMessage): FromPageMessage {
+  return message.type === FromPage.Snapshot ? { ...message, snapshot: { ...message.snapshot, [PAGE_ORIGINS_FIELD]: counters.read() } } : message
+}
+
+function createSender(currentToken: TokenReader, poster: Poster, ready: () => void, pending: PendingErrors, counters: OriginCounters, warn: Warn): (message: FromPageMessage) => void {
   return (message) => {
     const { type } = message
     if (!FROM_PAGE_TYPES.has(type)) return warn(HostWarning.UnknownCallback, 'message type outside FromPage')
     if (type === FromPage.Ready) return ready()
     const token = currentToken()
     if (token === null) return type === FromPage.PageError ? keepUntilBoot(message, pending, warn) : warn(HostWarning.SendWithoutToken, type)
-    poster(type, { ...message, [SESSION_TOKEN_KEY]: token })
+    poster(type, { ...withOriginCounts(counters, message), [SESSION_TOKEN_KEY]: token })
   }
 }
 
@@ -169,12 +176,38 @@ function recordOrigin(journal: (event: MessageEvent<unknown>) => void, event: Me
   }
 }
 
-function createMessageHandler(journal: (event: MessageEvent<unknown>) => void, adoptToken: (token: string) => void, registrations: ReadonlySet<Registration>, warn: Warn): (event: MessageEvent<unknown>) => void {
+function countOrigin(counters: OriginCounters, event: MessageEvent<unknown>, decision: MessageDecision, warn: Warn): void {
+  try {
+    counters.count(event, decision)
+  } catch (error) {
+    warn(HostWarning.OriginCountFailed, describeError(error))
+  }
+}
+
+function readOrRefuse(event: MessageEvent<unknown>, warn: Warn): ReadMessage | null {
+  try {
+    return readMessage(event.data, warn)
+  } catch (error) {
+    warn(HostWarning.MessageUnreadable, describeError(error))
+    return null
+  }
+}
+
+interface Handling {
+  readonly journal: (event: MessageEvent<unknown>) => void
+  readonly counters: OriginCounters
+  readonly adoptToken: (token: string) => void
+  readonly registrations: ReadonlySet<Registration>
+  readonly warn: Warn
+}
+
+function createMessageHandler({ journal, counters, adoptToken, registrations, warn }: Handling): (event: MessageEvent<unknown>) => void {
   return (event) => {
+    recordOrigin(journal, event, warn)
+    const read = readOrRefuse(event, warn)
+    countOrigin(counters, event, read === null ? MessageDecision.Refused : MessageDecision.Accepted, warn)
+    if (read === null) return
     try {
-      recordOrigin(journal, event, warn)
-      const read = readMessage(event.data, warn)
-      if (read === null) return
       if (read.token !== null) adoptToken(read.token)
       notify(registrations, read.message, warn)
     } catch (error) {
@@ -231,14 +264,15 @@ export function createFivemHost(win: Window, resourceName: string, post: typeof 
   const retry = createReadyRetry(win, poster, () => token === null && registrations.size > 0)
   const pending = createPendingErrors((message) => send(message), PENDING_PAGE_ERRORS_MAX)
   const pendingOrigins = createPendingErrors((message) => send(message), ORIGIN_PENDING_MAX)
-  const send = createSender(currentToken, poster, retry.send, pending, gate)
+  const counters = createOriginCounters(win)
+  const send = createSender(currentToken, poster, retry.send, pending, counters, gate)
   const adoptToken = (next: string): void => {
     token = next
     pending.flush()
     pendingOrigins.flush()
   }
   const reportOrigin = createOriginReporter(currentToken, send, pendingOrigins, gate)
-  const onMessage = createMessageHandler(createOriginJournal(win, reportOrigin), adoptToken, registrations, gate)
+  const onMessage = createMessageHandler({ journal: createOriginJournal(win, reportOrigin), counters, adoptToken, registrations, warn: gate })
   return {
     send,
     listen(listener) {
