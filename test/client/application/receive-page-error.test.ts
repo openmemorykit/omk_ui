@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { receivePageError } from '../../../src/client/application/receive-page-error'
 import { FromPage, PAGE_ERROR_STACK_MAX_BYTES } from '../../../src/protocol/from-page'
 import { ReportKind } from '../../../src/shared/report/report-kind'
@@ -6,12 +6,27 @@ import { createReadyHarness, tracedOfKind, withToken } from './use-case-harness'
 
 const ERROR = { message: 'boom', stack: 'at paint (page.js:1:1)' }
 const CONSOLE_LINE = '[omk_ui] unreadable page error ignored'
+const MULTIBYTE_STACK = 'at peinture (page.js:1:1) 😀'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 describe('receivePageError', () => {
   it('records the error of the page as a PageError line', () => {
     const harness = createReadyHarness()
     receivePageError(harness.context, withToken(harness, ERROR))
     expect(tracedOfKind(harness, ReportKind.PageError)).toStrictEqual([{ kind: ReportKind.PageError, at: harness.ports.clock.now(), data: ERROR }])
+  })
+
+  it('records the error of the page without TextEncoder, which the JS runtime of the game client lacks', () => {
+    const harness = createReadyHarness()
+    const encode = vi.spyOn(TextEncoder.prototype, 'encode')
+    vi.stubGlobal('TextEncoder', undefined)
+    receivePageError(harness.context, withToken(harness, { ...ERROR, stack: MULTIBYTE_STACK }))
+    expect(tracedOfKind(harness, ReportKind.PageError).map((line) => line.data)).toStrictEqual([{ ...ERROR, stack: MULTIBYTE_STACK }])
+    expect(encode).not.toHaveBeenCalled()
   })
 
   it.each([
