@@ -2,6 +2,9 @@
 -- nothing runs before run_threads(), so a test sees exactly what happened inside a call.
 local FivemFake = {}
 
+-- Kept apart from _G: a test replaces base functions there to show that the SDK does not read them again.
+local pcall, tostring = pcall, tostring
+
 local SDK_PATH = 'omk_ui/lib/client.lua'
 local CONSUMER_RESOURCE = 'notes'
 local GLOBAL_NAMES = { 'exports', 'GetInvokingResource', 'GetGameTimer', 'CreateThread', 'promise', 'Citizen', 'AddEventHandler', 'TriggerEvent', 'print', 'OmkUi' }

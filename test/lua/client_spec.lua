@@ -88,6 +88,10 @@ local function radial_entry()
   return { version = 1, id = 'notes.main', label = 'Notes', description = 'Your notes', icon = 'list' }
 end
 
+local function prompt_request(label)
+  return { version = 1, id = 'notes.prompt', label = label or 'Count notes', mode = 'hold' }
+end
+
 local function install_kit(world, answers)
   local calls = {}
   for _, name in ipairs(KIT_EXPORTS) do
@@ -274,6 +278,71 @@ describe('OmkUi with a kit', function()
       world:run_threads()
       assert.same({ 'select detail' }, events)
     end)
+    it('refuses a text value above 500 characters and takes one of 500 characters of two bytes', function()
+      OmkUi.openMenu(menu_panel(), recording_handlers())
+      world:reply({ kind = 'valueChanged', panelId = 'notes.list', itemId = 'detail', value = string.rep('a', 501) })
+      world:run_threads()
+      assert.same({}, events)
+      assert.same({ 'invalidReply' }, kinds_of_lines(world))
+      local accepted = string.rep('\195\169', 500)
+      world:reply({ kind = 'valueChanged', panelId = 'notes.list', itemId = 'detail', value = accepted })
+      world:run_threads()
+      assert.same({ 'change detail ' .. accepted }, events)
+    end)
+
+    it('measures an identifier before it matches the pattern', function()
+      OmkUi.openMenu(menu_panel(), recording_handlers())
+      local matched, real_find = {}, string.find
+      string.find = function(subject, ...)
+        if type(subject) == 'string' and #subject > 64 then table.insert(matched, #subject) end
+        return real_find(subject, ...)
+      end
+      local ok, problem = pcall(function()
+        world:reply({ kind = 'itemSelected', panelId = 'notes.list', itemId = string.rep('a', 5000) })
+        world:run_threads()
+      end)
+      string.find = real_find
+      assert.is_true(ok, problem)
+      assert.same({}, matched)
+      assert.same({ 'invalidReply' }, kinds_of_lines(world))
+    end)
+
+    it('keeps the thread alive when onClose raises an error whose tostring raises', function()
+      local hostile = setmetatable({}, { __tostring = function() error('no text') end })
+      OmkUi.openMenu(menu_panel(), { onClose = function() error(hostile) end })
+      world:reply({ kind = 'panelClosed', panelId = 'notes.list', reason = 'back' })
+      assert.has_no.errors(function() world:run_threads() end)
+      assert.same({ 'handlerFailed' }, kinds_of_lines(world))
+      OmkUi.openMenu(menu_panel(), recording_handlers())
+      world:reply({ kind = 'itemSelected', panelId = 'notes.list', itemId = 'detail' })
+      world:run_threads()
+      assert.same({ 'select detail' }, events)
+    end)
+
+    it('keeps its own copy of the base functions, so a resource that replaces them changes nothing', function()
+      OmkUi.openMenu(menu_panel(), recording_handlers())
+      local saved, protected_call = {}, pcall
+      for _, name in ipairs({ 'type', 'rawget', 'rawlen', 'next', 'pcall', 'tostring' }) do
+        saved[name] = _G[name]
+        _G[name] = function() error('replaced ' .. name) end
+      end
+      local ok, problem = protected_call(function()
+        world:reply({ kind = 'itemSelected', panelId = 'notes.list', itemId = 'detail' })
+        world:run_threads()
+      end)
+      for name, original in pairs(saved) do _G[name] = original end
+      assert.is_true(ok, problem)
+      assert.same({ 'select detail' }, events)
+    end)
+
+    it('runs the second onComplete, not the first, when a prompt is shown again under the same id', function()
+      OmkUi.showPrompt(prompt_request('Count notes'), function() table.insert(events, 'first') end)
+      OmkUi.showPrompt(prompt_request('Count all notes'), function() table.insert(events, 'second') end)
+      world:reply({ kind = 'promptCompleted', promptId = 'notes.prompt' })
+      world:run_threads()
+      assert.same({ 'second' }, events)
+      assert.same({}, kinds_of_lines(world))
+    end)
   end)
 
   describe('a forged call', function()
@@ -353,6 +422,19 @@ describe('OmkUi with a kit', function()
       assert.is_true(utf8.len(line) <= 260)
     end)
 
+    it('cuts a long caller before it splits it into characters', function()
+      local subjects, real_gmatch = {}, string.gmatch
+      string.gmatch = function(subject, ...)
+        table.insert(subjects, #subject)
+        return real_gmatch(subject, ...)
+      end
+      local ok, problem = pcall(world.reply, world, { kind = 'promptCompleted', promptId = 'notes.prompt' }, string.rep('x', 100000))
+      string.gmatch = real_gmatch
+      assert.is_true(ok, problem)
+      assert.is_true(math.max(table.unpack(subjects)) <= 800)
+      assert.is_true(#world.lines[1] <= 300)
+    end)
+
     it('prints valid UTF-8 when the caller holds broken sequences', function()
       world:reply({ kind = 'promptCompleted', promptId = 'notes.prompt' }, 'a\195\169\169b\237\160\128c\255')
       assert.is_not_nil(utf8.len(world.lines[1]))
@@ -368,6 +450,44 @@ describe('OmkUi with a kit', function()
       assert.is_false(ok)
       assert.equal(CONFIRM_OUTSIDE_THREAD, problem)
       assert.same({}, calls)
+    end)
+  end)
+
+  describe('a radial entry', function()
+    before_each(function() start() end)
+
+    it('is registered again as it was accepted when the resource later changes its table', function()
+      local selected = {}
+      local entry = radial_entry()
+      entry.children = { { id = 'first', label = 'First', description = 'The first', icon = 'check' } }
+      OmkUi.addRadialEntry(entry, function(childId) table.insert(selected, childId) end)
+      entry.id, entry.label, entry.children[1].label = 'notes.other', 'Changed', 'Changed too'
+      world:trigger_event('omk_ui', 'omk_ui:ready')
+      local again = calls[#calls].args[1]
+      assert.equal('addRadialEntry', calls[#calls].name)
+      assert.equal('notes.main', again.id)
+      assert.equal('Notes', again.label)
+      assert.equal('First', again.children[1].label)
+      world:reply({ kind = 'radialSelected', entryId = 'notes.main', childId = 'first' })
+      world:run_threads()
+      assert.same({ 'first' }, selected)
+      assert.same({}, kinds_of_lines(world))
+    end)
+
+    it('keeps a copy of data only, bounded in depth', function()
+      local entry = radial_entry()
+      entry.skipped = function() end
+      local deep = entry
+      for _ = 1, 10 do deep.nested = {}; deep = deep.nested end
+      OmkUi.addRadialEntry(entry, function() end)
+      world:trigger_event('omk_ui', 'omk_ui:ready')
+      local again = calls[#calls].args[1]
+      assert.is_nil(again.skipped)
+      assert.equal('Notes', again.label)
+      assert.is_true(again.nested ~= entry.nested)
+      local depth, level = 0, again
+      while level.nested ~= nil do depth, level = depth + 1, level.nested end
+      assert.is_true(depth <= 4)
     end)
   end)
 
@@ -400,6 +520,50 @@ describe('OmkUi with a kit', function()
         assert.same({ 'submitFailed' }, kinds_of_lines(world))
       end)
     end
+  end)
+
+  describe('a FormResult that does not fit the contract', function()
+    local function resolutions_after(on_submit)
+      start()
+      OmkUi.openForm(form_panel(), { onSubmit = on_submit })
+      world:reply({ kind = 'formSubmitted', panelId = 'notes.add', submissionId = 3, values = { title = 'a' } })
+      world:run_threads()
+      local resolved = {}
+      for _, call in ipairs(calls) do
+        if call.name == 'resolveForm' then table.insert(resolved, call.args[3]) end
+      end
+      return resolved
+    end
+
+    for label, result in pairs({
+      ['a fieldErrors value that is a number'] = { outcome = 'rejected', fieldErrors = { title = 42 } },
+      ['a fieldErrors key that is not an identifier'] = { outcome = 'rejected', fieldErrors = { ['Bad Key'] = 'x' } },
+      ['a fieldErrors text above 240 characters'] = { outcome = 'rejected', fieldErrors = { title = string.rep('a', 241) } },
+      ['a message above 240 characters'] = { outcome = 'rejected', message = string.rep('a', 241) },
+      ['a keepOpen that is not a boolean'] = { outcome = 'accepted', keepOpen = 'yes' },
+      ['a field the contract does not know'] = { outcome = 'accepted', extra = 1 },
+      ['a rejection with the field of an acceptance'] = { outcome = 'rejected', keepOpen = true },
+    }) do
+      it('resolves at once with Rejected, warning submitFailed only, for ' .. label, function()
+        assert.same({ { outcome = 'rejected' } }, resolutions_after(function() return result end))
+        assert.same({ 'submitFailed' }, kinds_of_lines(world))
+        assert.equal(1, #world.lines)
+      end)
+    end
+
+    it('resolves with 1000 fieldErrors, and with Rejected above', function()
+      local errors = {}
+      for index = 1, 1000 do errors['k' .. index] = 'x' end
+      assert.same({ { outcome = 'rejected', fieldErrors = errors } }, resolutions_after(function() return { outcome = 'rejected', fieldErrors = errors } end))
+      errors.k1001 = 'x'
+      assert.same({ { outcome = 'rejected' } }, resolutions_after(function() return { outcome = 'rejected', fieldErrors = errors } end))
+    end)
+
+    it('passes on a well-formed rejection with its field errors and message', function()
+      local result = { outcome = 'rejected', fieldErrors = { title = 'Required' }, message = string.rep('\195\169', 240) }
+      assert.same({ result }, resolutions_after(function() return result end))
+      assert.same({}, kinds_of_lines(world))
+    end)
   end)
 
   describe('a call refused by the kit', function()
@@ -437,6 +601,18 @@ describe('OmkUi with a kit', function()
       assert.same({ status = 'refused', errors = { { path = 'title', code = 'tooLong', detail = 'max 64' } } }, OmkUi.notify({}))
     end)
 
+    it('reads a refusal whose path is 256 characters and whose detail is 1024, and refuses longer ones', function()
+      local function refusal(path, detail) return { status = 'refused', errors = { { path = path, code = 'tooLong', detail = detail } } } end
+      start({ notify = refusal(string.rep('p', 256), string.rep('d', 1024)) })
+      assert.equal('tooLong', OmkUi.notify({}).errors[1].code)
+      assert.same({}, kinds_of_lines(world))
+      world.registered_exports.omk_ui.notify = function() return refusal(string.rep('p', 257), 'ok') end
+      assert.equal('wrongType', OmkUi.notify({}).errors[1].code)
+      world.registered_exports.omk_ui.notify = function() return refusal('path', string.rep('d', 1025)) end
+      assert.equal('wrongType', OmkUi.notify({}).errors[1].code)
+      assert.same({ 'invalidCallResult', 'invalidCallResult' }, kinds_of_lines(world))
+    end)
+
     for label, answer in pairs({
       ['an unknown status'] = { status = 'maybe' },
       ['an unknown code'] = { status = 'refused', errors = { { path = 'id', code = 'nope' } } },
@@ -457,6 +633,27 @@ describe('OmkUi with a kit', function()
       assert.same({ kit = '0.3.0', contract = { 1 } }, OmkUi.version())
       world.registered_exports.omk_ui.version = function() return { kit = '0.4.0', contract = { 1, 2 } } end
       assert.same({ kit = '0.4.0', contract = { 1, 2 } }, OmkUi.version())
+    end)
+
+    it('refuses a contract number that is NaN, alone or in a list', function()
+      start({ version = { kit = '0.4.0', contract = 0 / 0 } })
+      assert.is_nil(OmkUi.version())
+      world.registered_exports.omk_ui.version = function() return { kit = '0.4.0', contract = { 1, 0 / 0 } } end
+      assert.is_nil(OmkUi.version())
+    end)
+
+    it('warns again at 60 000 ms exactly and not at 59 999, as the TypeScript SDK does', function()
+      start({ version = function() error('gone') end })
+      OmkUi.version()
+      world:advance_clock(MINUTE_MS - 1)
+      OmkUi.version()
+      assert.same({ 'invalidCallResult' }, kinds_of_lines(world))
+      world:advance_clock(1)
+      OmkUi.version()
+      assert.same({ 'invalidCallResult', 'invalidCallResult' }, kinds_of_lines(world))
+      world:advance_clock(MINUTE_MS - 1)
+      OmkUi.version()
+      assert.same({ 'invalidCallResult', 'invalidCallResult' }, kinds_of_lines(world))
     end)
 
     it('gives nil, with one warning per minute, when the export raises or answers something unreadable', function()
