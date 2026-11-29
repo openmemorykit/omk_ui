@@ -87,7 +87,9 @@ dependency 'omk_ui'
 client_scripts { '@omk_ui/lib/client.lua', 'client.lua' }
 ```
 
-The file creates one global table, `OmkUi`, with the same functions as the TypeScript SDK (`openMenu`, `pushMenu`, `openForm`, `updatePanel`, `closePanel`, `confirm`, `notify`, `addRadialEntry`, `removeRadialEntry`, `showPrompt`, `hidePrompt`, `version`) and the vocabularies of the contract (`OmkUi.ItemKind`, `OmkUi.CloseReason`...). A radial entry that opens a menu takes five lines:
+With this line, FiveM stops your resource before the kit on `stop`, `restart` or `ensure omk_ui`, and does not start it again: type `ensure <your resource>` afterwards.
+
+The file creates one global table, `OmkUi`, with the same functions as the TypeScript SDK (`openMenu`, `pushMenu`, `openForm`, `updatePanel`, `closePanel`, `confirm`, `notify`, `addRadialEntry`, `removeRadialEntry`, `showPrompt`, `hidePrompt`, `version`) and the vocabularies of the contract (`OmkUi.ItemKind`, `OmkUi.CloseReason`...). A radial entry that opens a menu takes six lines:
 
 ```lua
 OmkUi.addRadialEntry({ version = OmkUi.ContractVersion.V1, id = 'demo.main', label = 'Demo', description = 'A demo menu', icon = OmkUi.IconName.List }, function()
@@ -250,7 +252,9 @@ dependency 'omk_ui'
 client_scripts { '@omk_ui/lib/client.lua', 'client.lua' }
 ```
 
-Le fichier crée une seule table globale, `OmkUi`, avec les mêmes fonctions que le SDK TypeScript (`openMenu`, `pushMenu`, `openForm`, `updatePanel`, `closePanel`, `confirm`, `notify`, `addRadialEntry`, `removeRadialEntry`, `showPrompt`, `hidePrompt`, `version`) et les vocabulaires du contrat (`OmkUi.ItemKind`, `OmkUi.CloseReason`...). Une entrée radiale qui ouvre un menu tient en cinq lignes :
+Avec cette ligne, FiveM arrête ta ressource avant le kit à chaque `stop`, `restart` ou `ensure omk_ui`, et ne la relance pas : tape ensuite `ensure <ta ressource>`.
+
+Le fichier crée une seule table globale, `OmkUi`, avec les mêmes fonctions que le SDK TypeScript (`openMenu`, `pushMenu`, `openForm`, `updatePanel`, `closePanel`, `confirm`, `notify`, `addRadialEntry`, `removeRadialEntry`, `showPrompt`, `hidePrompt`, `version`) et les vocabulaires du contrat (`OmkUi.ItemKind`, `OmkUi.CloseReason`...). Une entrée radiale qui ouvre un menu tient en six lignes :
 
 ```lua
 OmkUi.addRadialEntry({ version = OmkUi.ContractVersion.V1, id = 'demo.main', label = 'Demo', description = 'A demo menu', icon = OmkUi.IconName.List }, function()
