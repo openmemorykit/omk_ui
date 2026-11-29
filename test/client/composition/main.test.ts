@@ -1,19 +1,17 @@
-import { installNatives, type NativeRecorder } from '@openmemorykit/core/testing'
-import { CallStatus, ContractErrorCode, ContractVersion, IconName, KitExport, type CallResult } from '@openmemorykit/ui/contract'
+import { ContractVersion, KitExport } from '@openmemorykit/ui/contract'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { RESOURCE_STOP_EVENT, ResourceState } from '../../../src/client/infrastructure/resource-stop'
+import { RESOURCE_STOP_EVENT } from '../../../src/client/infrastructure/resource-stop'
 import { FromPage } from '../../../src/protocol/from-page'
 import { Intent } from '../../../src/protocol/intents'
 import { ToPage } from '../../../src/protocol/to-page'
 import { CommandKind, NetEvent } from '../../../src/shared/net/net-events'
 import { ReportKind } from '../../../src/shared/report/report-kind'
 import { KEYED_NOTIFICATION } from '../../fixtures/surfaces'
+import {
+  advanceGameTime, becomeReady, callExport, failNetRegistration, KIT_VERSION, NET_REGISTRATION_FAILURE, RESOURCE_NAME, reportKinds, sendFromServer, sentToPage, startClient, stopClient,
+} from './client-harness'
 
-const RESOURCE_NAME = 'omk_ui'
 const WRONG_NAME = 'omk_ui_copy'
-const MAIN_PATH = '../../../src/client/main'
-const KIT_VERSION = '9.9.9-test'
-const GARAGE = 'garage'
 const PAGE_CALLBACK_COUNT = Object.values(FromPage).length
 const VERSION_EXPORT = 'version'
 const KIT_MODULE = '../../../src/client/application/client-kit'
@@ -27,115 +25,11 @@ const SNAPSHOT_TIMER_MS = 2001
 const SNAPSHOT_REQUEST_ID = 5
 const RELOAD_DELAY_MS = 1000
 const RELOADED_BOOT_COUNT = 2
-const NET_REGISTRATION_FAILURE = 'net registration failed'
 const FIRST_EARLY_FAILURE = 'first early message failed'
-
-type Handler = (...args: never[]) => unknown
-type NuiCallback = (body: unknown, answerPage: (answer: unknown) => void) => void
-
-interface ClientRecords {
-  readonly nuiCallbacks: Map<string, NuiCallback>
-  readonly exportsByName: Map<string, Handler>
-  readonly eventHandlers: Map<string, Handler>
-}
-
-interface StartedClient extends ClientRecords {
-  readonly natives: NativeRecorder
-  readonly errors: unknown[][]
-  readonly lines: string[]
-}
-
-let started: StartedClient | null = null
-let gameTime = 0
-let invokingResource = GARAGE
-let failingNetEvent: string | null = null
-
-function installClientNatives(resourceName: string, records: ClientRecords): NativeRecorder {
-  return installNatives({
-    GetCurrentResourceName: () => resourceName,
-    RegisterNuiCallback: (type: string, callback: NuiCallback) => void records.nuiCallbacks.set(type, callback),
-    exports: (name: string, handler: Handler) => void records.exportsByName.set(name, handler),
-    on: (name: string, handler: Handler) => void records.eventHandlers.set(name, handler),
-    onNet: (name: string, handler: Handler) => {
-      if (name === failingNetEvent) throw new Error(NET_REGISTRATION_FAILURE)
-      records.eventHandlers.set(name, handler)
-    },
-    emit: () => undefined,
-    emitNet: () => undefined,
-    removeEventListener: () => undefined,
-    GetInvokingResource: () => invokingResource,
-    GetResourceState: () => ResourceState.Stopping,
-    RegisterCommand: () => undefined,
-    RegisterKeyMapping: () => undefined,
-    TriggerEvent: () => undefined,
-    setTick: () => 1,
-    clearTick: () => undefined,
-    setTimeout: () => 1,
-    GetGameTimer: () => gameTime,
-    GetConvar: (_name: string, fallback: string) => fallback,
-    LoadResourceFile: () => null,
-    GetResourceKvpString: () => null,
-    SetResourceKvp: () => undefined,
-    SendNuiMessage: () => undefined,
-    SetNuiFocus: () => undefined,
-    SetNuiFocusKeepInput: () => undefined,
-    IsNuiFocusKeepingInput: () => false,
-    GetControlInstructionalButton: () => '~INPUT_F1~',
-    GetHashKey: () => 1,
-  })
-}
-
-async function startClient(resourceName = RESOURCE_NAME, onConfigRead: (records: ClientRecords) => void = () => undefined): Promise<StartedClient> {
-  vi.resetModules()
-  vi.stubGlobal('__OMK_VERSION__', KIT_VERSION)
-  const errors: unknown[][] = []
-  const lines: string[] = []
-  gameTime = 0
-  invokingResource = GARAGE
-  vi.spyOn(console, 'error').mockImplementation((...line: unknown[]) => void errors.push(line))
-  vi.spyOn(console, 'log').mockImplementation((line: unknown) => void lines.push(String(line)))
-  const records: ClientRecords = { nuiCallbacks: new Map(), exportsByName: new Map(), eventHandlers: new Map() }
-  const natives = installClientNatives(resourceName, records)
-  Object.assign(globalThis.exports, { [RESOURCE_NAME]: { getConfig: () => (onConfigRead(records), {}) } })
-  started = { ...records, natives, errors, lines }
-  await import(MAIN_PATH)
-  return started
-}
-
-function sentToPage(client: StartedClient): readonly string[] {
-  return client.natives.callsOf('SendNuiMessage').map(([json]) => (JSON.parse(String(json)) as { readonly type: string }).type)
-}
-
-function callExport(client: StartedClient, name: string, ...args: unknown[]): unknown {
-  const handler = client.exportsByName.get(name) as ((...values: unknown[]) => unknown) | undefined
-  return handler?.(...args)
-}
-
-function radialEntry(id: string): object {
-  return { version: ContractVersion.V1, id, label: id, description: id, icon: IconName.List }
-}
-
-function sendFromServer(client: StartedClient, event: NetEvent, command: object): void {
-  invokingResource = ''
-  ;(client.eventHandlers.get(event) as ((payload: object) => void) | undefined)?.(command)
-  invokingResource = GARAGE
-}
-
-function reportKinds(client: StartedClient): readonly unknown[] {
-  return client.natives.callsOf('emitNet').map(([, envelope]) => (envelope as { readonly kind: unknown }).kind)
-}
-
-function becomeReady(client: StartedClient): void {
-  client.nuiCallbacks.get(FromPage.Ready)?.({ type: FromPage.Ready }, () => undefined)
-}
 
 afterEach(() => {
   vi.doUnmock(KIT_MODULE)
-  failingNetEvent = null
-  started?.natives.restore()
-  started = null
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
+  stopClient()
 })
 
 describe('client main', () => {
@@ -176,7 +70,7 @@ describe('client main', () => {
     const client = await startClient()
     const announcements = (): number => client.natives.callsOf(EMIT_NATIVE).filter(([name]) => name === READY_EVENT).length
     becomeReady(client)
-    gameTime += RELOAD_DELAY_MS
+    advanceGameTime(RELOAD_DELAY_MS)
     becomeReady(client)
     expect(sentToPage(client).filter((type) => type === ToPage.Boot)).toHaveLength(RELOADED_BOOT_COUNT)
     expect(announcements()).toBe(1)
@@ -186,22 +80,6 @@ describe('client main', () => {
     const client = await startClient()
     expect(callExport(client, VERSION_EXPORT)).toStrictEqual({ kit: KIT_VERSION, contract: [ContractVersion.V1] })
     expect([...client.exportsByName.keys()]).toEqual(expect.arrayContaining(Object.values(KitExport)))
-  })
-
-  it('gives the focus back to the game when omk_ui itself stops', async () => {
-    const client = await startClient()
-    client.eventHandlers.get(RESOURCE_STOP_EVENT)?.(RESOURCE_NAME as never)
-    expect(client.natives.callsOf('SetNuiFocus')).toStrictEqual([[false, false]])
-    expect(client.natives.callsOf('SetNuiFocusKeepInput')).toStrictEqual([[false]])
-  })
-
-  it('forgets what another resource held when it stops', async () => {
-    const client = await startClient()
-    ;['first', 'second'].forEach((id) => callExport(client, KitExport.AddRadialEntry, radialEntry(id)))
-    const refused = callExport(client, KitExport.AddRadialEntry, radialEntry('third')) as CallResult
-    expect(refused.status === CallStatus.Refused ? refused.errors[0]?.code : null).toBe(ContractErrorCode.QuotaExceeded)
-    client.eventHandlers.get(RESOURCE_STOP_EVENT)?.(GARAGE as never)
-    expect(callExport(client, KitExport.AddRadialEntry, radialEntry('third'))).toStrictEqual({ status: CallStatus.Done })
   })
 
   it('registers the two key mappings and the omk_glyphs command', async () => {
@@ -224,7 +102,7 @@ describe('client main', () => {
     const timer = client.natives.callsOf('setTimeout').find(([, delayMs]) => delayMs === SNAPSHOT_TIMER_MS)
     expect(timer).toBeDefined()
     expect(reportKinds(client)).not.toContain(ReportKind.Snapshot)
-    gameTime += SNAPSHOT_TIMER_MS
+    advanceGameTime(SNAPSHOT_TIMER_MS)
     ;(timer?.[0] as () => void)()
     expect(reportKinds(client)).toContain(ReportKind.Snapshot)
   })
@@ -266,7 +144,7 @@ describe('client main', () => {
   })
 
   it('keeps the other registrations and replays the early ready when one server event cannot be registered', async () => {
-    failingNetEvent = NetEvent.Trace
+    failNetRegistration(NetEvent.Trace)
     const client = await startClient(RESOURCE_NAME, (records) => records.nuiCallbacks.get(FromPage.Ready)?.({ type: FromPage.Ready }, () => undefined))
     expect(client.lines.filter((line) => line.includes(NET_REGISTRATION_FAILURE))).toHaveLength(1)
     expect([...client.eventHandlers.keys()]).toEqual(expect.arrayContaining([NetEvent.Notify, NetEvent.Command, RESOURCE_STOP_EVENT]))

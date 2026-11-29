@@ -96,7 +96,7 @@ function connectEntryPoints(startedKit: ClientKit, link: ServerLink, ports: Clie
   registerResourceStop({
     onOtherResourceStopped: (name) => startedKit.resourceStopped(name),
     onSelfStopping: () => startedKit.selfStopping(),
-    onForgedStop: () => startedKit.localEventForged(RESOURCE_STOP_EVENT),
+    onForgedStop: (caller) => startedKit.localEventForged(RESOURCE_STOP_EVENT, caller),
   }, onFailure)
 }
 

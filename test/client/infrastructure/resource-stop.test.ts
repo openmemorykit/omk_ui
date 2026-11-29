@@ -1,12 +1,12 @@
 import { installNatives, type NativeRecorder } from '@openmemorykit/core/testing'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
-import { registerResourceStop, RESOURCE_STOP_EVENT, ResourceState, ResourceStopOperation, type ResourceStopHandlers } from '../../../src/client/infrastructure/resource-stop'
+import { registerResourceStop, RESOURCE_STOP_EVENT, ResourceStopOperation, type ResourceStopHandlers } from '../../../src/client/infrastructure/resource-stop'
 
 const KIT = 'omk_ui'
 const OTHER = 'garage'
 const NUMERIC_NAME = 7
-const STARTED = 'started'
-const MISSING = 'missing'
+const ENGINE_CALLERS = [null, undefined, '']
+const FORGING_CALLERS = [OTHER, KIT]
 
 type StopListener = (name: unknown) => void
 
@@ -17,7 +17,7 @@ function install(overrides: Readonly<Record<string, (...args: never[]) => unknow
   listeners = []
   natives = installNatives({
     GetCurrentResourceName: () => KIT,
-    GetResourceState: () => ResourceState.Stopping,
+    GetInvokingResource: () => null,
     on: (_name: string, listener: StopListener) => listeners.push(listener),
     ...overrides,
   })
@@ -102,8 +102,8 @@ describe('registerResourceStop', () => {
     expect(onFailure).toHaveBeenCalledWith(ResourceStopOperation.Event, failure)
   })
 
-  it.each([ResourceState.Stopping, ResourceState.Stopped])('trusts a stop whose resource reads %s, for the kit and for another resource', (state) => {
-    install({ GetResourceState: () => state })
+  it.each(ENGINE_CALLERS)('trusts a stop triggered by the engine, with no invoking resource (%s), for the kit and for another resource', (caller) => {
+    install({ GetInvokingResource: () => caller })
     const handlers = handlersSpy()
     registerResourceStop(handlers, vi.fn())
     stop(KIT)
@@ -113,42 +113,48 @@ describe('registerResourceStop', () => {
     expect(handlers.onForgedStop).not.toHaveBeenCalled()
   })
 
-  it('reads the state of the resource named by the event', () => {
+  it('reads the invoking resource at each event, not at registration', () => {
     install()
     registerResourceStop(handlersSpy(), vi.fn())
+    expect(natives?.callsOf('GetInvokingResource')).toEqual([])
     stop(OTHER)
-    expect(natives?.callsOf('GetResourceState')).toEqual([[OTHER]])
+    stop(KIT)
+    expect(natives?.callsOf('GetInvokingResource')).toEqual([[], []])
   })
 
-  it.each([STARTED, MISSING])('ignores a forged stop of the kit itself while it reads %s, and says it was forged', (state) => {
-    install({ GetResourceState: () => state })
+  it.each(FORGING_CALLERS)('ignores a stop of the kit itself triggered from %s, and names that caller as the forger', (caller) => {
+    install({ GetInvokingResource: () => caller })
     const handlers = handlersSpy()
     registerResourceStop(handlers, vi.fn())
     stop(KIT)
     expect(handlers.onSelfStopping).not.toHaveBeenCalled()
     expect(handlers.onOtherResourceStopped).not.toHaveBeenCalled()
-    expect(handlers.onForgedStop).toHaveBeenCalledTimes(1)
+    expect(handlers.onForgedStop.mock.calls).toEqual([[caller]])
   })
 
-  it.each([STARTED, MISSING])('ignores a forged stop of another resource while it reads %s, and says it was forged', (state) => {
-    install({ GetResourceState: () => state })
+  it.each(FORGING_CALLERS)('ignores a stop of another resource triggered from %s, and names that caller as the forger', (caller) => {
+    install({ GetInvokingResource: () => caller })
     const handlers = handlersSpy()
     registerResourceStop(handlers, vi.fn())
     stop(OTHER)
     expect(handlers.onOtherResourceStopped).not.toHaveBeenCalled()
     expect(handlers.onSelfStopping).not.toHaveBeenCalled()
-    expect(handlers.onForgedStop).toHaveBeenCalledTimes(1)
+    expect(handlers.onForgedStop.mock.calls).toEqual([[caller]])
   })
 
-  it('keeps a failing GetResourceState out of the event, reports it and trusts nothing', () => {
-    const failure = new Error('state native broke')
-    install({ GetResourceState: () => { throw failure } })
+  it('keeps a failing GetInvokingResource out of the event, reports it and trusts nothing', () => {
+    const failure = new Error('invoking native broke')
+    install({ GetInvokingResource: () => { throw failure } })
     const handlers = handlersSpy()
     const onFailure = vi.fn()
     registerResourceStop(handlers, onFailure)
-    expect(() => stop(KIT)).not.toThrow()
-    expect(onFailure).toHaveBeenCalledWith(ResourceStopOperation.Event, failure)
+    expect(() => {
+      stop(KIT)
+      stop(OTHER)
+    }).not.toThrow()
+    expect(onFailure.mock.calls).toEqual([[ResourceStopOperation.Event, failure], [ResourceStopOperation.Event, failure]])
     expect(handlers.onSelfStopping).not.toHaveBeenCalled()
+    expect(handlers.onOtherResourceStopped).not.toHaveBeenCalled()
     expect(handlers.onForgedStop).not.toHaveBeenCalled()
   })
 
