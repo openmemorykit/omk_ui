@@ -5,8 +5,10 @@ import { registerResourceStop, RESOURCE_STOP_EVENT, ResourceStopOperation, type 
 const KIT = 'omk_ui'
 const OTHER = 'garage'
 const NUMERIC_NAME = 7
-const ENGINE_CALLERS = [null, undefined, '']
+const ENGINE_CALLER = ''
 const FORGING_CALLERS = [OTHER, KIT]
+const UNEXPECTED_CALLERS: readonly [string, unknown][] = [['null', null], ['undefined', undefined], ['a number', 7], ['a table', {}], ['a boolean', false], ['a function', () => ENGINE_CALLER]]
+const UNKNOWN_CALLER = '-'
 
 type StopListener = (name: unknown) => void
 
@@ -17,7 +19,7 @@ function install(overrides: Readonly<Record<string, (...args: never[]) => unknow
   listeners = []
   natives = installNatives({
     GetCurrentResourceName: () => KIT,
-    GetInvokingResource: () => null,
+    GetInvokingResource: () => ENGINE_CALLER,
     on: (_name: string, listener: StopListener) => listeners.push(listener),
     ...overrides,
   })
@@ -102,8 +104,8 @@ describe('registerResourceStop', () => {
     expect(onFailure).toHaveBeenCalledWith(ResourceStopOperation.Event, failure)
   })
 
-  it.each(ENGINE_CALLERS)('trusts a stop triggered by the engine, with no invoking resource (%s), for the kit and for another resource', (caller) => {
-    install({ GetInvokingResource: () => caller })
+  it('trusts a stop triggered by the engine, with an empty invoking resource, for the kit and for another resource', () => {
+    install({ GetInvokingResource: () => ENGINE_CALLER })
     const handlers = handlersSpy()
     registerResourceStop(handlers, vi.fn())
     stop(KIT)
@@ -111,6 +113,17 @@ describe('registerResourceStop', () => {
     expect(handlers.onSelfStopping).toHaveBeenCalledTimes(1)
     expect(handlers.onOtherResourceStopped).toHaveBeenCalledWith(OTHER)
     expect(handlers.onForgedStop).not.toHaveBeenCalled()
+  })
+
+  it.each(UNEXPECTED_CALLERS)('refuses a stop whose invoking resource is %s, and names the unknown caller as the forger', (_label, caller) => {
+    install({ GetInvokingResource: () => caller })
+    const handlers = handlersSpy()
+    registerResourceStop(handlers, vi.fn())
+    stop(KIT)
+    stop(OTHER)
+    expect(handlers.onSelfStopping).not.toHaveBeenCalled()
+    expect(handlers.onOtherResourceStopped).not.toHaveBeenCalled()
+    expect(handlers.onForgedStop.mock.calls).toEqual([[UNKNOWN_CALLER], [UNKNOWN_CALLER]])
   })
 
   it('reads the invoking resource at each event, not at registration', () => {

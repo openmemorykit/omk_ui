@@ -9,9 +9,13 @@ export interface ResourceStopHandlers {
   readonly onForgedStop: (caller: string) => void
 }
 
+const STOP_TRIGGERED_BY_ENGINE = ''
+const UNKNOWN_CALLER = '-'
+
 function forgingCaller(): string | null {
   const caller: unknown = GetInvokingResource()
-  return typeof caller === 'string' && caller.length > 0 ? caller : null
+  if (caller === STOP_TRIGGERED_BY_ENGINE) return null
+  return typeof caller === 'string' ? caller : UNKNOWN_CALLER
 }
 
 export function registerResourceStop(handlers: ResourceStopHandlers, onFailure: FailureHandler): void {
