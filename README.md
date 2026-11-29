@@ -4,7 +4,7 @@ The `omk_ui` FiveM resource of OMK, an open source FiveM suite written in TypeSc
 
 ## Status
 
-Version 0.3.0. The client and server scripts are in the repository, with the pure logic of the three sides (protocol, shared code, domain of the page, the client and the server), the page (Vue 3, built for the Chromium 103 of FiveM) and their tests. Verified in game on a development server (artifact 38435): see the limits below. There is no SDK for other resources yet (milestone 4); the demos of the `omk_ui demo` command show what the kit does.
+Version 0.4.0. The client and server scripts are in the repository, with the pure logic of the three sides (protocol, shared code, domain of the page, the client and the server), the page (Vue 3, built for the Chromium 103 of FiveM) and their tests. Verified in game on a development server (artifact 38435): see the limits below. The TypeScript SDK (`@openmemorykit/ui/sdk`, `createUiClient()`) drives the kit from a TypeScript resource. The Lua SDK (`@omk_ui/lib/client.lua`, see "Lua SDK" below) does the same from a Lua resource. The demos of the `omk_ui demo` command show what the kit does.
 
 ## Server installation
 
@@ -42,7 +42,7 @@ Settings are in `config.lua`, read at start by both scripts. An invalid value fa
 
 - `theme`: `accent` (`#RRGGBB`), `side` (`left`, `right`), `scale` (0.9 to 1.1), `font` (`sofiaSansSemiCondensed`, `archivoNarrow`), `logo` (a png or webp file name in `branding/`, 256 x 256 at most), `monogram` (1 or 2 characters, shown without a logo)
 - `input`: `padHoldMs` (200 to 800), `padHoldGesture` (`true`, `false`), `vehicleSpeedLimit` (0 to 200 km/h, drivers only; the opening is refused above it), `cameraSkippedModes` (a list among 0, 1, 2 and 4)
-- `trace.onStart`: in 0.3.0 this turns the trace on for no client, because the switch is sent when the resource starts, before the client script is loaded; use `omk_ui trace on <id>` (see Console commands). `ask` turns the trace on for the targeted player if everyone is traced
+- `trace.onStart`: in 0.4.0 this turns the trace on for no client, because the switch is sent when the resource starts, before the client script is loaded; use `omk_ui trace on <id>` (see Console commands). `ask` turns the trace on for the targeted player if everyone is traced
 
 Convars, in `server.cfg`:
 
@@ -74,9 +74,9 @@ add_ace group.admin omk_ui.admin allow
 
 Intents: `up`, `down`, `left`, `right`, `confirm`, `back`, `tabNext`, `tabPrev`, `radial`, `erase`, `space`, `submit`.
 
-The trace is off by default: no client traffic. `trace on all` targets the players connected at that moment; a player who joins later is not covered, so use `trace on <id>` for them. `trace.onStart = true` in `config.lua` does not turn the trace on for any client in 0.3.0; use `omk_ui trace on <id>`. The demos register radial entries that stay until `omk_ui close` or a restart, so F1 has something to open. The demos use the same data as the preview (below).
+The trace is off by default: no client traffic. `trace on all` targets the players connected at that moment; a player who joins later is not covered, so use `trace on <id>` for them. `trace.onStart = true` in `config.lua` does not turn the trace on for any client in 0.4.0; use `omk_ui trace on <id>`. The demos register radial entries that stay until `omk_ui close` or a restart, so F1 has something to open. The demos use the same data as the preview (below).
 
-For developers: the calls of the kit (exports, contract) are read in `preview/scenarios/`. `src/client/application/demos/` replays these scenarios in game with `omk_ui demo`. A guide to create a menu from scratch will come with the SDK (milestone 4).
+For developers: the calls of the kit (exports, contract) are read in `preview/scenarios/`. `src/client/application/demos/` replays these scenarios in game with `omk_ui demo`. [A guide to create a menu from scratch](https://github.com/openmemorykit/omk-examples/blob/main/docs/create-a-menu.md) is in the examples repository.
 
 ## Lua SDK
 
@@ -155,7 +155,7 @@ It writes one PNG per scenario, resolution and variant, plus `test/captures/repo
 ## Dependencies on other OMK repositories
 
 - `omk-core`, pinned to the `v0.2.0` tag (`@openmemorykit/core`).
-- `omk-ui-sdk`, pinned to the `v0.2.0` tag (`@openmemorykit/ui`).
+- `omk-ui-sdk`, pinned to the `v0.3.1` tag (`@openmemorykit/ui`).
 
 ## License
 
@@ -169,7 +169,7 @@ La ressource FiveM `omk_ui` d'OMK, une suite FiveM open source écrite en TypeSc
 
 ## État
 
-Version 0.3.0. Les scripts client et serveur sont dans le dépôt, avec la logique pure des trois côtés (protocole, code partagé, domaine de la page, du client et du serveur), la page (Vue 3, construite pour le Chromium 103 de FiveM) et leurs tests. Vérifié en jeu sur un serveur de développement (artifact 38435) : voir les limites plus bas. Il n'y a pas encore de SDK pour les autres ressources (jalon 4) ; les démos de la commande `omk_ui demo` montrent ce que fait le kit.
+Version 0.4.0. Les scripts client et serveur sont dans le dépôt, avec la logique pure des trois côtés (protocole, code partagé, domaine de la page, du client et du serveur), la page (Vue 3, construite pour le Chromium 103 de FiveM) et leurs tests. Vérifié en jeu sur un serveur de développement (artifact 38435) : voir les limites plus bas. Le SDK TypeScript (`@openmemorykit/ui/sdk`, `createUiClient()`) pilote le kit depuis une ressource TypeScript. Le SDK Lua (`@omk_ui/lib/client.lua`, voir « SDK Lua » plus bas) fait de même depuis une ressource Lua. Les démos de la commande `omk_ui demo` montrent ce que fait le kit.
 
 ## Installation sur un serveur
 
@@ -207,7 +207,7 @@ Les réglages sont dans `config.lua`, lu au démarrage par les deux scripts. Une
 
 - `theme` : `accent` (`#RRGGBB`), `side` (`left`, `right`), `scale` (0,9 à 1,1), `font` (`sofiaSansSemiCondensed`, `archivoNarrow`), `logo` (un nom de fichier png ou webp dans `branding/`, 256 x 256 au plus), `monogram` (1 ou 2 caractères, affiché sans logo)
 - `input` : `padHoldMs` (200 à 800), `padHoldGesture` (`true`, `false`), `vehicleSpeedLimit` (0 à 200 km/h, conducteurs seulement ; l'ouverture est refusée au-delà), `cameraSkippedModes` (une liste parmi 0, 1, 2 et 4)
-- `trace.onStart` : en 0.3.0, cette option n'active le journal d'aucun client, car l'activation part au démarrage de la ressource, avant le chargement du script client ; utilise `omk_ui trace on <id>` (voir Commandes console). `ask` active le journal du joueur visé si tout le monde est tracé
+- `trace.onStart` : en 0.4.0, cette option n'active le journal d'aucun client, car l'activation part au démarrage de la ressource, avant le chargement du script client ; utilise `omk_ui trace on <id>` (voir Commandes console). `ask` active le journal du joueur visé si tout le monde est tracé
 
 Convars, dans `server.cfg` :
 
@@ -239,9 +239,9 @@ add_ace group.admin omk_ui.admin allow
 
 Intentions : `up`, `down`, `left`, `right`, `confirm`, `back`, `tabNext`, `tabPrev`, `radial`, `erase`, `space`, `submit`.
 
-Le journal est coupé par défaut : aucun trafic client. `trace on all` vise les joueurs connectés à ce moment ; un joueur qui arrive ensuite n'est pas couvert, donc utilise `trace on <id>` pour lui. `trace.onStart = true` dans `config.lua` n'active le journal d'aucun client en 0.3.0 ; utilise `omk_ui trace on <id>`. Les démos enregistrent des entrées radiales qui restent jusqu'à `omk_ui close` ou un redémarrage, pour que F1 ait quelque chose à ouvrir. Elles utilisent les mêmes données que l'aperçu (plus bas).
+Le journal est coupé par défaut : aucun trafic client. `trace on all` vise les joueurs connectés à ce moment ; un joueur qui arrive ensuite n'est pas couvert, donc utilise `trace on <id>` pour lui. `trace.onStart = true` dans `config.lua` n'active le journal d'aucun client en 0.4.0 ; utilise `omk_ui trace on <id>`. Les démos enregistrent des entrées radiales qui restent jusqu'à `omk_ui close` ou un redémarrage, pour que F1 ait quelque chose à ouvrir. Elles utilisent les mêmes données que l'aperçu (plus bas).
 
-Pour les développeurs : les appels du kit (exports, contrat) se lisent dans `preview/scenarios/`. `src/client/application/demos/` rejoue ces scénarios en jeu par `omk_ui demo`. Un guide pour créer un menu de zéro viendra avec le SDK (jalon 4).
+Pour les développeurs : les appels du kit (exports, contrat) se lisent dans `preview/scenarios/`. `src/client/application/demos/` rejoue ces scénarios en jeu par `omk_ui demo`. [Un guide pour créer un menu de zéro](https://github.com/openmemorykit/omk-examples/blob/main/docs/creer-un-menu.md) se trouve dans le dépôt d'exemples.
 
 ## SDK Lua
 
@@ -320,7 +320,7 @@ Elle écrit un PNG par scénario, résolution et variante, plus `test/captures/r
 ## Dépendances vers les autres dépôts OMK
 
 - `omk-core`, figé sur l'étiquette `v0.2.0` (`@openmemorykit/core`).
-- `omk-ui-sdk`, figé sur l'étiquette `v0.2.0` (`@openmemorykit/ui`).
+- `omk-ui-sdk`, figé sur l'étiquette `v0.3.1` (`@openmemorykit/ui`).
 
 ## Licence
 
