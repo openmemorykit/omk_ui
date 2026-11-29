@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { isMainModule } from './main-module.mjs'
 
@@ -11,7 +11,14 @@ export const BUDGETS = {
   cssBytes: 30 * KILO,
   fontBytes: 150 * KILO,
   fontFamilies: 2,
+  clientScriptBytes: 141 * KILO,
+  serverScriptBytes: 76 * KILO,
 }
+const SCRIPT_CAPS = [
+  ['client.js', BUDGETS.clientScriptBytes],
+  ['server.js', BUDGETS.serverScriptBytes],
+]
+const SCRIPTS_FOLDER = 'dist'
 const PREVIEW_MARKER = 'data-omk-preview'
 const VALIBOT_MARKER = '~standard'
 const ASSETS = 'assets/'
@@ -20,7 +27,7 @@ const FONT_FAMILY_SUFFIX = /-latin-.*$/
 
 export function collectFiles(root, prefix = '') {
   return readdirSync(join(root, prefix), { withFileTypes: true }).flatMap((entry) => {
-    const path = prefix === '' ? entry.name : `${prefix}/${entry.name}`
+    const path = prefix.length === 0 ? entry.name : `${prefix}/${entry.name}`
     return entry.isDirectory() ? collectFiles(root, path) : [{ path, data: readFileSync(join(root, path)) }]
   })
 }
@@ -40,6 +47,16 @@ function measure(files) {
     fonts: total(fonts),
     families: families.size,
   }
+}
+
+export function checkScriptSizes(files) {
+  const rows = SCRIPT_CAPS.map(([name, cap]) => ({ label: `${SCRIPTS_FOLDER}/${name}`, size: files.find((file) => file.path === name)?.data.length, cap }))
+  const report = rows.filter((row) => row.size !== undefined).map((row) => `${row.label} : ${kilo(row.size)} / ${kilo(row.cap)}`)
+  const errors = rows.flatMap((row) => {
+    if (row.size === undefined) return [`${row.label} : absent du dossier livré`]
+    return row.size > row.cap ? [`${row.label} : ${kilo(row.size)} / ${kilo(row.cap)}, budget dépassé`] : []
+  })
+  return { report, errors }
 }
 
 function leaks(files) {
@@ -63,15 +80,24 @@ export function checkSizes(files) {
   return { report, errors: [...errors, ...leaks(files)] }
 }
 
-function main(dir) {
-  let files = []
+function readFolder(dir) {
   try {
-    files = collectFiles(dir)
+    return collectFiles(dir)
   } catch {
+    return null
+  }
+}
+
+function main(dir) {
+  const files = readFolder(dir)
+  if (files === null) {
     console.error(`Dossier illisible : ${dir}`)
     process.exit(1)
   }
-  const { report, errors } = checkSizes(files)
+  const scripts = checkScriptSizes(readFolder(join(dirname(resolve(dir)), SCRIPTS_FOLDER)) ?? [])
+  const page = checkSizes(files)
+  const report = [...page.report, ...scripts.report]
+  const errors = [...page.errors, ...scripts.errors]
   console.log(report.join('\n'))
   if (errors.length > 0) {
     console.error(errors.join('\n'))

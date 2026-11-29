@@ -1,4 +1,5 @@
 import { appendTrace, type TraceBuffer, type TraceLine } from '../domain/trace-buffer'
+import { ReportKind } from '../../shared/report/report-kind'
 import type { ClientPorts } from './ports'
 import type { SessionStore } from './session-state'
 
@@ -45,4 +46,8 @@ export function traceLimited(ports: ClientPorts, store: SessionStore, line: Trac
   if (limitedWindowStillOpen(session.trace.lastLimitedAt, key, now, intervalMs)) return
   store.write({ ...session, trace: { ...session.trace, lastLimitedAt: rememberedAt(session.trace.lastLimitedAt, key, now) } })
   traceLine(ports, store, line)
+}
+
+export function traceForgedCall(ports: ClientPorts, store: SessionStore, call: string, key: string = call): void {
+  traceLimited(ports, store, { at: ports.clock.now(), kind: ReportKind.ForgedCall, data: { call } }, `${ReportKind.ForgedCall}:${key}`, ONE_LINE_PER_MINUTE_MS)
 }

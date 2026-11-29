@@ -2,14 +2,13 @@ import { hasOwnKey, type ValueOf } from '@openmemorykit/core/shared'
 import { CALL_MAX_BYTES, ContractErrorCode, ContractVersion, KitExport, refusedCall, type CallResult } from '@openmemorykit/ui/contract'
 import { isNamespaceOwner } from '../../protocol/namespaced-id'
 import { UiMode } from '../../protocol/page-vocabulary'
-import { ReportKind } from '../../shared/report/report-kind'
 import { CallFamily } from '../domain/call-limits'
 import { RegistryErrorPath } from '../domain/owner-registry'
 import { measureCallBytes } from './call-size'
 import { refuseCall, type ContractCall } from './call-refusals'
 import { claimsDemoOwnerName } from './demos/demo-catalog'
 import { EXPORT_HANDLERS } from './export-handlers'
-import { ONE_LINE_PER_MINUTE_MS, traceLimited } from './trace'
+import { traceForgedCall } from './trace'
 import type { UseCaseContext } from './use-case-context'
 
 export const KitQuery = { Version: 'version', IsOpen: 'isOpen' } as const
@@ -21,7 +20,7 @@ export interface KitVersion {
 }
 
 const NOT_SERIALIZABLE = 'notSerializable'
-const DEMO_OWNER_CLAIMED_KEY = `${ReportKind.ForgedCall}:demoOwner`
+const DEMO_OWNER_CLAIMED_KEY = 'demoOwner'
 
 function familyOf(name: KitExport): CallFamily {
   return name === KitExport.Notify ? CallFamily.Notify : CallFamily.Other
@@ -49,7 +48,7 @@ function isKitQuery(name: KitExport | KitQuery): name is KitQuery {
 
 function refuseClaimedDemoOwner(context: UseCaseContext, name: KitExport, owner: string): CallResult {
   const { ports, store } = context
-  traceLimited(ports, store, { at: ports.clock.now(), kind: ReportKind.ForgedCall, data: { call: `${name} by ${owner}` } }, DEMO_OWNER_CLAIMED_KEY, ONE_LINE_PER_MINUTE_MS)
+  traceForgedCall(ports, store, `${name} by ${owner}`, DEMO_OWNER_CLAIMED_KEY)
   return refusedCall([{ path: RegistryErrorPath.Root, code: ContractErrorCode.BadIdentifier }])
 }
 

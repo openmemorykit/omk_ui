@@ -1,14 +1,13 @@
 import { registerAdminCommand, type CommandInvocation } from '@openmemorykit/core/server'
 import { guardedCall, type FailureHandler } from '../../shared/guarded-call'
 import { OmkSubcommand } from '../application/omk-subcommand'
+import type { CommandReply } from '../application/ports'
 
 export const KIT_COMMAND_NAME = 'omk_ui'
 export const ADMIN_PERMISSION = 'omk_ui.admin'
 const NO_SUBCOMMAND = ''
 
 export const KitCommandOperation = { Reply: 'omk_ui reply', Usage: 'omk_ui usage', Denied: 'omk_ui denied' } as const
-
-export type CommandReply = (line: string) => void
 
 export interface KitCommandHandlers {
   readonly run: (subcommand: OmkSubcommand, args: readonly string[], reply: CommandReply) => void

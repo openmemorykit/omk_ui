@@ -1,38 +1,82 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BUDGETS, checkSizes, collectFiles } from '../../tools/sizes.mjs'
+import { BUDGETS, checkScriptSizes, checkSizes, collectFiles } from '../../tools/sizes.mjs'
 
 interface Entry { readonly path: string; readonly data: Buffer }
 
 const KILO = 1000
+const SCRIPT_COUNT = 2
+const MEASURES_PRINTED_AT_LEAST = 4
+const MEASURED_CLIENT_SCRIPT_BYTES = 117_106
+const MEASURED_SERVER_SCRIPT_BYTES = 62_963
+const HEADROOM = 1.2
+const PAGE_SCRIPT_KILO = 50
+const PAGE_CSS_KILO = 10
+const FONT_KILO = 30
+const GZIP_MARGIN_KILO = 1
+const SPEC_JS_KILO = 170
+const SPEC_JS_GZIP_KILO = 60
+const FONT_OVER_BYTES = 10
+const PLAIN_FILE_BYTES = 2
 const file = (path: string, bytes: number, fill = 'a'): Entry => ({ path, data: Buffer.alloc(bytes, fill) })
 const noise = (path: string, bytes: number): Entry => ({ path, data: randomBytes(bytes) })
 const text = (path: string, content: string): Entry => ({ path, data: Buffer.from(content) })
 const baseline = (): Entry[] => [
   text('index.html', '<!doctype html>'),
-  file('assets/index-1.js', 50 * KILO),
-  file('assets/index-1.css', 10 * KILO),
-  file('fonts/alpha-latin-500-normal.woff2', 30 * KILO),
-  file('fonts/alpha-latin-700-normal.woff2', 30 * KILO),
-  file('fonts/beta-latin-500-normal.woff2', 30 * KILO),
+  file('assets/index-1.js', PAGE_SCRIPT_KILO * KILO),
+  file('assets/index-1.css', PAGE_CSS_KILO * KILO),
+  file('fonts/alpha-latin-500-normal.woff2', FONT_KILO * KILO),
+  file('fonts/alpha-latin-700-normal.woff2', FONT_KILO * KILO),
+  file('fonts/beta-latin-500-normal.woff2', FONT_KILO * KILO),
   text('fonts/alpha-OFL.txt', 'licence'),
 ]
 const errorsOf = (files: Entry[]): string[] => checkSizes(files).errors
+const SCRIPT = join(process.cwd(), 'tools/sizes.mjs')
+const scriptErrors = (files: Entry[]): string[] => checkScriptSizes(files).errors
+const scripts = (client: number, server: number): Entry[] => [file('client.js', client), file('server.js', server)]
+
+function deliveredLayout(): { readonly web: string; readonly dist: string } {
+  const root = mkdtempSync(join(tmpdir(), 'omk-sizes-cli-'))
+  const web = join(root, 'web')
+  const dist = join(root, 'dist')
+  mkdirSync(join(web, 'assets'), { recursive: true })
+  mkdirSync(dist)
+  writeFileSync(join(web, 'assets', 'a.js'), 'x')
+  writeFileSync(join(dist, 'client.js'), 'x')
+  writeFileSync(join(dist, 'server.js'), 'x')
+  return { web, dist }
+}
 
 describe('tools/sizes', () => {
   it('budgets 170 Ko of raw JS and 60 Ko of gzip JS', () => {
-    expect(BUDGETS.jsBytes).toBe(170 * KILO)
-    expect(BUDGETS.jsGzipBytes).toBe(60 * KILO)
+    expect(BUDGETS.jsBytes).toBe(SPEC_JS_KILO * KILO)
+    expect(BUDGETS.jsGzipBytes).toBe(SPEC_JS_GZIP_KILO * KILO)
+  })
+
+  it('caps the client script and the server script at their measured size plus 20 %, rounded up to the next Ko', () => {
+    expect(BUDGETS.clientScriptBytes).toBe(Math.ceil((MEASURED_CLIENT_SCRIPT_BYTES * HEADROOM) / KILO) * KILO)
+    expect(BUDGETS.serverScriptBytes).toBe(Math.ceil((MEASURED_SERVER_SCRIPT_BYTES * HEADROOM) / KILO) * KILO)
+  })
+
+  it('accepts each script exactly at its cap and refuses one byte more, naming the file', () => {
+    expect(scriptErrors(scripts(BUDGETS.clientScriptBytes, BUDGETS.serverScriptBytes))).toEqual([])
+    expect(scriptErrors(scripts(BUDGETS.clientScriptBytes + 1, BUDGETS.serverScriptBytes)).join('\n')).toContain('dist/client.js')
+    expect(scriptErrors(scripts(BUDGETS.clientScriptBytes, BUDGETS.serverScriptBytes + 1)).join('\n')).toContain('dist/server.js')
+  })
+
+  it('refuses a delivered folder that lacks a script, and prints one line per script', () => {
+    expect(scriptErrors([file('client.js', 1)]).join('\n')).toContain('dist/server.js')
+    expect(checkScriptSizes(scripts(1, 1)).report).toHaveLength(SCRIPT_COUNT)
   })
 
   it('accepts a build inside every budget and prints one line per measure', () => {
     const result = checkSizes(baseline())
     expect(result.errors).toEqual([])
-    expect(result.report.length).toBeGreaterThanOrEqual(4)
+    expect(result.report.length).toBeGreaterThanOrEqual(MEASURES_PRINTED_AT_LEAST)
   })
 
   it('sums the js of every file of assets', () => {
@@ -48,13 +92,13 @@ describe('tools/sizes', () => {
 
   it('refuses js over the gzip budget even when the minified size fits', () => {
     const base = baseline().filter((entry) => !entry.path.endsWith('.js'))
-    const errors = errorsOf([...base, noise('assets/a.js', BUDGETS.jsGzipBytes + KILO)])
+    const errors = errorsOf([...base, noise('assets/a.js', BUDGETS.jsGzipBytes + GZIP_MARGIN_KILO * KILO)])
     expect(errors.join('\n')).toContain('gzip')
   })
 
   it('accepts incompressible js under the gzip budget', () => {
     const base = baseline().filter((entry) => !entry.path.endsWith('.js'))
-    expect(errorsOf([...base, noise('assets/a.js', BUDGETS.jsGzipBytes - KILO)])).toEqual([])
+    expect(errorsOf([...base, noise('assets/a.js', BUDGETS.jsGzipBytes - GZIP_MARGIN_KILO * KILO)])).toEqual([])
   })
 
   it('refuses css over its budget and accepts it at the budget', () => {
@@ -65,9 +109,9 @@ describe('tools/sizes', () => {
 
   it('refuses fonts over the byte budget, licences included', () => {
     const base = baseline().filter((entry) => !entry.path.startsWith('fonts/'))
-    const fits = [file('fonts/alpha-latin-500-normal.woff2', BUDGETS.fontBytes - 10), text('fonts/alpha-OFL.txt', '0123456789')]
+    const fits = [file('fonts/alpha-latin-500-normal.woff2', BUDGETS.fontBytes - FONT_OVER_BYTES), text('fonts/alpha-OFL.txt', '0'.repeat(FONT_OVER_BYTES))]
     expect(errorsOf([...base, ...fits])).toEqual([])
-    const over = [file('fonts/alpha-latin-500-normal.woff2', BUDGETS.fontBytes - 10), text('fonts/alpha-OFL.txt', '0123456789a')]
+    const over = [file('fonts/alpha-latin-500-normal.woff2', BUDGETS.fontBytes - FONT_OVER_BYTES), text('fonts/alpha-OFL.txt', '0'.repeat(FONT_OVER_BYTES + 1))]
     expect(errorsOf([...base, ...over]).join('\n')).toContain('polices')
   })
 
@@ -106,21 +150,32 @@ describe('tools/sizes', () => {
     writeFileSync(join(root, 'index.html'), 'x')
     writeFileSync(join(root, 'assets', 'a.js'), 'yy')
     const collected = collectFiles(root).map((entry: Entry) => [entry.path, entry.data.length])
-    expect(collected.sort()).toEqual([['assets/a.js', 2], ['index.html', 1]])
+    expect(collected.sort()).toEqual([['assets/a.js', PLAIN_FILE_BYTES], ['index.html', 1]])
   })
 
-  it('runs from the command line: prints the measures, exits 1 over a budget', () => {
-    const root = mkdtempSync(join(tmpdir(), 'omk-sizes-cli-'))
-    mkdirSync(join(root, 'assets'))
-    writeFileSync(join(root, 'assets', 'a.js'), 'x')
-    const script = join(process.cwd(), 'tools/sizes.mjs')
-    const ok = spawnSync('node', [script, root], { encoding: 'utf8' })
+  it('runs from the command line: prints the measures of the page and of the scripts, exits 1 over a budget', () => {
+    const { web, dist } = deliveredLayout()
+    const ok = spawnSync('node', [SCRIPT, web], { encoding: 'utf8' })
     expect(ok.status).toBe(0)
     expect(ok.stdout).toContain('JS')
-    writeFileSync(join(root, 'assets', 'b.js'), Buffer.alloc(BUDGETS.jsBytes))
-    const bad = spawnSync('node', [script, root], { encoding: 'utf8' })
+    expect(ok.stdout).toContain('dist/client.js')
+    writeFileSync(join(web, 'assets', 'b.js'), Buffer.alloc(BUDGETS.jsBytes))
+    const bad = spawnSync('node', [SCRIPT, web], { encoding: 'utf8' })
     expect(bad.status).toBe(1)
     expect(bad.stderr).toContain('JS')
+    writeFileSync(join(web, 'assets', 'b.js'), 'x')
+    writeFileSync(join(dist, 'server.js'), Buffer.alloc(BUDGETS.serverScriptBytes + 1))
+    const heavyServer = spawnSync('node', [SCRIPT, web], { encoding: 'utf8' })
+    expect(heavyServer.status).toBe(1)
+    expect(heavyServer.stderr).toContain('dist/server.js')
+  })
+
+  it('fails when the delivered scripts folder, the sibling dist of the page folder, is missing', () => {
+    const { web, dist } = deliveredLayout()
+    rmSync(dist, { recursive: true })
+    const missing = spawnSync('node', [SCRIPT, web], { encoding: 'utf8' })
+    expect(missing.status).toBe(1)
+    expect(missing.stderr).toContain('dist/client.js')
   })
 
   it('fails when the folder does not exist', () => {

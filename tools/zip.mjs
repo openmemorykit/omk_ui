@@ -18,7 +18,7 @@ const CENTRAL_HEADER_SIZE = 46
 const END_RECORD_SIZE = 22
 
 function checkName(name, seen) {
-  if (name === '' || name.startsWith('/') || name.split('/').includes('..') || name.includes('\\')) throw new Error(`Invalid entry name: ${name}`)
+  if (name.length === 0 || name.startsWith('/') || name.split('/').includes('..') || name.includes('\\')) throw new Error(`Invalid entry name: ${name}`)
   if (seen.has(name)) throw new Error(`Duplicate entry name: ${name}`)
   seen.add(name)
 }

@@ -12,6 +12,9 @@ const PRINTABLE_CONTROL_CLASS_COPY = /\\p\{Cf\}/
 const RESERVED_KEY_LIST_COPY = /getOwnPropertyNames\(Object\.prototype\)/
 const KIT_LINK_LITERALS = /'omk_ui_reply'|'omk_ui:ready'/
 const KIT_RESOURCE_LITERAL = "'omk_ui'"
+const COMMAND_REPLY_DECLARATION = /^export type CommandReply\b/m
+const FORGED_CALL_LINE = /kind: ReportKind\.ForgedCall\b/
+const EVERY_KEY_DECLARATION = /^(export )?function everyKey\b/m
 
 function sourceFiles(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -49,6 +52,18 @@ describe('definitions that live in one place', () => {
   it('takes the reply export, the ready event and the kit name from kit-link of the contract, shared with the SDK', () => {
     expect(filesMatching(KIT_LINK_LITERALS)).toStrictEqual([])
     expect(readFileSync('src/shared/kit-resource.ts', 'utf8')).not.toContain(KIT_RESOURCE_LITERAL)
+  })
+
+  it('declares the reply of a command once, in the server ports', () => {
+    expect(filesMatching(COMMAND_REPLY_DECLARATION)).toStrictEqual(['src/server/application/ports.ts'])
+  })
+
+  it('writes the trace line of a forged call once, in the client trace', () => {
+    expect(filesMatching(FORGED_CALL_LINE)).toStrictEqual(['src/client/application/trace.ts'])
+  })
+
+  it('writes the walk over the keys of a locale once, in shared/locales', () => {
+    expect(filesMatching(EVERY_KEY_DECLARATION)).toHaveLength(1)
   })
 
   it('guards the server locale reader with the shared guardedCall, not a block of its own', () => {

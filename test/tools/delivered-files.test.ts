@@ -12,10 +12,11 @@ const SECTION_END = /^\},?$/
 const QUOTED = /^'(.*)'$/
 const EXPORTER = "exports('getConfig', function() return Config end)"
 
+const LUA_VALUES: ReadonlyMap<string, LuaValue> = new Map<string, LuaValue>([['nil', null], ['true', true], ['false', false], ['{}', []]])
+const ROOT_SECTION = 'Config'
+
 function parseValue(text: string): LuaValue {
-  if (text === 'nil') return null
-  if (text === 'true' || text === 'false') return text === 'true'
-  if (text === '{}') return []
+  if (LUA_VALUES.has(text)) return LUA_VALUES.get(text) ?? null
   const quoted = QUOTED.exec(text)
   return quoted === null ? Number(text) : (quoted[1] ?? '')
 }
@@ -26,13 +27,14 @@ function parseConfig(source: string): LuaTable {
   for (const rawLine of source.split('\n')) {
     const line = rawLine.replace(/\s+--.*$/, '').trim()
     const start = SECTION_START.exec(line)
-    if (start !== null && start[1] !== 'Config') {
+    if (start !== null && start[1] !== ROOT_SECTION) {
       section = {}
       config[start[1] ?? ''] = section
     } else if (SECTION_END.test(line)) section = null
     else if (section !== null) {
       const entry = SHARED_CONFIG_LINE.exec(line)
-      if (entry !== null) section[entry[1] ?? ''] = parseValue(entry[2] ?? '')
+      const [, key = '', value = ''] = entry ?? []
+      if (entry !== null) section[key] = parseValue(value)
     }
   }
   return config

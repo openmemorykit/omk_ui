@@ -43,4 +43,26 @@ describe('tools/export-build: a write that fails', () => {
     expect(readFileSync(join(target, 'omk_ui', 'web', 'old.js'), 'utf8')).toBe('old')
     expect(readdirSync(target)).toEqual(['omk_ui'])
   })
+
+  it('puts back the previous export that a killed run left aside between its two renames, then fails like any other write', () => {
+    const root = mkdtempSync(join(tmpdir(), 'omk-export-failure-root-'))
+    const target = join(root, DESTINATION_FOLDER)
+    mkdirSync(join(target, '.omk_ui-export-4242.previous', 'web'), { recursive: true })
+    writeFileSync(join(target, '.omk_ui-export-4242.previous', 'web', 'old.js'), 'old')
+    expect(() => exportBuild(project(), target)).toThrow(DISK_FAILURE)
+    expect(readFileSync(join(target, 'omk_ui', 'web', 'old.js'), 'utf8')).toBe('old')
+    expect(readdirSync(target)).toEqual(['omk_ui'])
+  })
+
+  it('does not put back a leftover over an export that is there', () => {
+    const root = mkdtempSync(join(tmpdir(), 'omk-export-failure-root-'))
+    const target = join(root, DESTINATION_FOLDER)
+    mkdirSync(join(target, 'omk_ui'), { recursive: true })
+    writeFileSync(join(target, 'omk_ui', 'current.js'), 'current')
+    mkdirSync(join(target, '.omk_ui-export-4242.previous'), { recursive: true })
+    writeFileSync(join(target, '.omk_ui-export-4242.previous', 'old.js'), 'old')
+    expect(() => exportBuild(project(), target)).toThrow(DISK_FAILURE)
+    expect(readdirSync(join(target, 'omk_ui'))).toEqual(['current.js'])
+    expect(readdirSync(target)).toEqual(['omk_ui'])
+  })
 })

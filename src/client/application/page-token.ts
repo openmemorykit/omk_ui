@@ -1,8 +1,7 @@
 import { hasOwnKey, isRecord } from '@openmemorykit/core/shared'
 import type { FromPage } from '../../protocol/from-page'
-import { ReportKind } from '../../shared/report/report-kind'
 import type { RandomSource } from './ports'
-import { ONE_LINE_PER_MINUTE_MS, traceLimited } from './trace'
+import { traceForgedCall } from './trace'
 import type { UseCaseContext } from './use-case-context'
 
 export const SESSION_TOKEN_FIELD = 'sessionToken'
@@ -26,6 +25,6 @@ function carriesToken(body: unknown, token: string | null): boolean {
 export function isAuthenticPageCallback(context: UseCaseContext, call: FromPage, body: unknown): boolean {
   const { ports, store } = context
   if (carriesToken(body, store.read().link.token)) return true
-  traceLimited(ports, store, { at: ports.clock.now(), kind: ReportKind.ForgedCall, data: { call } }, `${ReportKind.ForgedCall}:${call}`, ONE_LINE_PER_MINUTE_MS)
+  traceForgedCall(ports, store, call)
   return false
 }
