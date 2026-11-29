@@ -269,3 +269,13 @@ describe('createClientKit: page messages and focus', () => {
     expect(traced(harness, ReportKind.Snapshot)).toMatchObject([{ page: null }])
   })
 })
+
+describe('createClientKit: start', () => {
+  it('announces the client ready to the server once, whatever happens afterwards', () => {
+    const ports = createClientPortsFake(START_AT)
+    const kit = createClientKit(ports, DEFAULT_CONFIG, KIT_VERSION)
+    kit.radialPress()
+    kit.pageMessage(FromPage.Ready, {})
+    expect(ports.server.readyAnnouncements).toBe(1)
+  })
+})

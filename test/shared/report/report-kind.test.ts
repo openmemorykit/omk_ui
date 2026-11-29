@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { ReportKind } from '../../../src/shared/report/report-kind'
 
-const MEMBER_COUNT = 26
+const MEMBER_COUNT = 27
 const CONFIRM_ASKED = 'confirmAsked'
 const DEMO_REPLY = 'demoReply'
 
 describe('report kind', () => {
-  it('has the 26 members of the vocabulary with distinct values', () => {
+  it('has the 27 members of the vocabulary with distinct values', () => {
     const values = Object.values(ReportKind)
     expect(values).toHaveLength(MEMBER_COUNT)
     expect(new Set(values).size).toBe(MEMBER_COUNT)
@@ -18,6 +18,10 @@ describe('report kind', () => {
 
   it('carries the reply to a demo owner, diverted from the exports by D3', () => {
     expect(ReportKind.DemoReply).toBe(DEMO_REPLY)
+  })
+
+  it('carries the intents the client sends to the page, added by the 7b task', () => {
+    expect(ReportKind.Intent).toBe('intent')
   })
 
   it('names each value after its member in camel case', () => {

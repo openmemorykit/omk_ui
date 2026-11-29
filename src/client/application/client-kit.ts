@@ -47,6 +47,7 @@ export function createClientKit(ports: ClientPorts, config: KitConfig, version: 
   const kitPorts = context.ports
   const { input } = config
   startIdleTick(kitPorts, input)
+  kitPorts.server.announceReady()
   return {
     callExport: (name, owner, args) => callExport(context, name, owner, args),
     radialPress: () => radialPress(kitPorts, store, input),

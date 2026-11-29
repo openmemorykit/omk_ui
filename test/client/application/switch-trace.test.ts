@@ -64,7 +64,7 @@ describe('switchTrace', () => {
     const ports = watchedPorts()
     const store = storeWith()
     traceLine(ports, store, FIRST_LINE)
-    const brokenServer = { ...ports, server: { report: (): never => { throw new Error('offline') } } }
+    const brokenServer = { ...ports, server: { announceReady: () => undefined, report: (): never => { throw new Error('offline') } } }
     expect(() => switchTrace(brokenServer, store, true)).not.toThrow()
     expect(store.read().trace.active).toBe(true)
   })
@@ -81,7 +81,7 @@ describe('switchTrace', () => {
     const lines = [FIRST_LINE, SECOND_LINE, LIVE_LINE]
     lines.forEach((line) => traceLine(ports, store, line))
     const sent: number[] = []
-    const flaky = { ...ports, server: { report: (line: { readonly at: number }): void => { if (line.at === SECOND_LINE.at) throw new Error('offline'); sent.push(line.at) } } }
+    const flaky = { ...ports, server: { announceReady: (): void => undefined, report: (line: { readonly at: number }): void => { if (line.at === SECOND_LINE.at) throw new Error('offline'); sent.push(line.at) } } }
     switchTrace(flaky, store, true)
     expect(sent).toStrictEqual([FIRST_LINE.at, LIVE_LINE.at])
     expect(ports.console.printed).toStrictEqual([TRACE_FLUSH_FAILED_LINE(1)])

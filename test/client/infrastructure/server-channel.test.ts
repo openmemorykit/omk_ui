@@ -44,6 +44,18 @@ describe('createServerLink', () => {
     expect(natives?.callsOf('emitNet')).toEqual([[NetEvent.Report, envelope]])
   })
 
+  it('announces the client ready on the omk_ui:clientReady event, without a payload', () => {
+    const link = setUp()
+    link.channel.announceReady()
+    expect(natives?.callsOf('emitNet')).toEqual([[NetEvent.ClientReady, undefined]])
+  })
+
+  it('reports a failing announcement and lets nothing escape', () => {
+    const link = setUp({ emitNet: () => { throw new Error('boom') } })
+    link.channel.announceReady()
+    expect(failures.map(([operation]) => operation)).toEqual(['emitNet omk_ui:clientReady'])
+  })
+
   it('reports a failing emitNet and lets nothing escape', () => {
     const link = setUp({ emitNet: () => { throw new Error('boom') } })
     link.channel.report({ kind: ReportKind.PageError, at: 5, data: {} } as never)

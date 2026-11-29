@@ -121,10 +121,15 @@ describe('client main', () => {
     expect(sentToPage(client)).toContain(ToPage.Notify)
   })
 
+  it('announces the client ready once at start, with no payload', async () => {
+    const client = await startClient()
+    expect(client.natives.callsOf('emitNet')).toStrictEqual([[NetEvent.ClientReady, undefined]])
+  })
+
   it('sends the lines held back to the server once a server trace event turns the journal on', async () => {
     const client = await startClient()
     callExport(client, KitExport.AddRadialEntry, {})
-    expect(client.natives.callsOf('emitNet')).toStrictEqual([])
+    expect(reportKinds(client)).toStrictEqual([])
     sendFromServer(client, NetEvent.Trace, { kind: CommandKind.Trace, active: true })
     expect(reportKinds(client)).toContain(ReportKind.ContractRefused)
   })

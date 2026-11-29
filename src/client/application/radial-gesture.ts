@@ -12,6 +12,7 @@ import type { GestureSettings, GestureState, GestureStep } from '../domain/open-
 import { GuardKind, VIEW_CONTROL } from '../domain/release-guard'
 import { ViewPressVerdict, verdictOfViewPress } from '../domain/view-press'
 import { changeModality, readModality } from './change-modality'
+import { traceOpenRefused } from './open-refusal'
 import { FrameStep, runGuardedStep } from './guarded-frame-step'
 import { ONCE_PER_KIT_LIFETIME, printLimited } from './limited-console'
 import { resumeFromPause } from './resume-from-pause'
@@ -75,7 +76,7 @@ function pressGesture(ports: ClientPorts, store: SessionStore, input: InputConfi
   const session = store.read()
   const blocker = firstOpenBlocker(openConditionsFrom(session.gate, gestureSituation(ports, session, input)), OpenPurpose.RadialGesture)
   if (blocker !== null) {
-    traceLine(ports, store, { at: ports.clock.now(), kind: ReportKind.OpenRefused, data: { reason: blocker } })
+    traceOpenRefused(ports, store, { reason: blocker })
     return null
   }
   const step = stepGesture(session.gesture, { signal: GestureSignal.Press, modality, at: ports.clock.now() }, gestureSettings(input))

@@ -68,7 +68,7 @@ describe('traceLine', () => {
   })
 
   it('never lets a failing server channel interrupt the caller, and keeps the line', () => {
-    const ports = { ...createClientPortsFake(), server: { report: (): never => { throw new Error('channel down') } } }
+    const ports = { ...createClientPortsFake(), server: { report: (): never => { throw new Error('channel down') }, announceReady: () => undefined } }
     const store = activeStore()
     expect(() => traceLine(ports, store, paused(true))).not.toThrow()
     expect(ringOf(store)).toHaveLength(1)

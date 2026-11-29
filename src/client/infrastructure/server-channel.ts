@@ -27,6 +27,9 @@ export function createServerLink(onRejected: RejectionHandler, onFailure: Failur
     report: (envelope) => {
       guardedCall(onFailure, `emitNet ${NetEvent.Report}`, () => events.emitToServer(NetEvent.Report, envelope), undefined)
     },
+    announceReady: () => {
+      guardedCall(onFailure, `emitNet ${NetEvent.ClientReady}`, () => events.emitToServer(NetEvent.ClientReady, undefined), undefined)
+    },
   }
   return { channel, events }
 }
