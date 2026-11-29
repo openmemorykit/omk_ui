@@ -10,3 +10,7 @@ export function haveSamePlaceholders(first: string, second: string): boolean {
   const secondNames = placeholdersOf(second)
   return firstNames.size === secondNames.size && [...firstNames].every((name) => secondNames.has(name))
 }
+
+export function fillPlaceholders(template: string, values: ReadonlyMap<string, string>): string {
+  return template.replace(PLACEHOLDER, (placeholder, name: string) => values.get(name) ?? placeholder)
+}

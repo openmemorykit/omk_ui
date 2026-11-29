@@ -6,7 +6,7 @@ import type { InputConfig } from '../../shared/config/config-schema'
 import { ReportKind } from '../../shared/report/report-kind'
 import { DEFAULT_CAMERA_CYCLE, nextCameraMode } from '../domain/camera-cycle'
 import { ControlGroup } from '../domain/focus-policy'
-import { firstOpenBlocker, openConditionsFrom, OpenPurpose, type OpenConditions, type OpenGate } from '../domain/open-blockers'
+import { firstOpenBlocker, openConditionsFrom, OpenPurpose, type OpenSituation } from '../domain/open-blockers'
 import { GestureDecision, GesturePhase, GestureSignal, stepGesture } from '../domain/open-gesture'
 import type { GestureSettings, GestureState, GestureStep } from '../domain/open-gesture'
 import { GuardKind, VIEW_CONTROL } from '../domain/release-guard'
@@ -35,7 +35,7 @@ export function startIdleTick(ports: ClientPorts, input: InputConfig): void {
   if (input.padHoldGesture) ports.idle.start()
 }
 
-function gestureSituation(ports: ClientPorts, session: ClientSession, input: InputConfig): Omit<OpenConditions, keyof OpenGate> {
+function gestureSituation(ports: ClientPorts, session: ClientSession, input: InputConfig): OpenSituation {
   const drivenSpeed = ports.game.drivenVehicleSpeed()
   return {
     pauseMenuActive: ports.game.isPauseMenuActive(),

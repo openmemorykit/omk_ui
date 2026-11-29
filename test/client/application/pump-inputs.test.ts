@@ -111,6 +111,6 @@ describe('pumpFrame when a domain throws', () => {
     const failingRead = { ...ports, controls: { ...ports.controls, isDisabledPressed: (): never => { throw new Error('read failed') } } }
     pumpFrame(failingRead, store, INPUT_DEFAULTS)
     expect(ports.controls.disabledThisFrame).toContainEqual({ group: ControlGroup.Main, control: 0 })
-    expect(ports.console.printed[0]).toContain(FrameStep.Gesture)
+    expect(ports.console.printed).toStrictEqual([`${FRAME_STEP_FAILED_LINE} (${FrameStep.Gesture}): read failed`])
   })
 })

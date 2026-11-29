@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { switchTrace } from '../../../src/client/application/switch-trace'
+import { switchTrace, traceFlushFailedLine as TRACE_FLUSH_FAILED_LINE } from '../../../src/client/application/switch-trace'
 import { PLAYER_REPORT_BUCKET } from '../../../src/shared/report/report-bucket'
 import { traceLine } from '../../../src/client/application/trace'
 import { TRACE_CAPACITY } from '../../../src/client/domain/trace-buffer'
@@ -67,6 +67,26 @@ describe('switchTrace', () => {
     const brokenServer = { ...ports, server: { report: (): never => { throw new Error('offline') } } }
     expect(() => switchTrace(brokenServer, store, true)).not.toThrow()
     expect(store.read().trace.active).toBe(true)
+  })
+
+  it('keeps sending the next lines when one fails, and prints one console line with the number of lines it could not send', () => {
+    const ports = watchedPorts()
+    const store = storeWith()
+    const lines = [FIRST_LINE, SECOND_LINE, LIVE_LINE]
+    lines.forEach((line) => traceLine(ports, store, line))
+    const sent: number[] = []
+    const flaky = { ...ports, server: { report: (line: { readonly at: number }): void => { if (line.at === SECOND_LINE.at) throw new Error('offline'); sent.push(line.at) } } }
+    switchTrace(flaky, store, true)
+    expect(sent).toStrictEqual([FIRST_LINE.at, LIVE_LINE.at])
+    expect(ports.console.printed).toStrictEqual([TRACE_FLUSH_FAILED_LINE(1)])
+  })
+
+  it('prints nothing when every line is sent', () => {
+    const ports = watchedPorts()
+    const store = storeWith()
+    traceLine(ports, store, FIRST_LINE)
+    switchTrace(ports, store, true)
+    expect(ports.console.printed).toStrictEqual([])
   })
 
   it('sends only the newest lines the server bucket can take at once, in order', () => {
