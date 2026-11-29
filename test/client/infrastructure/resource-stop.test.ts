@@ -7,7 +7,7 @@ const OTHER = 'garage'
 const NUMERIC_NAME = 7
 const ENGINE_CALLER = ''
 const FORGING_CALLERS = [OTHER, KIT]
-const UNEXPECTED_CALLERS: readonly [string, unknown][] = [['null', null], ['undefined', undefined], ['a number', 7], ['a table', {}], ['a boolean', false], ['a function', () => ENGINE_CALLER]]
+const UNEXPECTED_CALLERS: readonly [string, unknown][] = [['null', null], ['undefined', undefined], ['a number', NUMERIC_NAME], ['a table', {}], ['a boolean', false], ['a function', () => ENGINE_CALLER]]
 const UNKNOWN_CALLER = '-'
 
 type StopListener = (name: unknown) => void

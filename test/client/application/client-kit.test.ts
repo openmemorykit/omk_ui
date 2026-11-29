@@ -253,7 +253,7 @@ describe('createClientKit: page messages and focus', () => {
 
   it('cuts the line of a forged local event whose caller has a very long name, so the server still accepts it', () => {
     const harness = tracingKit()
-    harness.kit.localEventForged(FORGED_EVENT, 'g'.repeat(REPORT_TEXT_MAX_LENGTH * 2))
+    harness.kit.localEventForged(FORGED_EVENT, 'g'.repeat(REPORT_TEXT_MAX_LENGTH + 1))
     const [line] = traced(harness, ReportKind.ForgedCall) as readonly { readonly call: string }[]
     expect(line?.call).toHaveLength(REPORT_TEXT_MAX_LENGTH)
     expect(line?.call.startsWith(`${FORGED_EVENT} from g`)).toBe(true)
