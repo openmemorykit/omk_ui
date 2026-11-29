@@ -1,5 +1,6 @@
 import { ContractVersion } from '@openmemorykit/ui/contract'
 import { Modality } from '../../../protocol/intents'
+import { OriginCountField, PAGE_ORIGINS_FIELD } from '../../../protocol/origin-counts'
 import {
   ClientSnapshotField,
   FormField,
@@ -121,6 +122,31 @@ function formLines(reading: Reading): string[] {
   ]
 }
 
+function originPairText(reading: Reading, pair: Section): string {
+  return reading.context.log.translate('log.debug.originPair', {
+    origin: shown(textOf(pair, OriginCountField.Origin)),
+    source: shown(textOf(pair, OriginCountField.Source)),
+    accepted: shown(numberOf(pair, OriginCountField.Accepted)),
+    refused: shown(numberOf(pair, OriginCountField.Refused)),
+  })
+}
+
+function originOthersText(reading: Reading, others: Section): string[] {
+  const accepted = numberOf(others, OriginCountField.Accepted)
+  const refused = numberOf(others, OriginCountField.Refused)
+  if (others === null || (accepted === 0 && refused === 0)) return []
+  return [reading.context.log.translate('log.debug.originOthers', { accepted: shown(accepted), refused: shown(refused) })]
+}
+
+function originLines(reading: Reading): string[] {
+  const origins = sectionOf(reading.page, PAGE_ORIGINS_FIELD)
+  if (origins === null) return []
+  const pairs = (listOf(origins, OriginCountField.Pairs) ?? []).map((pair) => originPairText(reading, asSection(pair)))
+  const counted = [...pairs, ...originOthersText(reading, sectionOf(origins, OriginCountField.Others))]
+  const text = counted.length === 0 ? reading.context.log.translate('log.word.none') : counted.join(SECTION_SEPARATOR)
+  return [reading.context.log.translate('log.debug.origins', { pairs: text })]
+}
+
 function radialLine(reading: Reading): string {
   const entries = textsOf(reading.client, ClientSnapshotField.RadialEntries) ?? []
   return reading.context.log.translate('log.debug.radial', {
@@ -167,7 +193,7 @@ function intentsLine(reading: Reading): string {
 
 export function debugLines(context: ServerContext, player: number, snapshot: SnapshotPayload): readonly string[] {
   const reading: Reading = { context, client: asSection(snapshot.client), page: asSection(snapshot.page) }
-  const pageLines = reading.page === null ? [context.log.translate('log.debug.pageMissing')] : [stackLine(reading), ...formLines(reading)]
+  const pageLines = reading.page === null ? [context.log.translate('log.debug.pageMissing')] : [stackLine(reading), ...formLines(reading), ...originLines(reading)]
   return [
     headerLine(reading, player),
     stateLine(reading),
