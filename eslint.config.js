@@ -39,7 +39,11 @@ const sidesApplicationAndDomain = ['src/*/{domain,application}/**/*.ts', `${fixt
 const compiledInClient = ['src/{client,protocol,shared}/**/*.ts', 'preview/{scenarios,runtime}/**/*.ts', `${fixtures}/client-{application,compiled}/**/*.ts`]
 const dateNow = { object: 'Date', property: 'now', message: 'Date.now n\'est jamais une horloge : lis Clock.now() (GetGameTimer).' }
 const performanceNow = { object: 'performance', property: 'now', message: 'performance.now est absent du V8 du jeu côté client : lis Clock.now().' }
-const browserGlobals = ['structuredClone', 'queueMicrotask'].map((name) => ({ name, message: `${name} est absent du V8 du jeu côté client.` }))
+const browserGlobals = ['structuredClone', 'queueMicrotask', 'TextEncoder', 'TextDecoder'].map((name) => ({ name, message: `${name} est absent du V8 du jeu côté client.` }))
+const valibotByteActions = ['bytes', 'minBytes', 'maxBytes', 'notBytes'].map((property) => ({ object: 'v', property, message: `v.${property} compte avec TextEncoder, absent du V8 du jeu côté client : utilise utf8ByteLength de shared.` }))
+const valibotSegmenterActions = ['graphemes', 'minGraphemes', 'maxGraphemes', 'notGraphemes', 'words', 'minWords', 'maxWords', 'notWords']
+  .map((property) => ({ object: 'v', property, message: `v.${property} s'appuie sur Intl.Segmenter, non vérifié dans le V8 du jeu côté client.` }))
+const valibotEncoderActions = [...valibotByteActions, ...valibotSegmenterActions]
 
 const local = { rules: { 'no-comments': noComments, 'no-html-comments': noHtmlComments } }
 
@@ -158,8 +162,8 @@ export default defineConfig(
     },
   })),
   { files: sidesApplicationAndDomain, rules: { 'no-restricted-properties': ['error', dateNow] } },
-  { files: compiledInClient, rules: { 'no-restricted-properties': ['error', performanceNow], 'no-restricted-globals': ['error', ...browserGlobals] } },
-  { files: ['src/client/{domain,application}/**/*.ts', `${fixtures}/client-application/**/*.ts`], rules: { 'no-restricted-properties': ['error', dateNow, performanceNow] } },
+  { files: compiledInClient, rules: { 'no-restricted-properties': ['error', performanceNow, ...valibotEncoderActions], 'no-restricted-globals': ['error', ...browserGlobals] } },
+  { files: ['src/client/{domain,application}/**/*.ts', `${fixtures}/client-application/**/*.ts`], rules: { 'no-restricted-properties': ['error', dateNow, performanceNow, ...valibotEncoderActions] } },
   { ...compat.configs['flat/recommended'], files: pageCode, settings: { lintAllEsApis: true } },
   { files: ['test/**/*.ts'], rules: { 'max-lines-per-function': 'off' } },
 )

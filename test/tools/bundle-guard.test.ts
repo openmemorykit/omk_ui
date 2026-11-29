@@ -38,6 +38,12 @@ describe('tools/bundle-guard: one script of dist', () => {
     expect(bundleProblems(wrapped('module.exports=1;'), 'client')).toEqual([])
   })
 
+  it.each(['client', 'server'])('refuses TextEncoder and TextDecoder in the %s script, absent from the JS runtime of the game client', (side) => {
+    expect(bundleProblems(wrapped('new TextEncoder().encode(a);'), side)).toContain('TextEncoder or TextDecoder')
+    expect(bundleProblems(wrapped('new TextDecoder().decode(a);'), side)).toContain('TextEncoder or TextDecoder')
+    expect(bundleProblems(wrapped('var textLength=1;'), side)).toEqual([])
+  })
+
   it('refuses a script too small to hold the code it imports', () => {
     expect(bundleProblems('"use strict";(()=>{})();', 'client')).toContain('too small to hold its imports')
   })

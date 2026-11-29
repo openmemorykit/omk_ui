@@ -16,6 +16,10 @@ const PANEL_ID = PAYLOAD_SAMPLES[ReportKind.StackChanged].panels[0]
 const CONTRACT_ERROR = PAYLOAD_SAMPLES[ReportKind.ContractRefused].errors[0]
 const UNKNOWN_VALUE = 'madeUp'
 const PADDING = 'x'
+const TWO_BYTE_LETTER = 'é'
+const FOUR_BYTE_EMOJI = '😀'
+const EMOJI_BYTES = 4
+const TWO_BYTES = 2
 
 function accepts(kind: ReportKind, data: unknown): boolean {
   return safeParseReportEnvelope({ kind, at: REPORT_AT, data }).success
@@ -77,6 +81,19 @@ describe('report payloads: fields', () => {
 
   it('accepts a page error stack of exactly its byte limit', () => {
     expect(accepts(ReportKind.PageError, withData(ReportKind.PageError, { stack: PADDING.repeat(PAGE_ERROR_STACK_MAX_BYTES) }))).toBe(true)
+  })
+
+  it.each([
+    ['two-byte letters', TWO_BYTE_LETTER.repeat(PAGE_ERROR_STACK_MAX_BYTES / TWO_BYTES), `${PADDING}${TWO_BYTE_LETTER.repeat(PAGE_ERROR_STACK_MAX_BYTES / TWO_BYTES)}`],
+    ['an emoji', `${PADDING.repeat(PAGE_ERROR_STACK_MAX_BYTES - EMOJI_BYTES)}${FOUR_BYTE_EMOJI}`, `${PADDING.repeat(PAGE_ERROR_STACK_MAX_BYTES - EMOJI_BYTES + 1)}${FOUR_BYTE_EMOJI}`],
+  ])('counts the page error stack in UTF-8 bytes with %s: accepted at the limit, refused one byte over', (_name, atLimit, overLimit) => {
+    expect(accepts(ReportKind.PageError, withData(ReportKind.PageError, { stack: atLimit }))).toBe(true)
+    expect(accepts(ReportKind.PageError, withData(ReportKind.PageError, { stack: overLimit }))).toBe(false)
+  })
+
+  it('refuses an oversized page error stack with the byte message of valibot', () => {
+    const result = safeParseReportEnvelope({ kind: ReportKind.PageError, at: REPORT_AT, data: withData(ReportKind.PageError, { stack: PADDING.repeat(PAGE_ERROR_STACK_MAX_BYTES + 1) }) })
+    expect(result.issues?.map((issue) => issue.message)).toStrictEqual([`Invalid bytes: Expected <=${PAGE_ERROR_STACK_MAX_BYTES} but received ${PAGE_ERROR_STACK_MAX_BYTES + 1}`])
   })
 
   it('accepts a focus report without reason', () => {

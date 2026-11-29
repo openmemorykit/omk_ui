@@ -21,7 +21,7 @@ import { registerNuiCallbacks } from './infrastructure/nui-callbacks'
 import { createNuiPort } from './infrastructure/nui'
 import { createRandomSource } from './infrastructure/random'
 import { createOwnerReplyPort } from './infrastructure/replies'
-import { registerResourceStop } from './infrastructure/resource-stop'
+import { registerResourceStop, RESOURCE_STOP_EVENT } from './infrastructure/resource-stop'
 import { createServerLink, type ServerLink } from './infrastructure/server-channel'
 import { armTimer } from './infrastructure/timers'
 import type { FromPage } from '../protocol/from-page'
@@ -93,7 +93,11 @@ function connectEntryPoints(startedKit: ClientKit, link: ServerLink, ports: Clie
   listenToServer(startedKit, link, NetEvent.Trace, onFailure)
   listenToServer(startedKit, link, NetEvent.Notify, onFailure)
   listenToServer(startedKit, link, NetEvent.Command, onFailure)
-  registerResourceStop({ onOtherResourceStopped: (name) => startedKit.resourceStopped(name), onSelfStopping: () => startedKit.selfStopping() }, onFailure)
+  registerResourceStop({
+    onOtherResourceStopped: (name) => startedKit.resourceStopped(name),
+    onSelfStopping: () => startedKit.selfStopping(),
+    onForgedStop: (caller) => startedKit.localEventForged(RESOURCE_STOP_EVENT, caller),
+  }, onFailure)
 }
 
 function replayEarlyPageMessages(startedKit: ClientKit, onFailure: FailureHandler): void {

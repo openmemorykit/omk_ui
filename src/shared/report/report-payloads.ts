@@ -17,6 +17,7 @@ import { NAMESPACED_ID_MAX_LENGTH, OWNER_MAX_LENGTH } from '../../protocol/names
 import { PromptState, UiMode } from '../../protocol/page-vocabulary'
 import { JsonObjectSchema } from './json-value'
 import { RequestIdentifierSchema } from '../request-identifier'
+import { utf8ByteLength } from '../utf8-byte-length'
 import { ownStrictObject } from './own-strict-object'
 import { ReportKind } from './report-kind'
 
@@ -34,6 +35,9 @@ const countUpTo = (maximum: number): v.SchemaWithPipe<readonly [v.NumberSchema<u
   v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(maximum))
 const oneOf = <Vocabulary extends Readonly<Record<string, string>>>(vocabulary: Vocabulary): v.PicklistSchema<ValueOf<Vocabulary>[], undefined> =>
   v.picklist(Object.values(vocabulary) as ValueOf<Vocabulary>[])
+
+const textOfUpToBytes = (maxBytes: number): v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.CheckAction<string, (issue: v.CheckIssue<string>) => string>]> =>
+  v.pipe(v.string(), v.check((text) => utf8ByteLength(text) <= maxBytes, (issue) => `Invalid bytes: Expected <=${maxBytes} but received ${utf8ByteLength(issue.input)}`))
 
 const Owner = boundedText(OWNER_MAX_LENGTH)
 const Target = boundedText(NAMESPACED_ID_MAX_LENGTH)
@@ -75,7 +79,7 @@ export const ReportPayloadSchema = {
   [ReportKind.FormTimeout]: ownStrictObject({ owner: Owner, panelId: Target, submissionId: Count }),
   [ReportKind.PromptChanged]: ownStrictObject({ owner: Owner, promptId: Target, state: oneOf(PromptState) }),
   [ReportKind.PanelPainted]: ownStrictObject({ panelId: Target, durationMs: Duration }),
-  [ReportKind.PageError]: ownStrictObject({ message: v.pipe(v.string(), v.maxLength(REPORT_TEXT_MAX_LENGTH)), stack: v.pipe(v.string(), v.maxBytes(PAGE_ERROR_STACK_MAX_BYTES)) }),
+  [ReportKind.PageError]: ownStrictObject({ message: v.pipe(v.string(), v.maxLength(REPORT_TEXT_MAX_LENGTH)), stack: textOfUpToBytes(PAGE_ERROR_STACK_MAX_BYTES) }),
   [ReportKind.PageUnresponsive]: ownStrictObject({ silentMs: Duration, intentSeq: Count, lastAckSeq: Count }),
   [ReportKind.Snapshot]: ownStrictObject({
     client: JsonObjectSchema,

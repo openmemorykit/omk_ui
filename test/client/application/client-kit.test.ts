@@ -33,6 +33,8 @@ const TWO_LINES = 2
 const OPENINGS = 2
 const REBOUND_KEY = 'F5'
 const TOO_LONG_QUESTION = ASK_TEXT_MAX_LENGTH + 1
+const FORGED_EVENT = 'onResourceStop'
+const SECOND_FORGER = 'phone'
 
 interface KitHarness {
   readonly ports: ClientPortsFake
@@ -239,6 +241,14 @@ describe('createClientKit: page messages and focus', () => {
     fromPage(harness, FromPage.Paused, { paused: true })
     harness.kit.selfStopping()
     expect(traced(harness, ReportKind.FocusApplied).at(-1)).toMatchObject({ focus: false, reason: FocusReleaseReason.KitStopping })
+  })
+
+  it('writes a forged local event as one ForgedCall line naming its caller, one per minute whoever forges it, and changes nothing else', () => {
+    const harness = tracingKit()
+    harness.kit.localEventForged(FORGED_EVENT, GARAGE_OWNER)
+    harness.kit.localEventForged(FORGED_EVENT, SECOND_FORGER)
+    expect(traced(harness, ReportKind.ForgedCall)).toStrictEqual([{ call: `${FORGED_EVENT} by ${GARAGE_OWNER}` }])
+    expect(traced(harness, ReportKind.FocusApplied)).toStrictEqual([])
   })
 
   it('sends the debug snapshot without the page once its wait has elapsed', () => {
