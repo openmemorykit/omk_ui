@@ -110,6 +110,7 @@
   "log.report.modalityChanged": "Modalité : {details}",
   "log.report.bindingRead": "Touche liée lue : {details}",
   "log.report.cameraReplayed": "Vue rejouée : {details}",
+  "log.report.longPressView": "Vue après un appui long : {details}",
   "log.report.releaseGuard": "Garde au relâchement : {details}",
   "log.report.textEntry": "Saisie texte : {details}",
   "log.report.openRefused": "Ouverture refusée : {details}",
