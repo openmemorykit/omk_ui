@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { ReportKind } from '../../../src/shared/report/report-kind'
 
-const MEMBER_COUNT = 26
+const MEMBER_COUNT = 27
 const CONFIRM_ASKED = 'confirmAsked'
 const DEMO_REPLY = 'demoReply'
 
 describe('report kind', () => {
-  it('has the 26 members of the vocabulary with distinct values', () => {
+  it('has the 27 members of the vocabulary with distinct values', () => {
     const values = Object.values(ReportKind)
     expect(values).toHaveLength(MEMBER_COUNT)
     expect(new Set(values).size).toBe(MEMBER_COUNT)
