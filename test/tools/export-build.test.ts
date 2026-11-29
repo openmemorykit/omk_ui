@@ -87,6 +87,25 @@ describe('tools/export-build', () => {
     expect(listing(join(target, 'omk_ui'))).not.toContain('web/old.js')
   })
 
+  it('deletes what an interrupted export left next to the folder, once the next export is done', () => {
+    const target = destination()
+    mkdirSync(join(target, 'omk_ui'))
+    mkdirSync(join(target, '.omk_ui-export-4242'))
+    writeFileSync(join(target, '.omk_ui-export-4242', 'half.js'), 'half')
+    mkdirSync(join(target, '.omk_ui-export-4243.previous'))
+    writeFileSync(join(target, '.omk_ui-export-4243.previous', 'old.js'), 'old')
+    exportBuild(project(), target)
+    expect(readdirSync(target)).toEqual(['omk_ui'])
+  })
+
+  it('keeps what is next to the folder when it is not a leftover of an export', () => {
+    const target = destination()
+    mkdirSync(join(target, '.omk_ui-export'))
+    writeFileSync(join(target, 'notes.txt'), 'kept')
+    exportBuild(project(), target)
+    expect(readdirSync(target).sort()).toEqual(['.omk_ui-export', 'notes.txt', 'omk_ui'])
+  })
+
   it('creates the destination when it does not exist', () => {
     const target = join(destination(), 'nested', 'build')
     exportBuild(project(), target)
@@ -99,14 +118,15 @@ describe('tools/export-build', () => {
     expect(readdirSync(target)).toEqual([])
   })
 
-  it('refuses a destination inside the delivered folder', () => {
+  it('refuses a destination inside the delivered folder, and says it is inside', () => {
     const root = project()
-    expect(() => exportBuild(root, join(root, 'omk_ui', 'web'))).toThrow('destination')
+    expect(() => exportBuild(root, join(root, 'omk_ui', 'web'))).toThrow('se trouve dans le dossier livré')
   })
 
-  it('refuses the source project itself as destination', () => {
+  it('refuses a destination that contains the project, the project itself included, and says it contains it', () => {
     const root = project()
-    expect(() => exportBuild(root, root)).toThrow('destination')
+    expect(() => exportBuild(root, root)).toThrow('contient le projet')
+    expect(() => exportBuild(root, dirname(root))).toThrow('contient le projet')
   })
 
   it('exports from the command line to the destination argument', () => {
