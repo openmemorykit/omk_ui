@@ -1,6 +1,7 @@
 import { CALL_DONE, CallStatus, ContractErrorCode, FormOutcome, KitExport, OpenBlocker, type CallResult } from '@openmemorykit/ui/contract'
 import { describe, expect, it } from 'vitest'
 import { handleContractCall } from '../../../src/client/application/contract-call'
+import { ONE_LINE_PER_MINUTE_MS } from '../../../src/client/application/trace'
 import { reserveForSelectedOwner, RESERVATION_MS } from '../../../src/client/application/reservation'
 import { closedByPlayer, CLOSE_COOLDOWN_MS } from '../../../src/client/domain/open-blockers'
 import { UiMode } from '../../../src/protocol/page-vocabulary'
@@ -13,6 +14,7 @@ import { REMOVE_CONFIRM } from '../../fixtures/surfaces'
 import { createReadyHarness, tracedOfKind, type UseCaseHarness } from './use-case-harness'
 
 const SECOND_COMMAND = 2
+const FIVE_CALLS = 5
 
 const FAST_SPEED_METERS_PER_SECOND = 20
 const SLOW_SPEED_METERS_PER_SECOND = 1
@@ -45,6 +47,27 @@ describe('openPanel and confirm blockers', () => {
     expect(refusal(call(harness, KitExport.OpenPanel, FixtureOwner.Whitelist, LIST_PANEL))).toStrictEqual({ path: '', code: ContractErrorCode.OpenBlocked, detail: blocker })
     expect(refusal(call(harness, KitExport.Confirm, FixtureOwner.Whitelist, REMOVE_CONFIRM))?.detail).toBe(blocker)
     expect(tracedOfKind(harness, ReportKind.OpenRefused)[0]?.data).toStrictEqual({ reason: blocker, owner: FixtureOwner.Whitelist })
+  })
+
+  it('counts the identical refusals of one owner, and says so once the minute has passed', () => {
+    const harness = createReadyHarness()
+    harness.ports.game.setSituation({ screenFaded: true })
+    Array.from({ length: FIVE_CALLS }).forEach(() => call(harness, KitExport.OpenPanel, FixtureOwner.Whitelist, LIST_PANEL))
+    expect(tracedOfKind(harness, ReportKind.OpenRefused)).toHaveLength(1)
+    harness.ports.clock.advance(ONE_LINE_PER_MINUTE_MS)
+    call(harness, KitExport.OpenPanel, FixtureOwner.Whitelist, LIST_PANEL)
+    expect(harness.ports.console.printed).toStrictEqual([`[omk_ui] ${ReportKind.OpenRefused} {"reason":"${OpenBlocker.ScreenFaded}","owner":"${FixtureOwner.Whitelist}"} ×${FIVE_CALLS - 1}`])
+  })
+
+  it('keeps the refusals of two owners apart', () => {
+    const harness = createReadyHarness()
+    harness.ports.game.setSituation({ screenFaded: true })
+    call(harness, KitExport.OpenPanel, FixtureOwner.Whitelist, LIST_PANEL)
+    call(harness, KitExport.OpenPanel, FixtureOwner.Garage, LIST_PANEL)
+    expect(tracedOfKind(harness, ReportKind.OpenRefused).map((line) => line.data)).toStrictEqual([
+      { reason: OpenBlocker.ScreenFaded, owner: FixtureOwner.Whitelist },
+      { reason: OpenBlocker.ScreenFaded, owner: FixtureOwner.Garage },
+    ])
   })
 
   it('lets a passenger or a slow driver open', () => {

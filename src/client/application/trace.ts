@@ -26,13 +26,17 @@ export function traceLine(ports: ClientPorts, store: SessionStore, line: TraceLi
   }
 }
 
+export function remembered<Value>(known: ReadonlyMap<string, Value>, key: string, value: Value): ReadonlyMap<string, Value> {
+  const next = new Map(known)
+  next.delete(key)
+  next.set(key, value)
+  const oldest = next.keys().next()
+  if (next.size > LIMITED_TRACE_KEYS_MAX && oldest.done !== true) next.delete(oldest.value)
+  return next
+}
+
 export function rememberedAt(lastLimitedAt: ReadonlyMap<string, number>, key: string, now: number): ReadonlyMap<string, number> {
-  const remembered = new Map(lastLimitedAt)
-  remembered.delete(key)
-  remembered.set(key, now)
-  const oldest = remembered.keys().next()
-  if (remembered.size > LIMITED_TRACE_KEYS_MAX && oldest.done !== true) remembered.delete(oldest.value)
-  return remembered
+  return remembered(lastLimitedAt, key, now)
 }
 
 export function limitedWindowStillOpen(lastLimitedAt: ReadonlyMap<string, number>, key: string, now: number, intervalMs: number): boolean {

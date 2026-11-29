@@ -33,6 +33,7 @@ export interface TraceState {
   readonly active: boolean
   readonly buffer: TraceBuffer
   readonly lastLimitedAt: ReadonlyMap<string, number>
+  readonly repeats: ReadonlyMap<string, number>
 }
 
 export interface ClientSession {
@@ -68,7 +69,7 @@ export const EMPTY_PAGE_LINK: PageLink = Object.freeze({
   queuedNotifications: Object.freeze([]),
 })
 
-export const INACTIVE_TRACE: TraceState = Object.freeze({ active: false, buffer: EMPTY_TRACE, lastLimitedAt: new Map<string, number>() })
+export const INACTIVE_TRACE: TraceState = Object.freeze({ active: false, buffer: EMPTY_TRACE, lastLimitedAt: new Map<string, number>(), repeats: new Map<string, number>() })
 
 export const INITIAL_CLIENT_SESSION: ClientSession = Object.freeze({
   registry: EMPTY_REGISTRY,

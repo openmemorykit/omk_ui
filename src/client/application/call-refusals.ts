@@ -2,6 +2,7 @@ import { ContractErrorCode, MAX_REPORTED_ERRORS, refusedCall, type CallResult, t
 import { ReportKind } from '../../shared/report/report-kind'
 import { RegistryErrorPath } from '../domain/owner-registry'
 import { ONE_LINE_PER_SECOND_MS, printLimitedLine } from './limited-console'
+import { traceOpenRefused } from './open-refusal'
 import { traceLimited, traceLine } from './trace'
 import type { UseCaseContext } from './use-case-context'
 
@@ -37,8 +38,7 @@ export function refuseCall(context: UseCaseContext, call: ContractCall, errors: 
 }
 
 export function refuseOpening(context: UseCaseContext, call: ContractCall, blocker: OpenBlocker): CallResult {
-  const { ports, store } = context
-  traceLine(ports, store, { at: ports.clock.now(), kind: ReportKind.OpenRefused, data: { reason: blocker, owner: call.owner } })
+  traceOpenRefused(context.ports, context.store, { reason: blocker, owner: call.owner })
   return refusedCall([{ path: RegistryErrorPath.Root, code: ContractErrorCode.OpenBlocked, detail: blocker }])
 }
 

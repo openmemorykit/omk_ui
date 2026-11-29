@@ -1,6 +1,7 @@
 import { OpenBlocker } from '@openmemorykit/ui/contract'
 import { afterEach, describe, expect, it } from 'vitest'
 import { pumpFrame } from '../../../src/client/application/pump-inputs'
+import { ONE_LINE_PER_MINUTE_MS } from '../../../src/client/application/trace'
 import { idleFrame, RADIAL_COMMAND_IGNORED_LINE, radialPress, radialRelease, startIdleTick } from '../../../src/client/application/radial-gesture'
 import { ControlGroup } from '../../../src/client/domain/focus-policy'
 import { GesturePhase } from '../../../src/client/domain/open-gesture'
@@ -14,6 +15,7 @@ import { expectKeepInputNeverTurnedOn, linesOf, REGISTRY_WITH_RADIAL_ENTRY, stor
 
 const INPUT = INPUT_DEFAULTS
 const KMH_ABOVE_LIMIT_IN_METERS_PER_SECOND = 5
+const FIVE_PRESSES = 5
 
 afterEach(expectKeepInputNeverTurnedOn)
 
@@ -100,6 +102,16 @@ describe('radialPress, the keyboard command', () => {
     const store = storeWith()
     radialPress(ports, store, INPUT)
     expect(linesOf(store, ReportKind.OpenRefused).map((line) => line.data)).toStrictEqual([{ reason: OpenBlocker.NoRadialEntry }])
+  })
+
+  it('counts the identical refusals instead of silencing them, and says so once the minute has passed', () => {
+    const ports = watchedPorts()
+    const store = storeWith()
+    Array.from({ length: FIVE_PRESSES }).forEach(() => radialPress(ports, store, INPUT))
+    expect(linesOf(store, ReportKind.OpenRefused)).toHaveLength(1)
+    ports.clock.advance(ONE_LINE_PER_MINUTE_MS)
+    radialPress(ports, store, INPUT)
+    expect(ports.console.printed).toStrictEqual([`[omk_ui] ${ReportKind.OpenRefused} {"reason":"${OpenBlocker.NoRadialEntry}"} ×${FIVE_PRESSES - 1}`])
   })
 
   it('lets a passenger open', () => {
