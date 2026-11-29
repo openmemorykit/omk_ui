@@ -69,6 +69,12 @@ describe('switchTrace', () => {
     expect(store.read().trace.active).toBe(true)
   })
 
+  it('never lets a failing session store escape', () => {
+    const ports = watchedPorts()
+    const brokenStore = { read: (): never => { throw new Error('store gone') }, write: (): void => undefined }
+    expect(() => switchTrace(ports, brokenStore, true)).not.toThrow()
+  })
+
   it('keeps sending the next lines when one fails, and prints one console line with the number of lines it could not send', () => {
     const ports = watchedPorts()
     const store = storeWith()
