@@ -2,7 +2,9 @@ import { CloseReason, KitExport, OpenBlocker, ReplyKind } from '@openmemorykit/u
 import { describe, expect, it } from 'vitest'
 import { closeEverything } from '../../../src/client/application/close-everything'
 import { handleContractCall } from '../../../src/client/application/contract-call'
-import { applyPageEvent } from '../../../src/client/application/page-event'
+import { applyPageEvent, takeAdministrationClose } from '../../../src/client/application/page-event'
+import { receivePageMessage } from '../../../src/client/application/page-messages'
+import { FromPage } from '../../../src/protocol/from-page'
 import { READY_INTERVAL_MS, receiveReady } from '../../../src/client/application/boot-page'
 import { firstOpenBlocker, OpenPurpose, openConditionsFrom } from '../../../src/client/domain/open-blockers'
 import { UiMode } from '../../../src/protocol/page-vocabulary'
@@ -197,6 +199,27 @@ describe('gate transitions from the page', () => {
     harness.store.write({ ...harness.store.read(), mode: UiMode.Panels })
     closeEverything(harness.context)
     sendEvent(harness, 1, [], [{ owner: FixtureOwner.Whitelist, reply: PAGE_CLOSED_BY_CLOSE_ALL }])
+    expect(blockerFor(harness, FixtureOwner.Garage)).toBe(OpenBlocker.Cooldown)
+  })
+
+  it('takes the administration close once: the answer disarms it, a second read finds nothing', () => {
+    const harness = withListOpen()
+    harness.store.write({ ...harness.store.read(), mode: UiMode.Panels })
+    closeEverything(harness.context)
+    const answer = { appliedCommandSeq: harness.store.read().registry.commandSeq, entries: [] }
+    expect(takeAdministrationClose(harness.context, answer)).toBe(true)
+    expect(harness.context.bookkeeping.read().administrationCloseSeq).toBeNull()
+    expect(takeAdministrationClose(harness.context, answer)).toBe(false)
+  })
+
+  it('disarms an administration close the page never answered with a stack, when the next surface opens', () => {
+    const harness = withListOpen()
+    harness.store.write({ ...harness.store.read(), mode: UiMode.Panels })
+    closeEverything(harness.context)
+    receivePageMessage(harness.context, FromPage.ModeChanged, withToken(harness, { mode: UiMode.Idle }))
+    receivePageMessage(harness.context, FromPage.ModeChanged, withToken(harness, { mode: UiMode.Panels }))
+    handleContractCall(harness.context, KitExport.OpenPanel, FixtureOwner.Whitelist, [LIST_PANEL])
+    sendEvent(harness, harness.store.read().registry.commandSeq, [], [backFromList])
     expect(blockerFor(harness, FixtureOwner.Garage)).toBe(OpenBlocker.Cooldown)
   })
 

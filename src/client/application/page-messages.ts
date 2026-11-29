@@ -15,7 +15,7 @@ import { receivePageError } from './receive-page-error'
 import { receivePageTrace } from './receive-page-trace'
 import { receivePageSnapshot } from './snapshot'
 import { ONE_LINE_PER_MINUTE_MS, traceLine } from './trace'
-import type { UseCaseContext } from './use-case-context'
+import { updateBookkeeping, type UseCaseContext } from './use-case-context'
 import { acknowledgeIntents } from './watch-page'
 
 const ModeChangedBody = v.object({ mode: v.picklist(Object.values(UiMode)), escapeHeld: v.optional(v.literal(true)) })
@@ -39,6 +39,7 @@ function readBody<Schema extends v.GenericSchema>(context: UseCaseContext, type:
 function receiveModeChanged(context: UseCaseContext, change: ModeChange): void {
   const { ports, store } = context
   const opening = store.read().mode === UiMode.Idle && change.mode !== UiMode.Idle
+  if (opening) updateBookkeeping(context, { administrationCloseSeq: null })
   applyModeChanged(ports, store, change)
   if (opening) traceLine(ports, store, { at: ports.clock.now(), kind: ReportKind.BindingRead, data: bindingLabels(ports) })
 }
