@@ -55,6 +55,22 @@ describe('a View press that follows keyboard use', () => {
     expect(ports.controls.disabledThisFrame).toStrictEqual([])
   })
 
+  it('leaves no phantom press when the kit leaves Idle and comes back with View still held', () => {
+    const ports = watchedPorts()
+    const store = readyStore()
+    ports.controls.pressControl(VIEW_CONTROL)
+    idleFrame(ports, store, INPUT)
+    ports.controls.endFrame()
+    store.write({ ...store.read(), mode: UiMode.Panels })
+    idleFrame(ports, store, INPUT)
+    expect(store.read().viewPressUnconfirmed).toBe(false)
+    store.write({ ...store.read(), mode: UiMode.Idle })
+    ports.controls.setUsingKeyboard(false)
+    idleFrame(ports, store, INPUT)
+    expect(store.read().gesture.phase).toBe(GesturePhase.Idle)
+    expect(ports.controls.disabledThisFrame).toStrictEqual([])
+  })
+
   it('drops a View press read in keyboard modality when View is already released on the next frame', () => {
     const ports = watchedPorts()
     const store = readyStore()

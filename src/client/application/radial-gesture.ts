@@ -10,6 +10,7 @@ import { firstOpenBlocker, openConditionsFrom, OpenPurpose, type OpenSituation }
 import { GestureDecision, GesturePhase, GestureSignal, stepGesture } from '../domain/open-gesture'
 import type { GestureSettings, GestureState, GestureStep } from '../domain/open-gesture'
 import { GuardKind, VIEW_CONTROL } from '../domain/release-guard'
+import { ViewPressVerdict, verdictOfViewPress } from '../domain/view-press'
 import { changeModality, readModality } from './change-modality'
 import { FrameStep, runGuardedStep } from './guarded-frame-step'
 import { ONCE_PER_KIT_LIFETIME, printLimited } from './limited-console'
@@ -108,13 +109,13 @@ export function radialRelease(ports: ClientPorts, store: SessionStore, input: In
   startOrStopPump(ports, store)
 }
 
-function viewPressOnPad(ports: ClientPorts, store: SessionStore): boolean {
-  const session = store.read()
-  if (session.viewPressUnconfirmed) store.write({ ...session, viewPressUnconfirmed: false })
-  const justPressed = ports.controls.isJustPressed(VIEW_CONTROL)
-  if (readModality(ports) === Modality.Gamepad) return justPressed || (session.viewPressUnconfirmed && ports.controls.isDisabledPressed(VIEW_CONTROL))
-  if (justPressed) store.write({ ...store.read(), viewPressUnconfirmed: true })
-  return false
+function verdictOnViewControl(ports: ClientPorts, keyboardReadingLastFrame: boolean): ViewPressVerdict {
+  return verdictOfViewPress({
+    modality: readModality(ports),
+    justPressed: ports.controls.isJustPressed(VIEW_CONTROL),
+    held: ports.controls.isDisabledPressed(VIEW_CONTROL),
+    keyboardReadingLastFrame,
+  })
 }
 
 function resumeFromPauseByView(ports: ClientPorts, store: SessionStore): void {
@@ -125,10 +126,14 @@ function resumeFromPauseByView(ports: ClientPorts, store: SessionStore): void {
 }
 
 function readViewPress(ports: ClientPorts, store: SessionStore, input: InputConfig): void {
+  const keyboardReadingLastFrame = store.read().viewPressUnconfirmed
+  if (keyboardReadingLastFrame) store.write({ ...store.read(), viewPressUnconfirmed: false })
   const session = store.read()
   const listening = session.mode === UiMode.Idle || session.paused
   if (!listening || session.gesture.phase !== GesturePhase.Idle) return
-  if (!viewPressOnPad(ports, store)) return
+  const verdict = verdictOnViewControl(ports, keyboardReadingLastFrame)
+  if (verdict === ViewPressVerdict.ToConfirmNextFrame) store.write({ ...session, viewPressUnconfirmed: true })
+  if (verdict !== ViewPressVerdict.PadPress) return
   if (session.paused) {
     resumeFromPauseByView(ports, store)
     return
