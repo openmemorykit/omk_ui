@@ -68,7 +68,7 @@ add_ace group.admin omk_ui.admin allow
 | `omk_ui owners <id>` | radial entries, panels, prompts and confirmations of each resource, with the quotas used |
 | `omk_ui demo <id> <demo>` | open a demo for this player: `radial`, `list`, `long-list`, `form`, `confirm`, `keyboard`, `toasts`, `prompt` |
 | `omk_ui intent <id> <intent> [n]` | send an intent `n` times (1 to 50, 1 by default) as if it came from the console |
-| `omk_ui notify <id\|all> <tone> <text>` | test notification |
+| `omk_ui notify <id\|all> <tone> [--duree=<s>] <text>` | test notification; `--duree=<s>` (2 to 15 whole seconds) sets how long it stays, a number at the end of the text stays text |
 | `omk_ui close <id>` | close everything for this player, the radial menu included |
 | `omk_ui ask <id> <question>` | show a confirmation to this player; the answer goes to the trace, so the trace must be on for this player |
 
@@ -234,7 +234,7 @@ add_ace group.admin omk_ui.admin allow
 | `omk_ui owners <id>` | entrées radiales, panneaux, invites et confirmations de chaque ressource, avec les quotas consommés |
 | `omk_ui demo <id> <démo>` | ouvre une démonstration chez ce joueur : `radial`, `list`, `long-list`, `form`, `confirm`, `keyboard`, `toasts`, `prompt` |
 | `omk_ui intent <id> <intention> [n]` | envoie une intention `n` fois (1 à 50, 1 par défaut), comme si elle venait de la console |
-| `omk_ui notify <id\|all> <ton> <texte>` | notification de test |
+| `omk_ui notify <id\|all> <ton> [--duree=<s>] <texte>` | notification de test ; `--duree=<s>` (2 à 15 secondes entières) règle sa durée, un nombre en fin de texte reste du texte |
 | `omk_ui close <id>` | ferme tout chez ce joueur, le menu radial compris |
 | `omk_ui ask <id> <question>` | montre une confirmation à ce joueur ; la réponse part dans le journal, qui doit donc être actif pour ce joueur |
 

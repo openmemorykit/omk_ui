@@ -1,4 +1,4 @@
-import { NotificationTone } from '@openmemorykit/ui/contract'
+import { NOTIFICATION_DURATION_MAX_MS, NOTIFICATION_DURATION_MIN_MS, NotificationTone } from '@openmemorykit/ui/contract'
 import { DemoName, INTENT_COUNT_MAX, INTENT_COUNT_MIN } from '../../../shared/net/net-events'
 import type { OmkSubcommand } from '../omk-subcommand'
 import type { ServerContext } from '../server-context'
@@ -12,6 +12,9 @@ export type PlayerResolution =
 
 const PLAYER_ID_PATTERN = /^\d{1,9}$/
 const LIST_SEPARATOR = ', '
+const MILLISECONDS_PER_SECOND = 1000
+export const NOTIFICATION_DURATION_MIN_SECONDS = NOTIFICATION_DURATION_MIN_MS / MILLISECONDS_PER_SECOND
+export const NOTIFICATION_DURATION_MAX_SECONDS = NOTIFICATION_DURATION_MAX_MS / MILLISECONDS_PER_SECOND
 export const UNKNOWN_NAME_MAX_LENGTH = 64
 export const EVERYBODY = 'all'
 
@@ -23,6 +26,8 @@ export function usageLines(context: ServerContext, subcommand: OmkSubcommand): r
       tones: Object.values(NotificationTone).join(LIST_SEPARATOR),
       min: INTENT_COUNT_MIN,
       max: INTENT_COUNT_MAX,
+      durationMin: NOTIFICATION_DURATION_MIN_SECONDS,
+      durationMax: NOTIFICATION_DURATION_MAX_SECONDS,
     }),
   ]
 }
