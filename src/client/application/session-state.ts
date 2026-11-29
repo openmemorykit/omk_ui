@@ -2,6 +2,7 @@ import type { InputSource, Intent } from '../../protocol/intents'
 import { Modality } from '../../protocol/intents'
 import type { OwnedNotification } from '../../protocol/owned'
 import { UiMode } from '../../protocol/page-vocabulary'
+import type { CameraViewMode } from '../../shared/config/camera-view-mode'
 import { SHOWN_PROMPT, type PromptHold } from '../domain/hold-prompt'
 import { OPEN_GATE, type OpenGate } from '../domain/open-blockers'
 import { IDLE_GESTURE, type GestureState } from '../domain/open-gesture'
@@ -41,6 +42,8 @@ export interface ClientSession {
   readonly paused: boolean
   readonly modality: Modality
   readonly gesture: GestureState
+  readonly viewPressUnconfirmed: boolean
+  readonly viewAtPadPress: CameraViewMode | null
   readonly guard: ReleaseGuard
   readonly pad: PadSnapshotState | null
   readonly link: PageLink
@@ -74,6 +77,8 @@ export const INITIAL_CLIENT_SESSION: ClientSession = Object.freeze({
   paused: false,
   modality: Modality.KeyboardMouse,
   gesture: IDLE_GESTURE,
+  viewPressUnconfirmed: false,
+  viewAtPadPress: null,
   guard: NO_GUARD,
   pad: null,
   link: EMPTY_PAGE_LINK,
