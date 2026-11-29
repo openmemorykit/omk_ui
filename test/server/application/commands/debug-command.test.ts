@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ORIGIN_COUNTER_PAIRS_MAX, OriginCountField, PAGE_ORIGINS_FIELD } from '../../../../src/protocol/origin-counts'
 import { OmkSubcommand } from '../../../../src/server/application/omk-subcommand'
 import { receiveReport } from '../../../../src/server/application/receive-report'
 import { CommandKind } from '../../../../src/shared/net/net-events'
@@ -9,6 +10,23 @@ import { AFTER_TIMEOUT_MS, createServerHarness, LOG_PREFIX, OTHER_PLAYER, PLAYER
 import type { ServerHarness } from '../server-harness'
 
 const BINDINGS_LINE = 6
+const OWN_ORIGIN = 'https://cfx-nui-omk_ui'
+const OTHER_ORIGIN = 'https://elsewhere.example'
+const FIRST_PAIR_COUNT = 12
+const OTHER_PAIR_REFUSED = 2
+const OTHERS_ACCEPTED = 3
+const OTHERS_REFUSED = 4
+const PARENT_ACCEPTED = 2
+
+const originPair = (origin: string, source: string, accepted: number, refused: number): object => ({
+  [OriginCountField.Origin]: origin,
+  [OriginCountField.Source]: source,
+  [OriginCountField.Accepted]: accepted,
+  [OriginCountField.Refused]: refused,
+})
+const originCounts = (pairs: readonly object[], accepted = 0, refused = 0): object => ({
+  [PAGE_ORIGINS_FIELD]: { [OriginCountField.Pairs]: pairs, [OriginCountField.Others]: { [OriginCountField.Accepted]: accepted, [OriginCountField.Refused]: refused } },
+})
 const REQUESTED = `${LOG_PREFIX} Instantané demandé à joueur ${PLAYER}, réponse sous 3 s`
 
 function answer(harness: ServerHarness, client: object, page: object | null): void {
@@ -137,5 +155,50 @@ describe('omk_ui debug', () => {
     expect(debugRun(harness, ['99'])).toStrictEqual([`${LOG_PREFIX} Joueur 99 introuvable`])
     expect(debugRun(harness, [])).toStrictEqual([`${LOG_PREFIX} omk_ui debug <id>`])
     expect(harness.ports.clients.sent).toStrictEqual([])
+  })
+
+  describe('origin counters of the page (D11)', () => {
+    it('writes one line after the stack with every pair, then the others when there are some', () => {
+      const harness = createServerHarness()
+      const lines = debugRun(harness, [String(PLAYER)])
+      const pairs = [originPair(OWN_ORIGIN, 'self', FIRST_PAIR_COUNT, 0), originPair(OTHER_ORIGIN, 'other', 1, OTHER_PAIR_REFUSED)]
+      answer(harness, SECTION_7_4_CLIENT, { ...SECTION_7_4_PAGE, ...originCounts(pairs, OTHERS_ACCEPTED, OTHERS_REFUSED) })
+      expect(lines.slice(1)).toHaveLength(SECTION_7_4_LINES.length + 1)
+      expect(lines.findIndex((line) => line.startsWith('messages reçus'))).toBe(lines.findIndex((line) => line.startsWith('formulaire')) + 1)
+      expect(lineStarting(lines, 'messages reçus')).toBe(
+        `messages reçus par la page : ${OWN_ORIGIN} (self) ${String(FIRST_PAIR_COUNT)} acceptés / 0 refusés · ${OTHER_ORIGIN} (other) 1 acceptés / 2 refusés · autres 3 acceptés / 4 refusés`,
+      )
+    })
+
+    it('says so when the page has counted nothing yet, and leaves the others out when they are empty', () => {
+      const harness = createServerHarness()
+      const lines = debugRun(harness, [String(PLAYER)])
+      answer(harness, SECTION_7_4_CLIENT, { ...SECTION_7_4_PAGE, ...originCounts([]) })
+      expect(lineStarting(lines, 'messages reçus')).toBe('messages reçus par la page : aucune')
+    })
+
+    it('writes it in english when the journal is in english', () => {
+      const harness = createServerHarness()
+      harness.ports.convars.set('omk_ui_locale', 'en')
+      const lines = debugRun(harness, [String(PLAYER)])
+      answer(harness, SECTION_7_4_CLIENT, { ...SECTION_7_4_PAGE, ...originCounts([originPair(OWN_ORIGIN, 'parent', PARENT_ACCEPTED, 1)], 0, 1) })
+      expect(lineStarting(lines, 'messages received')).toBe(`messages received by the page: ${OWN_ORIGIN} (parent) 2 accepted / 1 refused · others 0 accepted / 1 refused`)
+    })
+
+    it('neutralizes the color code and the control character an origin could carry, and reads what it can of a partial section', () => {
+      const harness = createServerHarness()
+      const lines = debugRun(harness, [String(PLAYER)])
+      const hostile = originPair('^1https://evil\u0007.example', 'self', 1, 0)
+      answer(harness, SECTION_7_4_CLIENT, { ...SECTION_7_4_PAGE, [PAGE_ORIGINS_FIELD]: { [OriginCountField.Pairs]: [hostile, 'junk', {}] } })
+      expect(lineStarting(lines, 'messages reçus')).toBe('messages reçus par la page : ^ 1https://evil .example (self) 1 acceptés / 0 refusés · ? (?) ? acceptés / ? refusés · ? (?) ? acceptés / ? refusés')
+    })
+
+    it('keeps the line to the pairs the page can send, so that the output stays short', () => {
+      const harness = createServerHarness()
+      const lines = debugRun(harness, [String(PLAYER)])
+      const pairs = Array.from({ length: ORIGIN_COUNTER_PAIRS_MAX }, (_value, position) => originPair(`https://origin-${String(position)}.example`, 'self', 1, 0))
+      answer(harness, SECTION_7_4_CLIENT, { ...SECTION_7_4_PAGE, ...originCounts(pairs) })
+      expect(lineStarting(lines, 'messages reçus')?.match(/\(self\)/g)).toHaveLength(ORIGIN_COUNTER_PAIRS_MAX)
+    })
   })
 })

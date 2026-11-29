@@ -3,26 +3,19 @@ import PanelColumn from '../../../src/page/components/PanelColumn.vue'
 import columnSource from '../../../src/page/components/PanelColumn.vue?raw'
 import { panelsState, translate } from '../application/views/column-fixtures'
 import { installComponentStyle } from './fixtures/component-style'
+import { installThemeTokens, themeToken, themeTokenInPixels } from './fixtures/theme-tokens'
 import { mountWithUi, type Harness } from './fixtures/ui-harness'
-
-const VISIBLE_ROWS = 10
-const ROW_HEIGHT = '40px'
-const SPACE_THREE = '8px'
-const COLUMN_WIDTH = '300px'
 
 describe('PanelColumn layout contract', () => {
   let removeStyle = (): void => undefined
+  let removeTokens = (): void => undefined
   beforeEach(() => {
     removeStyle = installComponentStyle(columnSource)
-    const root = document.documentElement.style
-    root.setProperty('--visible-rows', String(VISIBLE_ROWS))
-    root.setProperty('--row-height', ROW_HEIGHT)
-    root.setProperty('--space-3', SPACE_THREE)
-    root.setProperty('--column-width', COLUMN_WIDTH)
+    removeTokens = installThemeTokens()
   })
   afterEach(() => {
     removeStyle()
-    document.documentElement.removeAttribute('style')
+    removeTokens()
     document.body.innerHTML = ''
   })
 
@@ -30,10 +23,10 @@ describe('PanelColumn layout contract', () => {
 
   it('fixes the list to ten rows and contains its layout and paint', () => {
     const { wrapper } = mountAttached()
-    expect(getComputedStyle(wrapper.get('.omk-rows').element).height).toBe(`calc(${String(VISIBLE_ROWS)} * ${ROW_HEIGHT} + ${SPACE_THREE})`)
+    expect(getComputedStyle(wrapper.get('.omk-rows').element).height).toBe(`calc(${themeToken('visible-rows')} * ${themeTokenInPixels('row-height')} + ${themeTokenInPixels('space-3')})`)
     const column = getComputedStyle(wrapper.get('.omk-column').element)
     expect(column.contain).toBe('layout paint')
-    expect(column.width).toBe(COLUMN_WIDTH)
+    expect(column.width).toBe(themeTokenInPixels('column-width'))
   })
 
   it('uses no opacity, filter or gradient of its own', () => {

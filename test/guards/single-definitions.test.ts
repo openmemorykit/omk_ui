@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const SOURCE_FOLDER = 'src'
+const PAGE_FOLDER = 'src/page'
+const SLICE_START_DECLARATION = /^(export )?const (SLICE_)?START = 0$/m
 const REPORT_LIMIT_LITERALS = /\b(2048|8192)\b/
 const STACK_CLOSE_COMMAND_DECLARATION = /^export (type|interface) StackCloseCommand\b/m
 const BARE_CLOSE_COMMAND_DECLARATION = /^export (type|interface) CloseCommand\b/m
@@ -33,6 +35,10 @@ describe('definitions that live in one place', () => {
   it('names the stack close command apart from the network one, so they never share a name', () => {
     expect(filesMatching(STACK_CLOSE_COMMAND_DECLARATION)).toStrictEqual(['src/client/domain/registry-stack.ts'])
     expect(filesMatching(BARE_CLOSE_COMMAND_DECLARATION)).toStrictEqual([])
+  })
+
+  it('writes the start of a slice, zero, once for the whole page', () => {
+    expect(filesMatching(SLICE_START_DECLARATION).filter((path) => path.startsWith(PAGE_FOLDER))).toStrictEqual(['src/page/application/page-errors.ts'])
   })
 
   it('lists the reserved object keys once, in reserved-keys.ts', () => {
