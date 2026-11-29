@@ -23,7 +23,7 @@ const REQUESTED_NAME_SHOWN_CHARS = 32
 const NOT_SHOWABLE = /[^A-Za-z0-9._-]/g
 const SHOWN_IN_PLACE = '?'
 
-function everyKey(): boolean {
+export function everyKey(): boolean {
   return true
 }
 

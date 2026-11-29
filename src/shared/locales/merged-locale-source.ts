@@ -2,7 +2,7 @@ import { guardedCall, reportFailure, type FailureHandler } from '../guarded-call
 import type { LocaleSource } from '../ports'
 import { isLocaleName } from './locale-name'
 import type { LocaleWarning } from './locale-warning'
-import { mergeLocale } from './merge-locale'
+import { everyKey, mergeLocale } from './merge-locale'
 import type { LocaleFileReader } from './read-locale-file'
 import type { LocaleBundle } from '../../protocol/to-page'
 
@@ -22,10 +22,6 @@ const LOCALE_CACHE_MAX = 16
 const INVALID_NAME_CACHE_KEY = ''
 const MERGE_OPERATION = 'merge locales'
 const WARNING_OPERATION = 'report locale warning'
-
-function everyKey(): boolean {
-  return true
-}
 
 function ignoreFailure(): void {
   return undefined

@@ -2,7 +2,8 @@ import type { NativeRecorder } from '@openmemorykit/core/testing'
 import { installNatives } from '@openmemorykit/core/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { OmkSubcommand } from '../../../src/server/application/omk-subcommand'
-import { ADMIN_PERMISSION, KIT_COMMAND_NAME, KitCommandOperation, registerKitCommand, type CommandReply, type KitCommandHandlers } from '../../../src/server/infrastructure/kit-command'
+import { ADMIN_PERMISSION, KIT_COMMAND_NAME, KitCommandOperation, registerKitCommand, type KitCommandHandlers } from '../../../src/server/infrastructure/kit-command'
+import type { CommandReply } from '../../../src/server/application/ports'
 
 const CONSOLE = 0
 const ADMIN = 3
