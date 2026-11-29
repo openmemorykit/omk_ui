@@ -10,6 +10,7 @@ const TOP = { name: 'top' }
 const STRANGER = { name: 'stranger' }
 const FIRST_PAIR = 0
 const EXTRA_ORIGINS = 3
+const TWICE = 2
 const NO_OTHERS = { [OriginCountField.Accepted]: 0, [OriginCountField.Refused]: 0 }
 
 const win = { parent: PARENT, top: TOP } as unknown as Window
@@ -45,7 +46,7 @@ describe('counters of the messages received by origin and source kind', () => {
     counters.count(eventFrom(OWN_ORIGIN, win), MessageDecision.Refused)
     counters.count(eventFrom(OWN_ORIGIN, null), MessageDecision.Refused)
     counters.count(eventFrom(OTHER_ORIGIN, win), MessageDecision.Accepted)
-    expect(counters.read()[OriginCountField.Pairs]).toStrictEqual([pair(OWN_ORIGIN, 'self', 2, 1), pair(OWN_ORIGIN, 'none', 0, 1), pair(OTHER_ORIGIN, 'self', 1, 0)])
+    expect(counters.read()[OriginCountField.Pairs]).toStrictEqual([pair(OWN_ORIGIN, 'self', TWICE, 1), pair(OWN_ORIGIN, 'none', 0, 1), pair(OTHER_ORIGIN, 'self', 1, 0)])
   })
 
   it('keeps at most the first pairs and folds the later ones into the others, which keep their decisions', () => {

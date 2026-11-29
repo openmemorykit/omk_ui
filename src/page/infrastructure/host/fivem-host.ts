@@ -168,19 +168,11 @@ function notify(registrations: ReadonlySet<Registration>, message: ToPageMessage
   }
 }
 
-function recordOrigin(journal: (event: MessageEvent<unknown>) => void, event: MessageEvent<unknown>, warn: Warn): void {
+function attempt(warn: Warn, kind: HostWarning, action: () => void): void {
   try {
-    journal(event)
+    action()
   } catch (error) {
-    warn(HostWarning.OriginJournalFailed, describeError(error))
-  }
-}
-
-function countOrigin(counters: OriginCounters, event: MessageEvent<unknown>, decision: MessageDecision, warn: Warn): void {
-  try {
-    counters.count(event, decision)
-  } catch (error) {
-    warn(HostWarning.OriginCountFailed, describeError(error))
+    warn(kind, describeError(error))
   }
 }
 
@@ -193,26 +185,16 @@ function readOrRefuse(event: MessageEvent<unknown>, warn: Warn): ReadMessage | n
   }
 }
 
-interface Handling {
-  readonly journal: (event: MessageEvent<unknown>) => void
-  readonly counters: OriginCounters
-  readonly adoptToken: (token: string) => void
-  readonly registrations: ReadonlySet<Registration>
-  readonly warn: Warn
-}
-
-function createMessageHandler({ journal, counters, adoptToken, registrations, warn }: Handling): (event: MessageEvent<unknown>) => void {
+function createMessageHandler(journal: (event: MessageEvent<unknown>) => void, counters: OriginCounters, adoptToken: (token: string) => void, registrations: ReadonlySet<Registration>, warn: Warn): (event: MessageEvent<unknown>) => void {
   return (event) => {
-    recordOrigin(journal, event, warn)
+    attempt(warn, HostWarning.OriginJournalFailed, () => journal(event))
     const read = readOrRefuse(event, warn)
-    countOrigin(counters, event, read === null ? MessageDecision.Refused : MessageDecision.Accepted, warn)
+    attempt(warn, HostWarning.OriginCountFailed, () => counters.count(event, read === null ? MessageDecision.Refused : MessageDecision.Accepted))
     if (read === null) return
-    try {
+    attempt(warn, HostWarning.MessageUnreadable, () => {
       if (read.token !== null) adoptToken(read.token)
       notify(registrations, read.message, warn)
-    } catch (error) {
-      warn(HostWarning.MessageUnreadable, describeError(error))
-    }
+    })
   }
 }
 
@@ -272,7 +254,7 @@ export function createFivemHost(win: Window, resourceName: string, post: typeof 
     pendingOrigins.flush()
   }
   const reportOrigin = createOriginReporter(currentToken, send, pendingOrigins, gate)
-  const onMessage = createMessageHandler({ journal: createOriginJournal(win, reportOrigin), counters, adoptToken, registrations, warn: gate })
+  const onMessage = createMessageHandler(createOriginJournal(win, reportOrigin), counters, adoptToken, registrations, gate)
   return {
     send,
     listen(listener) {

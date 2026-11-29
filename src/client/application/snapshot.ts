@@ -99,8 +99,8 @@ function sendSnapshot(context: UseCaseContext, page: JsonObject | null): void {
   const session = store.read()
   const at = ports.clock.now()
   const complete = { client: clientState(context, session), page, owners: [...ownerUsages(session.registry)] }
-  const candidates = [complete, { ...complete, page: withoutOriginCounts(page) }, { ...complete, page: null }]
-  const data = candidates.find((candidate) => fits({ kind: ReportKind.Snapshot, at, data: candidate })) ?? candidates[candidates.length - 1]
+  const candidates = [complete, { ...complete, page: withoutOriginCounts(page) }]
+  const data = candidates.find((candidate) => fits({ kind: ReportKind.Snapshot, at, data: candidate })) ?? { ...complete, page: null }
   ports.server.report({ kind: ReportKind.Snapshot, at, data })
 }
 

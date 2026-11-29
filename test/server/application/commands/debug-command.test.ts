@@ -13,6 +13,10 @@ const BINDINGS_LINE = 6
 const OWN_ORIGIN = 'https://cfx-nui-omk_ui'
 const OTHER_ORIGIN = 'https://elsewhere.example'
 const FIRST_PAIR_COUNT = 12
+const OTHER_PAIR_REFUSED = 2
+const OTHERS_ACCEPTED = 3
+const OTHERS_REFUSED = 4
+const PARENT_ACCEPTED = 2
 
 const originPair = (origin: string, source: string, accepted: number, refused: number): object => ({
   [OriginCountField.Origin]: origin,
@@ -157,8 +161,8 @@ describe('omk_ui debug', () => {
     it('writes one line after the stack with every pair, then the others when there are some', () => {
       const harness = createServerHarness()
       const lines = debugRun(harness, [String(PLAYER)])
-      const pairs = [originPair(OWN_ORIGIN, 'self', FIRST_PAIR_COUNT, 0), originPair(OTHER_ORIGIN, 'other', 1, 2)]
-      answer(harness, SECTION_7_4_CLIENT, { ...SECTION_7_4_PAGE, ...originCounts(pairs, 3, 4) })
+      const pairs = [originPair(OWN_ORIGIN, 'self', FIRST_PAIR_COUNT, 0), originPair(OTHER_ORIGIN, 'other', 1, OTHER_PAIR_REFUSED)]
+      answer(harness, SECTION_7_4_CLIENT, { ...SECTION_7_4_PAGE, ...originCounts(pairs, OTHERS_ACCEPTED, OTHERS_REFUSED) })
       expect(lines.slice(1)).toHaveLength(SECTION_7_4_LINES.length + 1)
       expect(lines.findIndex((line) => line.startsWith('messages reçus'))).toBe(lines.findIndex((line) => line.startsWith('formulaire')) + 1)
       expect(lineStarting(lines, 'messages reçus')).toBe(
@@ -177,7 +181,7 @@ describe('omk_ui debug', () => {
       const harness = createServerHarness()
       harness.ports.convars.set('omk_ui_locale', 'en')
       const lines = debugRun(harness, [String(PLAYER)])
-      answer(harness, SECTION_7_4_CLIENT, { ...SECTION_7_4_PAGE, ...originCounts([originPair(OWN_ORIGIN, 'parent', 2, 1)], 0, 1) })
+      answer(harness, SECTION_7_4_CLIENT, { ...SECTION_7_4_PAGE, ...originCounts([originPair(OWN_ORIGIN, 'parent', PARENT_ACCEPTED, 1)], 0, 1) })
       expect(lineStarting(lines, 'messages received')).toBe(`messages received by the page: ${OWN_ORIGIN} (parent) 2 accepted / 1 refused · others 0 accepted / 1 refused`)
     })
 

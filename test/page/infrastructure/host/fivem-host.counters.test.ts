@@ -10,6 +10,7 @@ const OWN_ORIGIN = 'https://cfx-nui-omk_ui'
 const OTHER_ORIGIN = 'https://elsewhere.example'
 const SNAPSHOT_URL = `https://${RESOURCE_NAME}/${FromPage.Snapshot}`
 const REQUEST_ID = 4
+const BOOT_AND_MODALITY = 2
 const STRANGER = {} as MessageEventSource
 
 let harness: Harness
@@ -45,7 +46,7 @@ describe('counters of the origin of the incoming messages (D11)', () => {
   it('counts a message the page reads as accepted, from the origin and source it came with', () => {
     arrive({ origin: OWN_ORIGIN, source: window, data: bootWith(TOKEN) })
     arrive({ origin: OWN_ORIGIN, source: window })
-    expect(pairsInSnapshot()).toStrictEqual([pair(OWN_ORIGIN, 'self', 2, 0)])
+    expect(pairsInSnapshot()).toStrictEqual([pair(OWN_ORIGIN, 'self', BOOT_AND_MODALITY, 0)])
   })
 
   it.each([
