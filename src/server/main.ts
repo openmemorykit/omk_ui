@@ -6,6 +6,7 @@ import { SNAPSHOT_TIMEOUT_MS } from './application/snapshot-requests'
 import { createClientChannel } from './infrastructure/client-channel'
 import { createServerClock } from './infrastructure/clock'
 import { createConfigSource } from './infrastructure/config'
+import { registerClientReadyEvent } from './infrastructure/client-ready-event'
 import { registerKitCommand } from './infrastructure/kit-command'
 import { createServerLocaleSource } from './infrastructure/locales'
 import { registerNotifyExport } from './infrastructure/notify-export'
@@ -45,6 +46,7 @@ function connectEntryPoints(startedKit: ServerKit, onFailure: FailureHandler): v
     denied: (source, reply) => startedKit.denied(source, reply),
   }, onFailure), undefined)
   guardedCall(onFailure, 'register the report event', () => registerRawReportEvent((source, raw) => startedKit.report(source, raw), onFailure), undefined)
+  guardedCall(onFailure, 'register the client ready event', () => registerClientReadyEvent((source) => startedKit.clientReady(source), onFailure), undefined)
   guardedCall(onFailure, 'register the notify export', () => registerNotifyExport((target, notification, caller) => startedKit.notifyExport(target, notification, caller), onFailure), undefined)
   guardedCall(onFailure, 'register the player dropped event', () => registerPlayerDropped((source) => startedKit.playerDropped(source), onFailure), undefined)
 }

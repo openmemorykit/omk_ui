@@ -13,6 +13,8 @@ const CONSOLE_SOURCE = 0
 const PLAYER_SOURCE = 7
 const NOTIFY_EXPORT = 'notify'
 const DENIED_LINE = 'omk_ui.admin'
+const TRACE_EVENT = 'omk_ui:trace'
+const NET_EVENT_COUNT = 2
 const REPLY_AND_JOURNAL_LINES = 2
 const KIT_MODULE = '../../../src/server/application/server-kit'
 const NOTIFY_EXPORT_MODULE = '../../../src/server/infrastructure/notify-export'
@@ -108,11 +110,11 @@ describe('server main', () => {
     expect(server.lines).toStrictEqual([])
   })
 
-  it('registers the command, the notify export and the report event, then prints the startup summary', async () => {
+  it('registers the command, the notify export, the report event and the client ready event, then prints the startup summary', async () => {
     const server = await startServer()
     expect([...server.commands.keys()]).toStrictEqual([KIT_COMMAND])
     expect([...server.exportsByName.keys()]).toStrictEqual([NOTIFY_EXPORT])
-    expect(server.netHandlers.size).toBe(1)
+    expect([...server.netHandlers.keys()]).toStrictEqual(['omk_ui:report', 'omk_ui:clientReady'])
     expect(server.lines.some((line) => line.includes(KIT_VERSION))).toBe(true)
     expect(server.errors).toStrictEqual([])
   })
@@ -146,7 +148,7 @@ describe('server main', () => {
     vi.doMock(NOTIFY_EXPORT_MODULE, () => ({ registerNotifyExport: () => { throw new Error(REGISTRATION_FAILURE) } }))
     const server = await startServer()
     expect([...server.commands.keys()]).toStrictEqual([KIT_COMMAND])
-    expect(server.netHandlers.size).toBe(1)
+    expect(server.netHandlers.size).toBe(NET_EVENT_COUNT)
     expect(server.lines.filter((line) => line.includes(REGISTRATION_FAILURE))).toHaveLength(1)
     expect(server.lines.some((line) => line.includes(KIT_VERSION))).toBe(true)
   })
@@ -167,6 +169,15 @@ describe('server main', () => {
     expect(server.lines[0]).toContain(DENIED_LINE)
     expect(server.lines[1]).toContain(DENIED_LINE)
     expect(server.lines[1]).toContain(`joueur ${PLAYER_SOURCE}`)
+  })
+
+  it('turns the journal on for a player whose client announces itself, when everybody is traced', async () => {
+    const server = await startServer()
+    server.lines.length = 0
+    server.commands.get(KIT_COMMAND)?.(CONSOLE_SOURCE, ['trace', 'on', 'all'])
+    vi.stubGlobal('source', PLAYER_SOURCE)
+    server.netHandlers.get('omk_ui:clientReady')?.()
+    expect(server.natives.callsOf('emitNet').some(([name, target]) => name === TRACE_EVENT && target === PLAYER_SOURCE)).toBe(true)
   })
 
   it('reads the artifact version through the GetConvar native when it builds the ports', async () => {

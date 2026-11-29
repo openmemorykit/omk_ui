@@ -50,6 +50,14 @@ describe('createServerKit', () => {
     expect(ports.console.lines[0]).toContain(ADMIN_PERMISSION)
   })
 
+  it('turns the journal on for a player whose client announces itself, once trace on all was asked', () => {
+    const ports = startedPorts()
+    const kit = createServerKit(ports, KIT_VERSION)
+    kit.command(OmkSubcommand.Trace, ['on', 'all'], () => undefined)
+    kit.clientReady(PLAYER)
+    expect(ports.clients.sentTo(PLAYER)).toStrictEqual([{ kind: CommandKind.Trace, active: true }])
+  })
+
   it('answers "no reply" once the snapshot asked by debug has waited three seconds', () => {
     const ports = startedPorts()
     const kit = createServerKit(ports, KIT_VERSION)
