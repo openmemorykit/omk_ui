@@ -15,7 +15,8 @@ export function flushExpiredSnapshots(context: ServerContext): void {
 }
 
 export function printIgnoredReports(context: ServerContext, now: number): void {
-  context.intake.takeIgnoredSummary(now).forEach((summary) => {
+  const tracedSummaries = context.intake.takeIgnoredSummary(now).filter((summary) => context.traces.isActive(summary.player))
+  tracedSummaries.forEach((summary) => {
     context.log.printPlayer(summary.player, context.log.translate('log.intake.dropped', { count: summary.count }))
   })
 }

@@ -1,11 +1,10 @@
 import { CloseReason, ReplyKind } from '@openmemorykit/ui/contract'
 import { splitNamespacedId } from '../../protocol/namespaced-id'
-import { UiMode } from '../../protocol/page-vocabulary'
 import type { OwnedConfirm, OwnedPanel } from '../../protocol/owned'
 import type { OwnedReply } from '../../protocol/stack'
 import type { ToPage } from '../../protocol/to-page'
 import { isNewerCommand, isRecord, NO_REPLIES } from './guards'
-import { closeAllFrames, closePanelFrame, dropOwnerFrames, isConfirmShown, openPanelFrame, pushPanelFrame, showConfirmLayer, type StackChange } from './navigation'
+import { closeAllToIdle, closePanelFrame, dropOwnerFrames, isConfirmShown, openPanelFrame, pushPanelFrame, showConfirmLayer, type StackChange } from './navigation'
 import type { UiCommandOf } from './page-commands'
 import { withRadialEntries } from './radial-navigation'
 import { Announcement, stackEvent, unchanged, UiEffectType, withEffects, type CommandHandler, type Transition, type UiEffect } from './ui-effects'
@@ -58,7 +57,7 @@ export const handleClosePanel: CommandHandler<UiCommandOf<typeof ToPage.ClosePan
   return stackTransition(closePanelFrame(state, message.panelId, message.commandSeq))
 }
 
-function withoutOwnerSurfaces(state: UiState, owner: string): UiState {
+export function withoutOwnerSurfaces(state: UiState, owner: string): UiState {
   const prompt = state.prompt?.prompt.owner === owner ? null : state.prompt
   const entries = state.radial.entries.filter((owned) => owned.owner !== owner)
   const radial = entries.length === state.radial.entries.length ? state.radial : withRadialEntries(state.radial, entries)
@@ -73,8 +72,7 @@ export const handleDropOwner: CommandHandler<UiCommandOf<typeof ToPage.DropOwner
 
 export const handleCloseAll: CommandHandler<UiCommandOf<typeof ToPage.CloseAll>> = (state, message) => {
   if (!isNewerStackCommand(state, message.commandSeq)) return unchanged(state)
-  const closed = closeAllFrames({ ...state, appliedCommandSeq: message.commandSeq }, CloseReason.CloseAll)
-  return stackTransition({ ...closed, state: { ...closed.state, mode: UiMode.Idle } })
+  return stackTransition(closeAllToIdle({ ...state, appliedCommandSeq: message.commandSeq }, CloseReason.CloseAll))
 }
 
 export function confirmChange(state: UiState, confirm: OwnedConfirm, commandSeq: number): StackChange {

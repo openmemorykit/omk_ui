@@ -31,7 +31,7 @@ function closingGuard(ports: ClientPorts, session: ClientSession, change: ModeCh
 
 function closedSession(ports: ClientPorts, session: ClientSession, change: ModeChange): ClientSession {
   const guard = closingGuard(ports, session, change, ports.clock.now())
-  return { ...session, mode: UiMode.Idle, paused: false, pad: null, textEntry: false, gesture: IDLE_GESTURE, guard }
+  return { ...session, mode: UiMode.Idle, paused: false, pad: null, textEntry: false, gesture: IDLE_GESTURE, guard, link: { ...session.link, unackedSince: null } }
 }
 
 function openedSession(ports: ClientPorts, session: ClientSession, mode: UiMode): ClientSession {

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { freezePromptRing, PROMPT_RING_FRACTION, surveyPage } from '../../tools/capture/page-scripts.mjs'
+import { freezePromptRing, PROMPT_RING_FRACTION, surveyPage, surveyPageScript } from '../../tools/capture/page-scripts.mjs'
 
 const RADIAL_SELECTOR = '.omk-radial'
 const SVG_UNIT_SIZE = 19
@@ -55,6 +55,18 @@ describe('surveyPage', () => {
     expect(textOf(surveyPage(RADIAL_SELECTOR), 'Sector')?.fontSize).toBe(SVG_UNIT_SIZE)
   })
 
+  it('is a short composition of named readers, not one long function', () => {
+    const MAX_LINES = 40
+    expect(surveyPage.toString().split('\n').length).toBeLessThanOrEqual(MAX_LINES)
+  })
+
+  it('gives the browser a script that carries every reader and returns the same survey as the direct call', () => {
+    document.body.innerHTML = '<section data-surface="column" data-dimmed><p>Column</p></section><div class="omk-radial"></div><svg viewBox="0 0 10 10"><text>Sector</text></svg>'
+    const script = surveyPageScript(RADIAL_SELECTOR)
+    expect(typeof script).toBe('string')
+    expect((0, eval)(script)).toEqual(surveyPage(RADIAL_SELECTOR))
+  })
+
   it('reads whether the veil of the column is displayed', () => {
     document.body.innerHTML = '<section data-surface="column" data-dimmed><p>Column</p></section><div class="omk-radial"></div>'
     vi.restoreAllMocks()
@@ -106,7 +118,7 @@ describe('capture.mjs', () => {
   it('freezes the ring of the prompt after the animations settled and before the survey', () => {
     const settled = source.indexOf('page.evaluate(settleAnimations)')
     const frozen = source.indexOf('page.evaluate(freezePromptRing, PROMPT_RING_FRACTION)')
-    const surveyed = source.indexOf('page.evaluate(surveyPage')
+    const surveyed = source.indexOf('page.evaluate(surveyPageScript(')
     expect(settled).toBeGreaterThan(-1)
     expect(frozen).toBeGreaterThan(settled)
     expect(surveyed).toBeGreaterThan(frozen)

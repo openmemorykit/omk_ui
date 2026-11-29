@@ -1,6 +1,6 @@
 {
   "name": "omk_ui",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -17,7 +17,8 @@
     "build:scripts": "node tools/scripts.mjs",
     "build:preview": "node tools/fonts.mjs && vite build --mode preview",
     "dev:preview": "node tools/fonts.mjs && vite --mode preview",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build && node tools/sizes.mjs omk_ui/web && node tools/css-guard.mjs omk_ui/web/assets && node tools/version.mjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && node tools/bundle-guard.mjs omk_ui/dist && node tools/sizes.mjs omk_ui/web && node tools/css-guard.mjs omk_ui/web/assets && node tools/version.mjs",
+    "bundle-guard": "node tools/bundle-guard.mjs omk_ui/dist",
     "sizes": "node tools/sizes.mjs omk_ui/web",
     "css-guard": "node tools/css-guard.mjs omk_ui/web/assets",
     "capture": "node tools/capture.mjs",
@@ -28,7 +29,7 @@
     "@fontsource/archivo-narrow": "5.3.0",
     "@fontsource/sofia-sans-semi-condensed": "5.3.0",
     "@openmemorykit/core": "github:openmemorykit/omk-core#v0.2.0",
-    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.2.0",
+    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.1",
     "valibot": "1.4.2",
     "vue": "3.5.46"
   },

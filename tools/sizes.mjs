@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { fileURLToPath } from 'node:url'
+import { isMainModule } from './main-module.mjs'
 
 const KILO = 1000
 const GZIP_LEVEL = 9
@@ -79,4 +79,4 @@ function main(dir) {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv[2] ?? '')
+if (isMainModule(import.meta.url)) main(process.argv[2] ?? '')

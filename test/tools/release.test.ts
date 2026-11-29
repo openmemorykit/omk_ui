@@ -3,7 +3,9 @@ import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { archiveName, buildArchive } from '../../tools/release.mjs'
+import { archiveName, buildArchive, isDelivered } from '../../tools/release.mjs'
+import { manifestFileEntries } from '../../tools/manifest-files.mjs'
+import { readSource } from '../page/theme/read-source'
 
 const delivered = [
   'fxmanifest.lua',
@@ -20,14 +22,17 @@ const delivered = [
   'locales/overrides/server.json',
   'branding/.gitkeep',
   'branding/logo.png',
+  'lib/client.lua',
 ]
-const stray = ['notes.txt', 'web/.DS_Store', 'dist/client.js.map', 'client/main.lua', 'locales/draft.txt', 'locales/overrides/draft.txt', 'src/main.ts']
+const stray = ['notes.txt', 'web/.DS_Store', 'dist/client.js.map', 'client/main.lua', 'locales/draft.txt', 'locales/overrides/draft.txt', 'src/main.ts', 'lib/server.lua']
 
-function project(missing = ''): string {
+const VERSION_LINE = "version '0.1.0'\n"
+
+function project(missing = '', manifest = VERSION_LINE, onDisk: readonly string[] = []): string {
   const root = mkdtempSync(join(tmpdir(), 'omk-release-'))
-  for (const path of delivered.filter((entry) => entry !== missing)) {
+  for (const path of [...delivered.filter((entry) => entry !== missing), ...onDisk]) {
     mkdirSync(dirname(join(root, 'omk_ui', path)), { recursive: true })
-    writeFileSync(join(root, 'omk_ui', path), path === 'fxmanifest.lua' ? "version '0.1.0'\n" : 'x')
+    writeFileSync(join(root, 'omk_ui', path), path === 'fxmanifest.lua' ? manifest : 'x')
   }
   writeFileSync(join(root, 'LICENSE'), 'MIT licence')
   writeFileSync(join(root, 'THIRD_PARTY.md'), 'tiers')
@@ -70,7 +75,7 @@ describe('tools/release', () => {
     expect(spawnSync('ls', [join(root, 'omk_ui')], { encoding: 'utf8' }).stdout).not.toContain('LICENSE')
   })
 
-  it.each(['web/index.html', 'dist/client.js', 'dist/server.js', 'config.lua', 'client/config_export.lua', 'server/config_export.lua', 'fxmanifest.lua'])('refuses a delivered folder without %s', (path) => {
+  it.each(['web/index.html', 'dist/client.js', 'dist/server.js', 'config.lua', 'client/config_export.lua', 'server/config_export.lua', 'fxmanifest.lua', 'lib/client.lua'])('refuses a delivered folder without %s', (path) => {
     expect(() => buildArchive(project(path))).toThrow(path)
   })
 
@@ -84,5 +89,50 @@ describe('tools/release', () => {
 
   it('fails from the command line when the page is missing', () => {
     expect(spawnSync('node', [join(process.cwd(), 'tools/release.mjs')], { cwd: project('web/index.html') }).status).toBe(1)
+  })
+})
+
+describe('tools/release: the files the manifest names', () => {
+  it.each([
+    ['shared_script', "shared_script 'lib/shared.lua'\n"],
+    ['client_script', "client_script 'lib/extra.lua'\n"],
+    ['client_scripts', "client_scripts { 'client/config_export.lua', 'lib/extra.lua' }\n"],
+    ['server_script', 'server_script "lib/server.lua"\n'],
+    ['server_scripts', "server_scripts {\n  'server/config_export.lua',\n  'lib/server.lua',\n}\n"],
+    ['ui_page', "ui_page 'web/other.html'\n"],
+    ['files', "files {\n  'web/index.html',\n  'web/extra.js',\n}\n"],
+  ])('refuses an archive that lacks the file named by %s', (_directive, lines) => {
+    expect(() => buildArchive(project('', `${VERSION_LINE}${lines}`))).toThrow(/lib\/|web\/(other|extra)/)
+  })
+
+  it('refuses a file the manifest names that exists on disk but that the archive would not carry', () => {
+    const manifest = `${VERSION_LINE}client_scripts { 'lib/extra.lua' }\n`
+    expect(() => buildArchive(project('', manifest, ['lib/extra.lua']))).toThrow('lib/extra.lua')
+  })
+
+  it('refuses a pattern of the manifest that matches a file the archive would not carry', () => {
+    const manifest = `${VERSION_LINE}files { 'extras/*' }\n`
+    expect(() => buildArchive(project('', manifest, ['extras/a.txt']))).toThrow('extras/a.txt')
+  })
+
+  it('accepts a manifest whose every named file is delivered', () => {
+    const manifest = `${VERSION_LINE}shared_script 'config.lua'\nclient_scripts { 'client/config_export.lua', 'dist/client.js' }\nui_page 'web/index.html'\nfiles { 'web/index.html', 'web/assets/*', 'locales/*.json' }\n`
+    expect(names(buildArchive(project('', manifest)))).toContain('omk_ui/dist/client.js')
+  })
+
+  it('accepts a pattern that matches nothing, because a folder may hold only its .gitkeep', () => {
+    const manifest = `${VERSION_LINE}files { 'locales/overrides/*.json', 'branding/*' }\n`
+    expect(() => buildArchive(project('', manifest))).not.toThrow()
+  })
+
+  it('ignores a file of another resource and a directive that is commented out', () => {
+    const manifest = `${VERSION_LINE}-- client_script 'ghost.lua'\nclient_script '@other_resource/lib.lua'\n`
+    expect(() => buildArchive(project('', manifest))).not.toThrow()
+  })
+
+  it('delivers every file the real manifest names', () => {
+    const entries = manifestFileEntries(readSource('omk_ui/fxmanifest.lua'))
+    expect(entries.length).toBeGreaterThan(0)
+    entries.forEach((entry) => expect(isDelivered(entry.replaceAll('*', 'sample')), entry).toBe(true))
   })
 })

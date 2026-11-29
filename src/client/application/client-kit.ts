@@ -5,6 +5,7 @@ import type { ServerToClientCommand } from '../../shared/net/net-events'
 import { cleanupOwner } from './cleanup-owner'
 import { callExport, type KitQuery } from './contract-call'
 import { answerDemoReply, divertDemoReplies } from './demos/demo-replies'
+import { traceForgedLocalEvent } from './forged-local-event'
 import { changeGlyphSet } from './glyph-set'
 import { receivePageMessage } from './page-messages'
 import type { ClientPorts } from './ports'
@@ -29,6 +30,7 @@ export interface ClientKit {
   pageMessage(type: string, body: unknown): void
   resourceStopped(name: string): void
   selfStopping(): void
+  localEventForged(event: string, caller: string): void
   serverCommand(command: ServerToClientCommand): void
   serverEventRejected(rejected: RejectedEvent): void
   glyphCommand(args: readonly string[]): void
@@ -59,6 +61,7 @@ export function createClientKit(ports: ClientPorts, config: KitConfig, version: 
     pageMessage: (type, body) => receivePageMessage(context, type, body),
     resourceStopped: (name) => cleanupOwner(context, name),
     selfStopping: () => releaseFocus(kitPorts, store, FocusReleaseReason.KitStopping),
+    localEventForged: (event, caller) => traceForgedLocalEvent(context, event, caller),
     serverCommand: (command) => receiveServerCommand(context, command),
     serverEventRejected: (rejected) => refuseServerEvent(context, rejected),
     glyphCommand: (args) => changeGlyphSet(kitPorts, args),

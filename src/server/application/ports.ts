@@ -36,6 +36,6 @@ export interface ServerKit {
   localeWarning(warning: LocaleWarning): void
   report(source: number, raw: unknown): void
   playerDropped(source: number): void
-  notifyExport(target: number, notification: unknown, caller: string | null): CallResult
+  notifyExport(target: unknown, notification: unknown, caller: string | null): CallResult
   started(): void
 }

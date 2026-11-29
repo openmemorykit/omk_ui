@@ -1,5 +1,6 @@
 import { ContractErrorCode, MAX_REPORTED_ERRORS, refusedCall, type CallResult, type ContractError, type KitExport, type OpenBlocker } from '@openmemorykit/ui/contract'
 import { ReportKind } from '../../shared/report/report-kind'
+import { RegistryErrorPath } from '../domain/owner-registry'
 import { ONE_LINE_PER_SECOND_MS, printLimitedLine } from './limited-console'
 import { traceLimited, traceLine } from './trace'
 import type { UseCaseContext } from './use-case-context'
@@ -10,7 +11,6 @@ export interface ContractCall {
 }
 
 export const UNKNOWN_FIELD_ONCE_MS = Number.POSITIVE_INFINITY
-const ROOT_PATH = ''
 const ERROR_SEPARATOR = ', '
 const LIMIT_CODES: ReadonlySet<ContractErrorCode> = new Set([ContractErrorCode.RateLimited, ContractErrorCode.QuotaExceeded])
 
@@ -39,7 +39,7 @@ export function refuseCall(context: UseCaseContext, call: ContractCall, errors: 
 export function refuseOpening(context: UseCaseContext, call: ContractCall, blocker: OpenBlocker): CallResult {
   const { ports, store } = context
   traceLine(ports, store, { at: ports.clock.now(), kind: ReportKind.OpenRefused, data: { reason: blocker, owner: call.owner } })
-  return refusedCall([{ path: ROOT_PATH, code: ContractErrorCode.OpenBlocked, detail: blocker }])
+  return refusedCall([{ path: RegistryErrorPath.Root, code: ContractErrorCode.OpenBlocked, detail: blocker }])
 }
 
 export function traceUnknownFields(context: UseCaseContext, call: ContractCall, paths: readonly string[]): void {

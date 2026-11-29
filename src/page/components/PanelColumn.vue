@@ -14,7 +14,7 @@ const view = computed(() => columnView(state.value, translate))
 const enterClass = shallowRef(PUSH)
 const list = useTemplateRef<HTMLElement>('list')
 
-const rowsBefore = computed(() => `calc(${String(view.value?.hiddenBefore ?? NO_ROWS)} * var(--row-height))`)
+const rowsBefore = computed(() => `calc(${String(view.value?.windowStart ?? NO_ROWS)} * var(--row-height))`)
 const rowsAfter = computed(() => `calc(${String(view.value?.hiddenAfter ?? NO_ROWS)} * var(--row-height))`)
 
 function revealActive(): void {

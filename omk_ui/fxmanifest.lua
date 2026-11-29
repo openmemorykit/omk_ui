@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'omk_ui'
 description 'OMK open source NUI kit: panels, forms and menus for FiveM'
-version '0.3.0'
+version '0.4.0'
 repository 'https://github.com/openmemorykit/omk_ui'
 license 'MIT'
 
@@ -29,4 +29,5 @@ files {
   'locales/*.json',
   'locales/overrides/*.json',
   'branding/*',
+  'lib/client.lua',
 }

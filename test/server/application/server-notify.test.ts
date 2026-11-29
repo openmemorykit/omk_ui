@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ALL_CLIENTS } from '../../../src/server/application/ports'
 import { notifyFromResource, relayNotification } from '../../../src/server/application/server-notify'
 import { CommandKind } from '../../../src/shared/net/net-events'
-import { PRINTABLE_MAX_LENGTH } from '../../../src/server/application/server-log'
+import { PRINTABLE_MAX_LENGTH } from '../../../src/shared/printable'
 import { ABSENT_PLAYER, createServerHarness, LOG_PREFIX, OTHER_PLAYER, PLAYER } from './server-harness'
 
 const NOTIFICATION = { version: 1, tone: NotificationTone.Info, title: 'Bienvenue' }
@@ -95,6 +95,18 @@ describe('server notify: call by another resource', () => {
 })
 
 describe('server notify: target in the journal', () => {
+  it.each([['2', 'string'], [{ id: 2 }, 'object'], [true, 'boolean']])('names the type of a target that is not a number (%j) rather than printing it as a player', (target, typeName) => {
+    const { ports, context } = createServerHarness()
+    notifyFromResource(context, target, NOTIFICATION, 'garage')
+    expect(ports.console.lines).toStrictEqual([`${JOURNAL}notify de garage vers ${typeName} refusé : target`])
+  })
+
+  it('prints a number that is not a player as the number', () => {
+    const { ports, context } = createServerHarness()
+    notifyFromResource(context, Number.NaN, NOTIFICATION, 'garage')
+    expect(ports.console.lines).toStrictEqual([`${JOURNAL}notify de garage vers NaN refusé : target`])
+  })
+
   it('cuts and neutralises a target that is a long hostile string', () => {
     const { ports, context } = createServerHarness()
     notifyFromResource(context, `a\n${LOG_PREFIX} fake ${'b'.repeat(VERY_LONG_NAME)}`, NOTIFICATION, 'garage')

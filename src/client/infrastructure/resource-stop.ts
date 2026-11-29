@@ -6,6 +6,12 @@ export const ResourceStopOperation = { Register: `register ${RESOURCE_STOP_EVENT
 export interface ResourceStopHandlers {
   readonly onOtherResourceStopped: (name: string) => void
   readonly onSelfStopping: () => void
+  readonly onForgedStop: (caller: string) => void
+}
+
+function forgingCaller(): string | null {
+  const caller: unknown = GetInvokingResource()
+  return typeof caller === 'string' && caller.length > 0 ? caller : null
 }
 
 export function registerResourceStop(handlers: ResourceStopHandlers, onFailure: FailureHandler): void {
@@ -13,7 +19,9 @@ export function registerResourceStop(handlers: ResourceStopHandlers, onFailure: 
     on(RESOURCE_STOP_EVENT, (stoppedName: unknown) => {
       if (typeof stoppedName !== 'string') return
       guardedCall(onFailure, ResourceStopOperation.Event, () => {
-        if (stoppedName === GetCurrentResourceName()) handlers.onSelfStopping()
+        const caller = forgingCaller()
+        if (caller !== null) handlers.onForgedStop(caller)
+        else if (stoppedName === GetCurrentResourceName()) handlers.onSelfStopping()
         else handlers.onOtherResourceStopped(stoppedName)
       }, undefined)
     })

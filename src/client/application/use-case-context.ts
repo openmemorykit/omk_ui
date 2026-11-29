@@ -3,7 +3,7 @@ import { NO_PANELS_ON_PAGE, type PanelsOnPage } from './panels-on-page'
 import type { ClientPorts } from './ports'
 import type { SessionStore } from './session-state'
 
-export interface PendingSnapshot {
+export interface PendingPageSnapshot {
   readonly requestId: number
   readonly requestedAt: number
 }
@@ -13,7 +13,9 @@ export interface PageBookkeeping {
   readonly bootCommandSeq: number
   readonly panelsOnPage: PanelsOnPage
   readonly reservedAt: number | null
-  readonly pendingSnapshot: PendingSnapshot | null
+  readonly lastForcedBootAt: number | null
+  readonly administrationCloseSeq: number | null
+  readonly pendingSnapshot: PendingPageSnapshot | null
 }
 
 export interface PageBookkeepingStore {
@@ -34,6 +36,8 @@ export const EMPTY_PAGE_BOOKKEEPING: PageBookkeeping = Object.freeze({
   bootCommandSeq: 0,
   panelsOnPage: NO_PANELS_ON_PAGE,
   reservedAt: null,
+  lastForcedBootAt: null,
+  administrationCloseSeq: null,
   pendingSnapshot: null,
 })
 

@@ -33,7 +33,7 @@ function sourceOf(win: Window, event: MessageEvent<unknown>): MessageSource {
 }
 
 function lostSuffix(lost: number): string {
-  return lost > NONE ? `, ${String(lost)} lines lost` : ''
+  return lost > NONE ? `, ${String(lost)} reports lost` : ''
 }
 
 export function createOriginJournal(win: Window, report: OriginReport): (event: MessageEvent<unknown>) => void {

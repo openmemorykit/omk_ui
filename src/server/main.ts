@@ -27,7 +27,7 @@ function createPorts(onFailure: FailureHandler): ServerPorts {
   return {
     console: createServerConsole(),
     clients: createClientChannel(createKitServerEvents(), onFailure),
-    players: createPlayerPort(),
+    players: createPlayerPort(onFailure),
     clock: createServerClock(),
     convars: createFivemConvarSource(),
     config: createConfigSource(onFailure),

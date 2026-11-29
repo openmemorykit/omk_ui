@@ -45,7 +45,7 @@ describe('controls port: reading', () => {
     expect(natives.callsOf('GetDisabledControlNormal').map(([, control]) => control)).toEqual([AXIS_X, AXIS_X, AXIS_Y, AXIS_Y])
   })
 
-  it('never reads or blocks control 244, the Back menu control', () => {
+  it('never names control 244, the Back menu control, in a native call', () => {
     natives = installNatives({
       IsDisabledControlPressed: () => false,
       IsDisabledControlJustPressed: () => false,

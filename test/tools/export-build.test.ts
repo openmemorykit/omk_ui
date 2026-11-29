@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, rmSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -19,6 +19,7 @@ const delivered = [
   'locales/fr.json',
   'locales/overrides/.gitkeep',
   'branding/logo.png',
+  'lib/client.lua',
   'LICENSE',
   'THIRD_PARTY.md',
 ]
@@ -92,7 +93,7 @@ describe('tools/export-build', () => {
     expect(listing(join(target, 'omk_ui'))).toContain('web/index.html')
   })
 
-  it.each(['web/index.html', 'dist/client.js', 'dist/server.js', 'fxmanifest.lua'])('refuses a delivered folder without %s and writes nothing', (path) => {
+  it.each(['web/index.html', 'dist/client.js', 'dist/server.js', 'fxmanifest.lua', 'lib/client.lua'])('refuses a delivered folder without %s and writes nothing', (path) => {
     const target = destination()
     expect(() => exportBuild(project(path), target)).toThrow(path)
     expect(readdirSync(target)).toEqual([])
@@ -130,6 +131,87 @@ describe('tools/export-build', () => {
     const source = readSource('tools/export-build.mjs')
     expect(source).not.toContain('/home/')
     expect(source).not.toMatch(PRIVATE_BUILD_REPOSITORY_NAME)
+  })
+})
+
+describe('tools/export-build: links and interrupted writes', () => {
+  function linkTo(path: string): string {
+    const link = join(mkdtempSync(join(tmpdir(), 'omk-export-link-')), 'link')
+    symlinkSync(path, link)
+    return link
+  }
+
+  it('refuses a destination that is a link to the project and leaves the project as it was', () => {
+    const root = project()
+    const before = listing(join(root, 'omk_ui'))
+    expect(() => exportBuild(root, linkTo(root))).toThrow('destination')
+    expect(listing(join(root, 'omk_ui'))).toEqual(before)
+  })
+
+  it('refuses a destination that is a link to the delivered folder, or to a folder below it', () => {
+    const root = project()
+    expect(() => exportBuild(root, linkTo(join(root, 'omk_ui')))).toThrow('destination')
+    expect(() => exportBuild(root, join(linkTo(join(root, 'omk_ui')), 'web'))).toThrow('destination')
+  })
+
+  it('refuses a destination that is a link, even to a harmless folder', () => {
+    expect(() => exportBuild(project(), linkTo(destination()))).toThrow('lien symbolique')
+  })
+
+  it('refuses a destination whose omk_ui is a link, and does not write through it', () => {
+    const root = project()
+    const target = destination()
+    const elsewhere = destination()
+    symlinkSync(elsewhere, join(target, 'omk_ui'))
+    expect(() => exportBuild(root, target)).toThrow('lien symbolique')
+    expect(readdirSync(elsewhere)).toEqual([])
+  })
+
+  it('refuses a destination named like ..x inside the delivered folder', () => {
+    const root = project()
+    expect(() => exportBuild(root, join(root, 'omk_ui', '..x'))).toThrow('destination')
+    expect(existsSync(join(root, 'omk_ui', '..x'))).toBe(false)
+  })
+
+  it('accepts a destination whose name starts with two dots when it is outside the project', () => {
+    const target = join(destination(), '..kept')
+    exportBuild(project(), target)
+    expect(listing(join(target, 'omk_ui'))).toContain('web/index.html')
+  })
+
+  it.each(['LICENSE', 'THIRD_PARTY.md'])('writes nothing when %s is missing at the root of the project', (name) => {
+    const root = project()
+    rmSync(join(root, name))
+    const target = destination()
+    expect(() => exportBuild(root, target)).toThrow(name)
+    expect(readdirSync(target)).toEqual([])
+  })
+
+  it('refuses a delivered folder whose manifest names a file the export would not carry, and writes nothing', () => {
+    const root = project()
+    writeFileSync(join(root, 'omk_ui', 'fxmanifest.lua'), "client_scripts { 'lib/extra.lua' }\n")
+    const target = destination()
+    expect(() => exportBuild(root, target)).toThrow('lib/extra.lua')
+    expect(readdirSync(target)).toEqual([])
+  })
+
+  function scriptThroughLink(name: string): string {
+    return linkTo(join(process.cwd(), 'tools', name))
+  }
+
+  it('runs export-build from the command line when the script is reached through a link', () => {
+    const target = destination()
+    const run = spawnSync('node', [scriptThroughLink('export-build.mjs'), target], { cwd: project(), encoding: 'utf8' })
+    expect(run.status).toBe(0)
+    expect(listing(join(target, 'omk_ui'))).toContain('web/index.html')
+  })
+
+  it('runs release from the command line when the script is reached through a link', () => {
+    const root = project()
+    writeFileSync(join(root, 'package.json'), '{"version":"0.1.0"}')
+    const run = spawnSync('node', [scriptThroughLink('release.mjs')], { cwd: root, encoding: 'utf8' })
+    expect(run.status).toBe(0)
+    expect(existsSync(join(root, 'release', 'omk_ui-0.1.0.zip'))).toBe(true)
   })
 })
 

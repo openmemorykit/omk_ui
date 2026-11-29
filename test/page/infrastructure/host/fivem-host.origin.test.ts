@@ -105,13 +105,20 @@ describe('journal of the origin of the incoming messages (D6)', () => {
     expect(journal()).toContain('startup failure')
   })
 
-  it('counts the origin lines lost while the queue before the boot is full, and reports the count in the next line', () => {
+  it('warns about the origin lines lost even when the token never arrives', () => {
+    for (let position = 0; position < ORIGIN_PENDING_MAX + EXTRA_ORIGINS; position += 1) arrive({ origin: `https://origin-${String(position)}.example`, source: window })
+    const warned = harness.warnings.filter((line) => line.includes(HostWarning.OriginPendingDropped))
+    expect(warned).toHaveLength(1)
+    expect(warned[0]).toContain(`queue of ${String(ORIGIN_PENDING_MAX)} origin lines is full`)
+  })
+
+  it('counts the origin reports lost while the queue before the boot is full, and reports the count in the next line', () => {
     const lost = 2
     for (let position = 0; position < ORIGIN_PENDING_MAX + lost; position += 1) arrive({ origin: `https://origin-${String(position)}.example`, source: window })
     bootFromOwnOrigin()
     harness.post.mockClear()
     arrive({ origin: OTHER_ORIGIN, source: window })
-    expect(journal()).toEqual([`message origin: ${OTHER_ORIGIN}, source self, ${String(lost + 1)} lines lost`])
+    expect(journal()).toEqual([`message origin: ${OTHER_ORIGIN}, source self, ${String(lost + 1)} reports lost`])
   })
 
   it('writes an origin it cannot read as such', () => {

@@ -1,6 +1,6 @@
 export type FailureHandler = (operation: string, failure: unknown) => void
 
-function reportFailure(onFailure: FailureHandler, operation: string, failure: unknown): void {
+export function reportFailure(onFailure: FailureHandler, operation: string, failure: unknown): void {
   try {
     onFailure(operation, failure)
   } catch {

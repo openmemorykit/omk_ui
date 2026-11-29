@@ -7,7 +7,7 @@ import { expireToastQueue } from './client-messages'
 import { BACK_HOLD_MS, checkBackHold } from './hold-detector'
 import { routeInput } from './input-routing'
 import { repeatSchedule } from './intent-input'
-import { closeAllFrames } from './navigation'
+import { closeAllToIdle } from './navigation'
 import { PageCommandType, TimerKind, type TimerFiredCommand } from './page-commands'
 import { handleList } from './panel-handlers'
 import { dueRepeats } from './repeat-policy'
@@ -21,8 +21,8 @@ function fireBackHold(state: UiState, now: number): Transition {
   if (state.paused || state.mode === UiMode.Idle || backHold.pressedAt === null || backHold.fired) return unchanged(state)
   const check = checkBackHold(backHold, now)
   if (!check.fired) return withEffects(state, Number.isFinite(now) ? [schedule(TimerKind.BackHold, backHold.pressedAt + BACK_HOLD_MS - now)] : [])
-  const closed = closeAllFrames({ ...state, backHold: check.hold }, CloseReason.CloseAll)
-  const idle = { ...closed.state, mode: UiMode.Idle, escapeHeld: state.backFromEscape }
+  const closed = closeAllToIdle({ ...state, backHold: check.hold }, CloseReason.CloseAll)
+  const idle = { ...closed.state, escapeHeld: state.backFromEscape }
   return withEffects(idle, state.stack.length === 0 ? [] : [stackEvent(idle, closed.replies)])
 }
 

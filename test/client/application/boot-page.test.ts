@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { handleContractCall } from '../../../src/client/application/contract-call'
 import { DEFAULT_GLYPH_SET } from '../../../src/client/application/boot-message'
 import { FALLBACK_LOCALE, LOCALE_CONVAR } from '../../../src/client/application/requested-locale'
-import { isAuthenticPageCallback, READY_INTERVAL_MS, receiveReady, SESSION_TOKEN_FIELD } from '../../../src/client/application/page-link'
+import { READY_INTERVAL_MS, receiveReady } from '../../../src/client/application/boot-page'
+import { isAuthenticPageCallback, SESSION_TOKEN_FIELD } from '../../../src/client/application/page-token'
 import { ONE_LINE_PER_MINUTE_MS } from '../../../src/client/application/trace'
 import { GlyphSet } from '../../../src/protocol/page-vocabulary'
 import { FromPage } from '../../../src/protocol/from-page'
@@ -17,7 +18,8 @@ import { PLAIN_NOTIFICATION, REMOVE_CONFIRM } from '../../fixtures/surfaces'
 import { createHarness, createReadyHarness, tracedOfKind, withToken, type UseCaseHarness } from './use-case-harness'
 
 const EXTRA_NOTIFICATIONS = 2
-const SECOND_READY = 2
+const FIRST_READY = 1
+const THIRD_READY = 3
 
 const FRENCH = 'fr'
 const HOSTILE_LOCALE = '../../server'
@@ -117,10 +119,20 @@ describe('Boot', () => {
     expect(boot?.glyphSet).toBe(DEFAULT_GLYPH_SET)
   })
 
-  it('emits omk_ui:ready at each Boot', () => {
+  it('emits omk_ui:ready once, at the first Boot only', () => {
     const harness = createReadyHarness()
+    expect(harness.ports.events.readyCount).toBe(FIRST_READY)
     reloadAfter(harness, READY_INTERVAL_MS)
-    expect(harness.ports.events.readyCount).toBe(SECOND_READY)
+    reloadAfter(harness, READY_INTERVAL_MS)
+    expect(harness.ports.nui.boots).toHaveLength(THIRD_READY)
+    expect(harness.ports.events.readyCount).toBe(FIRST_READY)
+  })
+
+  it('does not emit omk_ui:ready for a Ready ignored as too soon', () => {
+    const harness = createHarness()
+    receiveReady(harness.context)
+    reloadAfter(harness, READY_INTERVAL_MS - 1)
+    expect(harness.ports.events.readyCount).toBe(FIRST_READY)
   })
 })
 

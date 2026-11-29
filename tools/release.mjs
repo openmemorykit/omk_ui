@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { isMainModule } from './main-module.mjs'
+import { manifestFileEntries } from './manifest-files.mjs'
 import { collectFiles } from './sizes.mjs'
 import { createZip } from './zip.mjs'
 
@@ -14,6 +15,7 @@ const REQUIRED = [
   'dist/client.js',
   'dist/server.js',
   'web/index.html',
+  'lib/client.lua',
 ]
 const DELIVERED = [
   /^fxmanifest\.lua$/,
@@ -24,8 +26,35 @@ const DELIVERED = [
   /^locales\/[^/]+\.json$/,
   /^locales\/overrides\/([^/]+\.json|\.gitkeep)$/,
   /^branding\/[^/]+$/,
+  /^lib\/client\.lua$/,
 ]
 const ROOT_FILES = ['LICENSE', 'THIRD_PARTY.md']
+const MANIFEST = 'fxmanifest.lua'
+const REGEXP_CHARACTERS = /[.+?^${}()|[\]\\]/g
+const WILDCARDS = /\*\*|\*/g
+const WILDCARD_PATTERN = { '**': '.*', '*': '[^/]*' }
+const WILDCARD_MARK = '*'
+
+export function isDelivered(path) {
+  return DELIVERED.some((pattern) => pattern.test(path))
+}
+
+function manifestPattern(entry) {
+  const escaped = entry.replace(REGEXP_CHARACTERS, '\\$&')
+  return new RegExp(`^${escaped.replace(WILDCARDS, (wildcard) => WILDCARD_PATTERN[wildcard])}$`)
+}
+
+function missingFromArchive(entry, onDisk) {
+  if (!entry.includes(WILDCARD_MARK)) return onDisk.some((file) => file.path === entry && isDelivered(entry)) ? [] : [entry]
+  const pattern = manifestPattern(entry)
+  return onDisk.filter((file) => pattern.test(file.path) && !isDelivered(file.path)).map((file) => file.path)
+}
+
+function checkManifestFiles(manifest, onDisk) {
+  const missing = manifestFileEntries(manifest).flatMap((entry) => missingFromArchive(entry, onDisk).map((path) => ({ path, entry })))
+  const [first] = missing
+  if (first !== undefined) throw new Error(`${FOLDER}/${first.path} : nommé par le manifeste (${first.entry}), absent de l'archive : lance npm run build ou ajoute-le à DELIVERED`)
+}
 
 export function archiveName(version) {
   return `${FOLDER}-${version}.zip`
@@ -33,10 +62,12 @@ export function archiveName(version) {
 
 // The files of the delivered folder, relative to it, with the licence files at its root.
 export function collectDeliveredEntries(root) {
-  const delivered = collectFiles(join(root, FOLDER)).filter((file) => DELIVERED.some((pattern) => pattern.test(file.path)))
+  const onDisk = collectFiles(join(root, FOLDER))
+  const delivered = onDisk.filter((file) => isDelivered(file.path))
   for (const required of REQUIRED) {
     if (!delivered.some((file) => file.path === required)) throw new Error(`${FOLDER}/${required} absent : lance npm run build`)
   }
+  checkManifestFiles(delivered.find((file) => file.path === MANIFEST).data.toString('utf8'), onDisk)
   const copied = ROOT_FILES.map((name) => ({ path: name, data: readFileSync(join(root, name)) }))
   return [...delivered, ...copied].sort((left, right) => (left.path < right.path ? -1 : 1))
 }
@@ -58,4 +89,4 @@ function main() {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+if (isMainModule(import.meta.url)) main()

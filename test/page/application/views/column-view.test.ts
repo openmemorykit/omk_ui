@@ -107,12 +107,12 @@ describe('columnView rows', () => {
     expect(view.rowCount).toBe(MANY)
   })
 
-  it('counts the rows hidden before and after the window, so that the component does no arithmetic', () => {
+  it('counts the rows hidden after the window, and leaves the count before it to windowStart, so that the component does no arithmetic', () => {
     const view = column(withTop(stateOfItems(manyItems(MANY)), { visibleStart: DEEP_START, focusItemId: 'row-505' }))
-    expect(view.hiddenBefore).toBe(view.windowStart)
+    expect(view).not.toHaveProperty('hiddenBefore')
     expect(view.hiddenAfter).toBe(MANY - view.windowStart - view.rows.length)
     const short = column()
-    expect(short).toMatchObject({ hiddenBefore: 0, hiddenAfter: 0 })
+    expect(short).toMatchObject({ windowStart: 0, hiddenAfter: 0 })
   })
 
   it('never renders the submit row of a long form far from its end', () => {

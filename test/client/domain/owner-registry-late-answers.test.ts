@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_REGISTRY, openPanel, reconcileStack, settleConfirm, showConfirm } from '../../../src/client/domain/owner-registry'
+import { EMPTY_REGISTRY, openPanel, reconcileStack, settleConfirm, showConfirm, StackCommandKind } from '../../../src/client/domain/owner-registry'
 import type { RegistryState } from '../../../src/client/domain/owner-registry'
-import { pageAppliedCommandSeq } from '../../../src/client/domain/registry-stack'
+import { issueCommand, pageAppliedCommandSeq, UNAPPLIED_COMMANDS_MAX } from '../../../src/client/domain/registry-stack'
 import type { StackEntry } from '../../../src/protocol/stack'
 import { FixtureOwner } from '../../fixtures/owned'
 import { LIST_PANEL } from '../../fixtures/panels'
@@ -13,6 +13,13 @@ const LIST_ENTRY: StackEntry = { panelId: 'whitelist/list', owner: Whitelist }
 const FIRST_CONFIRM_SEQ = 1
 const OPEN_SEQ = 2
 const SECOND_CONFIRM_SEQ = 3
+
+const NOTHING_APPLIED = 0
+const EXTRA_COMMANDS = 44
+
+function withUnappliedCommands(count: number, from: RegistryState = EMPTY_REGISTRY): RegistryState {
+  return Array.from({ length: count }).reduce<RegistryState>((registry) => issueCommand(registry, registry.stack, { kind: StackCommandKind.CloseAll }).registry, from)
+}
 
 const pageApplied = (registry: RegistryState, appliedCommandSeq: number): RegistryState => reconcileStack(registry, { appliedCommandSeq, entries: [LIST_ENTRY] })
 
@@ -46,5 +53,20 @@ describe('pageAppliedCommandSeq', () => {
   it('is the last number issued once the page has applied every command', () => {
     expect(pageAppliedCommandSeq(pageApplied(askedAgainAfterAnOpen(), SECOND_CONFIRM_SEQ))).toBe(SECOND_CONFIRM_SEQ)
     expect(pageAppliedCommandSeq(EMPTY_REGISTRY)).toBe(EMPTY_REGISTRY.commandSeq)
+  })
+
+  it('claims nothing once the unapplied commands reach their cap, because older ones may have been forgotten', () => {
+    expect(pageAppliedCommandSeq(withUnappliedCommands(UNAPPLIED_COMMANDS_MAX))).toBe(NOTHING_APPLIED)
+    expect(pageAppliedCommandSeq(withUnappliedCommands(UNAPPLIED_COMMANDS_MAX + EXTRA_COMMANDS))).toBe(NOTHING_APPLIED)
+  })
+
+  it('still names the number before the oldest command just under the cap', () => {
+    expect(pageAppliedCommandSeq(withUnappliedCommands(UNAPPLIED_COMMANDS_MAX - 1))).toBe(0)
+  })
+
+  it('does not settle a confirmation answered after more commands than the cap, even though the page applied none', () => {
+    const confirming = registryAfter(showConfirm(EMPTY_REGISTRY, Whitelist, REMOVE_CONFIRM))
+    const flooded = withUnappliedCommands(UNAPPLIED_COMMANDS_MAX + EXTRA_COMMANDS, confirming)
+    expect(settleConfirm(flooded, Whitelist, REMOVE_CONFIRM.id)).toBe(flooded)
   })
 })

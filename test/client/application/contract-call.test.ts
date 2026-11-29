@@ -21,13 +21,20 @@ function refusalCode(result: CallResult): ContractErrorCode | undefined {
 }
 
 describe('callExport', () => {
-  it('answers version() with the kit version passed in and the contract version', () => {
-    expect(callExport(createHarness().context, KitQuery.Version, FixtureOwner.Whitelist, [])).toStrictEqual({ kit: KIT_VERSION, contract: ContractVersion.V1 })
+  it('answers version() with the kit version passed in and the list of contract versions it supports', () => {
+    expect(callExport(createHarness().context, KitQuery.Version, FixtureOwner.Whitelist, [])).toStrictEqual({ kit: KIT_VERSION, contract: [ContractVersion.V1] })
   })
 
   it('answers isOpen() from the mode', () => {
     expect(callExport(createHarness().context, KitQuery.IsOpen, FixtureOwner.Whitelist, [])).toBe(false)
     expect(callExport(createHarness({ ...INITIAL_CLIENT_SESSION, mode: UiMode.Panels }).context, KitQuery.IsOpen, null, [])).toBe(true)
+  })
+
+  it.each(['toString', 'constructor', 'unknownExport'])('refuses the export name %s that is not in the vocabulary, instead of throwing', (name) => {
+    const harness = createReadyHarness()
+    const result = callExport(harness.context, name as KitExport, FixtureOwner.Whitelist, [LIST_PANEL]) as CallResult
+    expect(refusalCode(result)).toBe(ContractErrorCode.UnknownValue)
+    expect(harness.store.read().registry.stack).toStrictEqual([])
   })
 
   it('handles every other export as a contract call', () => {

@@ -71,6 +71,13 @@ describe('createClientLocaleSource', () => {
     expect(Object.keys(source().read('en')?.messages ?? {}).sort()).toEqual(['glyphs.usage', 'keybind.radial', 'ui.close', 'ui.title'])
   })
 
+  it('renders no key outside the ui, glyphs and keybind prefixes, and reports none (m5 of task 9)', () => {
+    setUp({ 'locales/en.json': { ...ENGLISH, 'server.only': 'x' }, 'locales/overrides/en.json': { 'future.key': 'y' } })
+    const bundle = source().read('en')
+    expect(Object.keys(bundle?.messages ?? {}).sort()).toEqual(['glyphs.usage', 'keybind.radial', 'ui.close', 'ui.title'])
+    expect(warnings).toEqual([])
+  })
+
   it('reads the files once for several reads of a language', () => {
     const recorder = setUp({ 'locales/en.json': ENGLISH })
     const locales = source()
@@ -90,5 +97,13 @@ describe('createClientLocaleSource', () => {
     setUp({}, () => undefined as unknown as string)
     expect(source().read('en')).toBeNull()
     expect(failures).toEqual([])
+  })
+
+  it('reports a failing warning handler to the failure handler instead of letting it escape (t9 M3)', () => {
+    setUp({ 'locales/en.json': ENGLISH, 'locales/overrides/en.json': { 'ui.nothing': 'x' } })
+    const failure = new Error('warning broke')
+    const throwing = createClientLocaleSource(() => { throw failure }, (operation, cause) => failures.push([operation, cause]))
+    expect(throwing.read('en')?.language).toBe('en')
+    expect(failures).toEqual([['report locale warning', failure]])
   })
 })

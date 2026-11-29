@@ -1,15 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { receiveReport } from '../../../src/server/application/receive-report'
 import { NetEvent } from '../../../src/shared/net/net-events'
+import { PLAYER_REPORT_BUCKET } from '../../../src/shared/report/report-bucket'
 import { ReportKind } from '../../../src/shared/report/report-kind'
 import { registerRawReportEvent } from '../../../src/server/infrastructure/report-event'
 import { sampleReport } from '../../fixtures/reports'
 import { createServerHarness, PLAYER } from '../application/server-harness'
-import { installServerEventNatives, type ServerEventNatives } from './server-adapter-natives'
+import { installServerEventNatives, type ServerEventNatives } from './server-event-natives'
 
 const CONSOLE = 0
 const LOCAL_TRIGGER = ''
-const BURST = 40
+const BURST = PLAYER_REPORT_BUCKET.capacity
 const SECOND = 1000
 const HUGE_DEPTH = 100_000
 const UNREADABLE_KIND = { kind: 'bogus', at: 0, data: {} }

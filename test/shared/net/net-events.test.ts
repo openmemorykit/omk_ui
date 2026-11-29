@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import * as v from 'valibot'
 import { TEXT_MAX_LENGTH } from '@openmemorykit/ui/contract'
 import { createSerializationFake, EmptyTableShape } from '@openmemorykit/core/testing'
 import { CommandKind, DemoName, INTENT_COUNT_MAX, INTENT_COUNT_MIN, CLIENT_EVENT_SCHEMAS, SERVER_EVENT_SCHEMAS, NetEvent, netEventOf } from '../../../src/shared/net/net-events'
-import type { ServerToClientCommand } from '../../../src/shared/net/net-events'
+import type { ServerToClientCommand, ServerToClientEvent } from '../../../src/shared/net/net-events'
 import { NET_COMMAND_SAMPLES } from '../../fixtures/net-commands'
 
 const samples: readonly ServerToClientCommand[] = Object.values(NET_COMMAND_SAMPLES)
@@ -130,5 +130,15 @@ describe('net events', () => {
   it('keeps the report in the schemas of the client, which only emits it, and leaves it open', () => {
     expect(Object.keys(CLIENT_EVENT_SCHEMAS)).toStrictEqual([NetEvent.Trace, NetEvent.Notify, NetEvent.Command, NetEvent.Report])
     ;[null, { kind: UNKNOWN_KIND }, JSON.parse('{"__proto__":1}') as unknown].forEach((payload) => expect(accepts(NetEvent.Report, payload)).toBe(true))
+  })
+})
+
+describe('netEventOf', () => {
+  it('names a server to client event for every command', () => {
+    expect(samples.map((command) => netEventOf(command))).not.toContain(NetEvent.Report)
+  })
+
+  it('is typed with the server to client events only, so the report event cannot be named by mistake', () => {
+    expectTypeOf(netEventOf).returns.toEqualTypeOf<ServerToClientEvent>()
   })
 })

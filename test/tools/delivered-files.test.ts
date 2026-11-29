@@ -59,9 +59,12 @@ describe('git and CI files', () => {
     expect(readSource('.gitignore').split('\n')).toContain('omk_ui/dist/')
   })
 
-  it('checks the Lua syntax in a job of its own', () => {
+  it('checks the Lua syntax, then runs busted on the shared fixtures, in a job of its own', () => {
     const workflow = readSource('.github/workflows/check.yml')
-    expect(workflow).toContain('luac5.4 -p omk_ui/config.lua omk_ui/client/config_export.lua omk_ui/server/config_export.lua')
-    expect(workflow).toContain('node:22-alpine')
+    const luaJob = workflow.slice(workflow.indexOf('\n  lua:'))
+    expect(luaJob).toContain('node:22-alpine')
+    expect(luaJob).toContain('luac5.4 -p omk_ui/config.lua omk_ui/client/config_export.lua omk_ui/server/config_export.lua omk_ui/lib/client.lua')
+    expect(luaJob).toContain("node:22 sh -c 'npx -y npm@11.21.3 ci'")
+    expect(luaJob.indexOf('npm@11.21.3 ci')).toBeLessThan(luaJob.indexOf('tools/test-lua.sh'))
   })
 })

@@ -82,8 +82,21 @@ describe('clocks and browser-only apis', () => {
     expect(await ruleIds('client-application/performance-now.ts')).toEqual(['no-restricted-properties'])
   }, LINT_TIMEOUT)
 
-  it.each(['client-compiled/structured-clone.ts', 'client-compiled/queue-microtask.ts'])('eslint refuses the browser global in %s', async (fixture) => {
+  it.each([
+    'client-compiled/structured-clone.ts',
+    'client-compiled/queue-microtask.ts',
+    'client-compiled/text-encoder.ts',
+    'client-compiled/text-decoder.ts',
+  ])('eslint refuses the browser global in %s', async (fixture) => {
     expect(await ruleIds(fixture)).toEqual(['no-restricted-globals'])
+  }, LINT_TIMEOUT)
+
+  it.each([
+    'client-compiled/valibot-max-bytes.ts',
+    'client-application/valibot-max-bytes.ts',
+    'client-compiled/valibot-max-graphemes.ts',
+  ])('eslint refuses in %s the valibot action that counts with TextEncoder or Intl.Segmenter', async (fixture) => {
+    expect(await ruleIds(fixture)).toEqual(['no-restricted-properties'])
   }, LINT_TIMEOUT)
 
   it.each(['client-compiled/clean.ts', 'client-application/clean.ts', 'server-application/performance-now-allowed.ts'])('eslint accepts %s', async (fixture) => {

@@ -5,25 +5,11 @@ import { toPagePanel } from '../../protocol/owned'
 import { ToPage } from '../../protocol/to-page'
 import { checkFormOwner, closePanel, openPanel, pushPanel, showConfirm, updatePanel } from '../domain/owner-registry'
 import { refuseCall, refuseOpening, type ContractCall } from './call-refusals'
-import { withArguments } from './export-arguments'
+import { ExportParameterName, withArguments } from './export-arguments'
 import { ownerCallBlocker } from './open-gate'
 import { commitToRegistry, sendToReadyPage } from './registry-commit'
-import { endReservation } from './reservation'
+import { endExpiredReservation, endReservation } from './reservation'
 import type { UseCaseContext } from './use-case-context'
-
-export const ExportParameterName = {
-  Panel: 'panel',
-  PanelId: 'panelId',
-  ParentId: 'parentId',
-  SubmissionId: 'submissionId',
-  Result: 'result',
-  Confirm: 'confirm',
-  Notification: 'notification',
-  Entry: 'entry',
-  EntryId: 'entryId',
-  Prompt: 'prompt',
-  PromptId: 'promptId',
-} as const
 
 const SUBMISSION_ID_MIN = 0
 const SubmissionIdSchema = v.pipe(
@@ -45,6 +31,7 @@ function releaseReservationFor(context: UseCaseContext, owner: string, result: C
 }
 
 function blockedOpening(context: UseCaseContext, call: ContractCall): CallResult | null {
+  endExpiredReservation(context)
   const blocker = ownerCallBlocker(context, call.owner)
   return blocker === null ? null : refuseOpening(context, call, blocker)
 }

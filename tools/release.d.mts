@@ -6,3 +6,4 @@ export interface DeliveredEntry {
 export function archiveName(version: string): string
 export function collectDeliveredEntries(root: string): DeliveredEntry[]
 export function buildArchive(root: string): Buffer
+export function isDelivered(path: string): boolean

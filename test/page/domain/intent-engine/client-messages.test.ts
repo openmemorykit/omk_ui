@@ -1,4 +1,4 @@
-import { CloseReason, FormOutcome, NOTIFICATION_QUEUE_LENGTH, NOTIFICATIONS_VISIBLE, NotificationTone, RADIAL_MAX_SECTORS, ReplyKind } from '@openmemorykit/ui/contract'
+import { CloseReason, FormOutcome, NOTIFICATION_QUEUE_LENGTH, NOTIFICATIONS_VISIBLE, NotificationTone, PROMPT_HOLD_DEFAULT_MS, RADIAL_MAX_SECTORS, ReplyKind } from '@openmemorykit/ui/contract'
 import { describe, expect, it } from 'vitest'
 import { FormStatus } from '../../../../src/page/domain/form'
 import { pressBack } from '../../../../src/page/domain/hold-detector'
@@ -19,6 +19,7 @@ import { menuPanel, stackIds } from '../navigation-helpers'
 import { closedPanels, initial, NOW, radialEntries, run, sentOf, timerFired, withPanels } from './engine-helpers'
 
 const HOLD_MS = 400
+const FRACTION_DIGITS = 10
 const FLOOD = 100
 const LATER_MS = 1_000
 const STALE_SUBMISSION = FIRST_SUBMISSION_ID + 1
@@ -128,7 +129,8 @@ describe('fraction of the hold kept by the page clock', () => {
 
   it('falls back on the duration of the prompt when the message gives none, and ignores a clock that is not a number', () => {
     const holding = at(shown(), progress(PromptState.Holding, 0), NOW)
-    expect(at(holding, progress(PromptState.Cancelled, 0), NOW + HOLD_MS).prompt?.heldFraction).toBeGreaterThan(0)
+    const promptHoldMs = OWNED_HOLD_PROMPT.prompt.holdMs ?? PROMPT_HOLD_DEFAULT_MS
+    expect(at(holding, progress(PromptState.Cancelled, 0), NOW + HOLD_MS).prompt?.heldFraction).toBeCloseTo(HOLD_MS / promptHoldMs, FRACTION_DIGITS)
     expect(at(holding, progress(PromptState.Cancelled), Number.NaN).prompt?.heldFraction).toBe(0)
   })
 

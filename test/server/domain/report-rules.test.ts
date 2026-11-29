@@ -3,7 +3,8 @@ import { serializedByteLength } from '@openmemorykit/core/shared'
 import { createSerializationFake, EmptyTableShape } from '@openmemorykit/core/testing'
 import { ReportKind } from '../../../src/shared/report/report-kind'
 import { PAYLOAD_SAMPLES, sampleReport } from '../../fixtures/reports'
-import { readReport, REPORT_MAX_BYTES, REPORT_SHAPE_LIMITS, ReportDecision, SNAPSHOT_MAX_BYTES } from '../../../src/server/domain/report-rules'
+import { readReport, REPORT_SHAPE_LIMITS, ReportDecision } from '../../../src/server/domain/report-rules'
+import { REPORT_MAX_BYTES, SNAPSHOT_MAX_BYTES } from '../../../src/shared/report/report-limits'
 
 const TIMESTAMP = 1234
 const TRACED = true

@@ -5,6 +5,7 @@ import { namespaceId } from '../../protocol/namespaced-id'
 import { ToPage } from '../../protocol/to-page'
 import { JsonObjectSchema, type JsonObject, type JsonValue } from '../../shared/report/json-value'
 import { ReportKind } from '../../shared/report/report-kind'
+import { SNAPSHOT_MAX_BYTES } from '../../shared/report/report-limits'
 import { SNAPSHOT_MAX_OWNERS, type OwnerUsage } from '../../shared/report/report-payloads'
 import { ClientSnapshotField, LastIntentField, ResolutionField } from '../../shared/report/snapshot-fields'
 import { radialOrder, visiblePrompt, type RegistryState } from '../domain/owner-registry'
@@ -16,7 +17,7 @@ import type { ClientSession, PageLink } from './session-state'
 import { updateBookkeeping, type UseCaseContext } from './use-case-context'
 
 export const PAGE_SNAPSHOT_WAIT_MS = 2000
-export const SNAPSHOT_REPORT_MAX_BYTES = 8192
+export const SNAPSHOT_REPORT_MAX_BYTES = SNAPSHOT_MAX_BYTES
 const REQUEST_FIELD = 'requestId' satisfies keyof FromPageMessageOf<typeof FromPage.Snapshot>
 const SNAPSHOT_FIELD = 'snapshot' satisfies keyof FromPageMessageOf<typeof FromPage.Snapshot>
 
@@ -92,7 +93,7 @@ function sendSnapshot(context: UseCaseContext, page: JsonObject | null): void {
   ports.server.report({ kind: ReportKind.Snapshot, at, data: bytes > SNAPSHOT_REPORT_MAX_BYTES ? { ...complete, page: null } : complete })
 }
 
-export function requestSnapshot(context: UseCaseContext, requestId: number): void {
+export function requestPageSnapshot(context: UseCaseContext, requestId: number): void {
   if (context.bookkeeping.read().pendingSnapshot !== null) sendSnapshot(context, null)
   if (!context.store.read().link.ready) {
     sendSnapshot(context, null)

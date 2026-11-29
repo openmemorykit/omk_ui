@@ -16,7 +16,7 @@ function stateWith(...notifications: ReturnType<typeof notification>[]): UiState
 
 describe('toastsView', () => {
   it('is empty without notifications', () => {
-    expect(toastsView(createInitialState(), translate)).toEqual({ toasts: [], waiting: 0, waitingLabel: null })
+    expect(toastsView(createInitialState(), translate)).toEqual({ toasts: [], waitingLabel: null })
   })
 
   it.each(Object.values(NotificationTone))('translates the %s tone label', (tone) => {
@@ -38,7 +38,7 @@ describe('toastsView', () => {
     const many = Array.from({ length: NOTIFICATIONS_VISIBLE + EXTRA }, (_unused, index) => notification(NotificationTone.Info, `N${index}`))
     const view = toastsView(stateWith(...many), translate)
     expect(view.toasts).toHaveLength(NOTIFICATIONS_VISIBLE)
-    expect(view.waiting).toBe(EXTRA)
+    expect(view).not.toHaveProperty('waiting')
     expect(view.waitingLabel).toBe(`t:ui.toast.waiting:{"count":${EXTRA}}`)
   })
 

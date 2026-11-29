@@ -48,8 +48,9 @@ describe('player dropped', () => {
     expect(context.snapshots.isPending(OTHER_PLAYER, ports.clock.now())).toBe(true)
   })
 
-  it('writes the reports it ignored from the player before forgetting him, if a second has passed', () => {
+  it('writes the reports it ignored from a traced player before forgetting him, if a second has passed', () => {
     const { ports, context } = createServerHarness()
+    context.traces.activate(PLAYER)
     for (let sent = 0; sent < FLOOD; sent += 1) receiveReport(context, PLAYER, sampleReport(ReportKind.ModeChanged))
     ports.clock.advance(SECOND)
     playerDropped(context, PLAYER)

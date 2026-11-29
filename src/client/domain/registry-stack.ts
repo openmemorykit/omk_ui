@@ -12,12 +12,12 @@ export type StackCommandKind = ValueOf<typeof StackCommandKind>
 interface NumberedCommand { readonly seq: number; readonly owner: string }
 export interface OpenCommand extends NumberedCommand { readonly kind: typeof StackCommandKind.Open; readonly panel: OwnedPanel }
 export interface PushCommand extends NumberedCommand { readonly kind: typeof StackCommandKind.Push; readonly panel: OwnedPanel; readonly parentId: string }
-export interface CloseCommand extends NumberedCommand { readonly kind: typeof StackCommandKind.Close; readonly panelId: string }
+export interface StackCloseCommand extends NumberedCommand { readonly kind: typeof StackCommandKind.Close; readonly panelId: string }
 export interface DropOwnerCommand extends NumberedCommand { readonly kind: typeof StackCommandKind.DropOwner }
 export interface ShowConfirmCommand extends NumberedCommand { readonly kind: typeof StackCommandKind.ShowConfirm }
 export interface CloseAllCommand { readonly kind: typeof StackCommandKind.CloseAll; readonly seq: number }
 
-export type StackCommand = OpenCommand | PushCommand | CloseCommand | DropOwnerCommand | ShowConfirmCommand | CloseAllCommand
+export type StackCommand = OpenCommand | PushCommand | StackCloseCommand | DropOwnerCommand | ShowConfirmCommand | CloseAllCommand
 
 export interface RegisteredPanel { readonly owner: string; readonly panel: Panel }
 
@@ -62,7 +62,7 @@ function replayPush(entries: readonly StackEntry[], command: PushCommand): reado
   return entries.some((entry) => entry.panelId === pushed.panelId) ? entries : [...entries, pushed]
 }
 
-function replayClose(entries: readonly StackEntry[], command: CloseCommand): readonly StackEntry[] {
+function replayClose(entries: readonly StackEntry[], command: StackCloseCommand): readonly StackEntry[] {
   const closedAt = entries.findIndex((entry) => entry.panelId === command.panelId)
   return closedAt < 0 ? entries : entries.slice(0, closedAt)
 }
@@ -82,7 +82,12 @@ function replayCommand(entries: readonly StackEntry[], command: StackCommand): r
   }
 }
 
+const NOTHING_APPLIED = 0
+
+const mayHaveForgottenCommands = (registry: StackState): boolean => registry.unapplied.length >= UNAPPLIED_COMMANDS_MAX
+
 export function pageAppliedCommandSeq(registry: StackState): number {
+  if (mayHaveForgottenCommands(registry)) return NOTHING_APPLIED
   const oldestUnapplied = registry.unapplied[0]
   return oldestUnapplied === undefined ? registry.commandSeq : oldestUnapplied.seq - 1
 }

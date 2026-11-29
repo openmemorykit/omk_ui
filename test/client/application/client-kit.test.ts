@@ -33,6 +33,8 @@ const TWO_LINES = 2
 const OPENINGS = 2
 const REBOUND_KEY = 'F5'
 const TOO_LONG_QUESTION = ASK_TEXT_MAX_LENGTH + 1
+const FORGED_EVENT = 'onResourceStop'
+const SECOND_FORGER = 'phone'
 
 interface KitHarness {
   readonly ports: ClientPortsFake
@@ -172,7 +174,7 @@ describe('createClientKit: ask', () => {
     expect(shown?.confirm.owner).toBe(ASK_OWNER)
     expect(shown?.confirm.confirm.text).toBe(QUESTION)
     answerAsk(harness, true)
-    expect(traced(harness, ReportKind.ConfirmAsked)).toStrictEqual([{ askId: String(ASK_ID), outcome: AskOutcome.Confirmed }])
+    expect(traced(harness, ReportKind.ConfirmAsked)).toStrictEqual([{ askId: ASK_ID, outcome: AskOutcome.Confirmed }])
     expect(harness.ports.replies.attempts).toStrictEqual([])
   })
 
@@ -180,20 +182,20 @@ describe('createClientKit: ask', () => {
     const harness = tracingKit()
     harness.kit.serverCommand({ kind: CommandKind.Ask, askId: ASK_ID, text: QUESTION })
     answerAsk(harness, false)
-    expect(traced(harness, ReportKind.ConfirmAsked)).toStrictEqual([{ askId: String(ASK_ID), outcome: AskOutcome.Declined }])
+    expect(traced(harness, ReportKind.ConfirmAsked)).toStrictEqual([{ askId: ASK_ID, outcome: AskOutcome.Declined }])
   })
 
   it('writes a refused opening with the blocker as the reason', () => {
     const harness = tracingKit()
     harness.ports.game.setSituation({ pauseMenuActive: true })
     harness.kit.serverCommand({ kind: CommandKind.Ask, askId: ASK_ID, text: QUESTION })
-    expect(traced(harness, ReportKind.ConfirmAsked)).toStrictEqual([{ askId: String(ASK_ID), outcome: AskOutcome.Refused, reason: OpenBlocker.PauseMenu }])
+    expect(traced(harness, ReportKind.ConfirmAsked)).toStrictEqual([{ askId: ASK_ID, outcome: AskOutcome.Refused, reason: OpenBlocker.PauseMenu }])
   })
 
   it('writes a refused contract with the error code as the reason', () => {
     const harness = tracingKit()
     harness.kit.serverCommand({ kind: CommandKind.Ask, askId: ASK_ID, text: 'x'.repeat(TOO_LONG_QUESTION) })
-    expect(traced(harness, ReportKind.ConfirmAsked)).toMatchObject([{ askId: String(ASK_ID), outcome: AskOutcome.Refused, reason: ContractErrorCode.TooLong }])
+    expect(traced(harness, ReportKind.ConfirmAsked)).toMatchObject([{ askId: ASK_ID, outcome: AskOutcome.Refused, reason: ContractErrorCode.TooLong }])
   })
 })
 
@@ -239,6 +241,14 @@ describe('createClientKit: page messages and focus', () => {
     fromPage(harness, FromPage.Paused, { paused: true })
     harness.kit.selfStopping()
     expect(traced(harness, ReportKind.FocusApplied).at(-1)).toMatchObject({ focus: false, reason: FocusReleaseReason.KitStopping })
+  })
+
+  it('writes a forged local event as one ForgedCall line naming its caller, one per minute whoever forges it, and changes nothing else', () => {
+    const harness = tracingKit()
+    harness.kit.localEventForged(FORGED_EVENT, GARAGE_OWNER)
+    harness.kit.localEventForged(FORGED_EVENT, SECOND_FORGER)
+    expect(traced(harness, ReportKind.ForgedCall)).toStrictEqual([{ call: `${FORGED_EVENT} by ${GARAGE_OWNER}` }])
+    expect(traced(harness, ReportKind.FocusApplied)).toStrictEqual([])
   })
 
   it('sends the debug snapshot without the page once its wait has elapsed', () => {

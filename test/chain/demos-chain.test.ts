@@ -1,3 +1,4 @@
+import { ReplyKind } from '@openmemorykit/ui/contract'
 import { describe, expect, it } from 'vitest'
 import { DEMO_OWNERS } from '../../src/client/application/demos/demo-catalog'
 import { Intent } from '../../src/protocol/intents'
@@ -11,8 +12,6 @@ import { CHAIN_PLAYER, createChain, type Chain } from './chain-harness'
 const PLAYER = String(CHAIN_PLAYER)
 const PROMPT_HOLD_DONE_MS = 2000
 const TOAST_COUNT = 6
-const ONE_REPLY = 1
-const NO_REPLY = 0
 const RADIAL_SECTOR_COUNT = 5
 
 type DemoAction = (chain: Chain) => void
@@ -39,15 +38,24 @@ function holdThePrompt(chain: Chain): void {
   chain.settle()
 }
 
-const DEMO_ACTIONS: readonly (readonly [DemoName, DemoAction, number, number])[] = [
-  [DemoName.Radial, selectFirstRadialSector, ONE_REPLY, ONE_REPLY],
-  [DemoName.List, sendIntent(Intent.Confirm), ONE_REPLY, ONE_REPLY],
-  [DemoName.LongList, sendIntent(Intent.Confirm), ONE_REPLY, ONE_REPLY],
-  [DemoName.Form, sendIntent(Intent.Back), ONE_REPLY, ONE_REPLY],
-  [DemoName.Confirm, sendIntent(Intent.Back), ONE_REPLY, ONE_REPLY],
-  [DemoName.Keyboard, sendIntent(Intent.Back), ONE_REPLY, ONE_REPLY],
-  [DemoName.Toasts, () => undefined, NO_REPLY, NO_REPLY],
-  [DemoName.Prompt, holdThePrompt, ONE_REPLY, NO_REPLY],
+interface DemoExpectation {
+  readonly demo: DemoName
+  readonly act: DemoAction
+  readonly pageReplyKinds: readonly ReplyKind[]
+  readonly journalReplyKinds: readonly ReplyKind[]
+}
+
+const NO_REPLIES: readonly ReplyKind[] = []
+
+const DEMO_EXPECTATIONS: readonly DemoExpectation[] = [
+  { demo: DemoName.Radial, act: selectFirstRadialSector, pageReplyKinds: [ReplyKind.RadialSelected], journalReplyKinds: [ReplyKind.RadialSelected] },
+  { demo: DemoName.List, act: sendIntent(Intent.Confirm), pageReplyKinds: [ReplyKind.ValueChanged], journalReplyKinds: [ReplyKind.ValueChanged] },
+  { demo: DemoName.LongList, act: sendIntent(Intent.Confirm), pageReplyKinds: [ReplyKind.ItemSelected], journalReplyKinds: [ReplyKind.ItemSelected] },
+  { demo: DemoName.Form, act: sendIntent(Intent.Back), pageReplyKinds: [ReplyKind.PanelClosed], journalReplyKinds: [ReplyKind.PanelClosed] },
+  { demo: DemoName.Confirm, act: sendIntent(Intent.Back), pageReplyKinds: [ReplyKind.ConfirmAnswered], journalReplyKinds: [ReplyKind.ConfirmAnswered] },
+  { demo: DemoName.Keyboard, act: sendIntent(Intent.Back), pageReplyKinds: [ReplyKind.PanelClosed], journalReplyKinds: [ReplyKind.PanelClosed] },
+  { demo: DemoName.Toasts, act: () => undefined, pageReplyKinds: NO_REPLIES, journalReplyKinds: NO_REPLIES },
+  { demo: DemoName.Prompt, act: holdThePrompt, pageReplyKinds: NO_REPLIES, journalReplyKinds: [ReplyKind.PromptCompleted] },
 ]
 
 function demoChain(demo: DemoName): Chain {
@@ -57,24 +65,31 @@ function demoChain(demo: DemoName): Chain {
   return chain
 }
 
-function demoReplyReports(chain: Chain): readonly object[] {
-  return chain.reportsToServer.filter((report) => report.kind === ReportKind.DemoReply)
+function journalReplyKinds(chain: Chain): readonly ReplyKind[] {
+  return chain.reportsToServer.flatMap((report) => (report.kind === ReportKind.DemoReply ? [report.data.reply] : []))
 }
 
 describe('client, page and server chain on the eight demos', () => {
+  it('carries every server command through the net event schemas, which reject none', () => {
+    const chain = demoChain(DemoName.Radial)
+    selectFirstRadialSector(chain)
+    expect(chain.server.clients.sentTo(CHAIN_PLAYER).length).toBeGreaterThan(0)
+    expect(chain.rejectedEvents).toStrictEqual([])
+  })
+
   it('boots the page once after its ready, with the session token on every page message', () => {
     const chain = createChain()
     expect(chain.client.nui.boots).toHaveLength(1)
     expect(chain.reportsToServer.filter((report) => report.kind === ReportKind.ForgedCall)).toStrictEqual([])
   })
 
-  it.each(DEMO_ACTIONS)('plays demo %s and answers its replies in the journal, never through a resource', (demo, act, journalReplies, pageReplies) => {
+  it.each(DEMO_EXPECTATIONS)('plays demo $demo and answers its replies in the journal, never through a resource', ({ demo, act, pageReplyKinds, journalReplyKinds: expectedJournalKinds }) => {
     const chain = demoChain(demo)
     act(chain)
     expect(chain.client.replies.attempts).toStrictEqual([])
     expect(chain.pageReplies.every((reply) => DEMO_OWNERS.has(reply.owner))).toBe(true)
-    expect(chain.pageReplies).toHaveLength(pageReplies)
-    expect(demoReplyReports(chain)).toHaveLength(journalReplies)
+    expect(chain.pageReplies.map((reply) => reply.reply.kind)).toStrictEqual(pageReplyKinds)
+    expect(journalReplyKinds(chain)).toStrictEqual(expectedJournalKinds)
     expect(chain.reportsToServer.filter((report) => report.kind === ReportKind.ReplyUndelivered)).toStrictEqual([])
     expect(chain.reportsToServer.filter((report) => report.kind === ReportKind.ContractRefused || report.kind === ReportKind.CallLimited)).toStrictEqual([])
   })

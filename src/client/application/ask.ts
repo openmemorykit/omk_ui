@@ -26,17 +26,17 @@ function refusalReason(errors: readonly ContractError[]): RefusalReason {
   return first.code === ContractErrorCode.OpenBlocked && isOpenBlocker(first.detail) ? first.detail : first.code
 }
 
-function traceAskOutcome(context: UseCaseContext, askId: string, outcome: AskOutcome, reason?: RefusalReason): void {
+function traceAskOutcome(context: UseCaseContext, askId: number, outcome: AskOutcome, reason?: RefusalReason): void {
   const data = reason === undefined ? { askId, outcome } : { askId, outcome, reason }
   traceLine(context.ports, context.store, { at: context.ports.clock.now(), kind: ReportKind.ConfirmAsked, data })
 }
 
 export function askQuestion(context: UseCaseContext, askId: number, text: string): void {
   const result = handleContractCall(context, KitExport.Confirm, ASK_OWNER, [askConfirm(askId, text)])
-  if (result.status === CallStatus.Refused) traceAskOutcome(context, String(askId), AskOutcome.Refused, refusalReason(result.errors))
+  if (result.status === CallStatus.Refused) traceAskOutcome(context, askId, AskOutcome.Refused, refusalReason(result.errors))
 }
 
 export function traceAskAnswer(context: UseCaseContext, reply: Reply): void {
   if (reply.kind !== ReplyKind.ConfirmAnswered) return
-  traceAskOutcome(context, reply.confirmId, reply.confirmed ? AskOutcome.Confirmed : AskOutcome.Declined)
+  traceAskOutcome(context, Number(reply.confirmId), reply.confirmed ? AskOutcome.Confirmed : AskOutcome.Declined)
 }
