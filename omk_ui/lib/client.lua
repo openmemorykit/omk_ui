@@ -453,7 +453,7 @@ local QUEUED_REPLY_DISPATCHERS = {
     if registration == nil then unknownTarget(item.reply.kind, item.reply.entryId) else runHandler(registration.onSelect, item.reply.childId) end
   end,
   [ReplyKind.PromptCompleted] = function(item)
-    local registration = storeTake(prompts, item.reply.promptId)
+    local registration = prompts.values[item.reply.promptId]
     if registration == nil then unknownTarget(item.reply.kind, item.reply.promptId) else runHandler(registration.onComplete) end
   end,
 }
