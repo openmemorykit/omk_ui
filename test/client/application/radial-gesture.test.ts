@@ -104,14 +104,18 @@ describe('radialPress, the keyboard command', () => {
     expect(linesOf(store, ReportKind.OpenRefused).map((line) => line.data)).toStrictEqual([{ reason: OpenBlocker.NoRadialEntry }])
   })
 
-  it('counts the identical refusals instead of silencing them, and says so once the minute has passed', () => {
+  it('counts the identical refusals instead of silencing them, and writes the count to the trace with the next refusal', () => {
     const ports = watchedPorts()
     const store = storeWith()
     Array.from({ length: FIVE_PRESSES }).forEach(() => radialPress(ports, store, INPUT))
     expect(linesOf(store, ReportKind.OpenRefused)).toHaveLength(1)
     ports.clock.advance(ONE_LINE_PER_MINUTE_MS)
     radialPress(ports, store, INPUT)
-    expect(ports.console.printed).toStrictEqual([`[omk_ui] ${ReportKind.OpenRefused} {"reason":"${OpenBlocker.NoRadialEntry}"} ×${FIVE_PRESSES - 1}`])
+    expect(linesOf(store, ReportKind.OpenRefused).map((line) => line.data)).toStrictEqual([
+      { reason: OpenBlocker.NoRadialEntry },
+      { reason: OpenBlocker.NoRadialEntry, repeats: FIVE_PRESSES - 1 },
+      { reason: OpenBlocker.NoRadialEntry },
+    ])
   })
 
   it('lets a passenger open', () => {

@@ -49,14 +49,18 @@ describe('openPanel and confirm blockers', () => {
     expect(tracedOfKind(harness, ReportKind.OpenRefused)[0]?.data).toStrictEqual({ reason: blocker, owner: FixtureOwner.Whitelist })
   })
 
-  it('counts the identical refusals of one owner, and says so once the minute has passed', () => {
+  it('counts the identical refusals of one owner, and writes the count to the trace with the next refusal', () => {
     const harness = createReadyHarness()
     harness.ports.game.setSituation({ screenFaded: true })
     Array.from({ length: FIVE_CALLS }).forEach(() => call(harness, KitExport.OpenPanel, FixtureOwner.Whitelist, LIST_PANEL))
     expect(tracedOfKind(harness, ReportKind.OpenRefused)).toHaveLength(1)
     harness.ports.clock.advance(ONE_LINE_PER_MINUTE_MS)
     call(harness, KitExport.OpenPanel, FixtureOwner.Whitelist, LIST_PANEL)
-    expect(harness.ports.console.printed).toStrictEqual([`[omk_ui] ${ReportKind.OpenRefused} {"reason":"${OpenBlocker.ScreenFaded}","owner":"${FixtureOwner.Whitelist}"} ×${FIVE_CALLS - 1}`])
+    expect(tracedOfKind(harness, ReportKind.OpenRefused).map((line) => line.data)).toStrictEqual([
+      { reason: OpenBlocker.ScreenFaded, owner: FixtureOwner.Whitelist },
+      { reason: OpenBlocker.ScreenFaded, owner: FixtureOwner.Whitelist, repeats: FIVE_CALLS - 1 },
+      { reason: OpenBlocker.ScreenFaded, owner: FixtureOwner.Whitelist },
+    ])
   })
 
   it('keeps the refusals of two owners apart', () => {

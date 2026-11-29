@@ -17,14 +17,19 @@ function pressRadial(chain: Chain, times: number): void {
 }
 
 describe('chain on an opening refused again and again', () => {
-  it('journals one refusal line for five identical presses, then counts the four others on the console', () => {
+  it('journals one refusal line for five identical presses, then the count of the four others, on the server', () => {
     const chain = createChain()
     chain.command(OmkSubcommand.Trace, 'on', PLAYER)
     pressRadial(chain, FIVE_PRESSES)
     expect(chain.reportsToServer.filter((report) => report.kind === ReportKind.OpenRefused).map((report) => report.data)).toStrictEqual([{ reason: OpenBlocker.NoRadialEntry }])
-    expect(chain.client.console.printed).toStrictEqual([])
     chain.client.clock.advance(ONE_LINE_PER_MINUTE_MS)
     pressRadial(chain, 1)
-    expect(chain.client.console.printed).toStrictEqual([`[omk_ui] ${ReportKind.OpenRefused} {"reason":"${OpenBlocker.NoRadialEntry}"} ×${REPEATED_PRESSES}`])
+    expect(chain.reportsToServer.filter((report) => report.kind === ReportKind.OpenRefused).map((report) => report.data)).toStrictEqual([
+      { reason: OpenBlocker.NoRadialEntry },
+      { reason: OpenBlocker.NoRadialEntry, repeats: REPEATED_PRESSES },
+      { reason: OpenBlocker.NoRadialEntry },
+    ])
+    expect(chain.server.console.lines.some((line) => line.includes(`repeats=${REPEATED_PRESSES}`))).toBe(true)
+    expect(chain.client.console.printed).toStrictEqual([])
   })
 })

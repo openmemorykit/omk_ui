@@ -9,6 +9,8 @@ import { IDLE_GESTURE, type GestureState } from '../domain/open-gesture'
 import { EMPTY_REGISTRY, type RegistryState } from '../domain/owner-registry'
 import type { PadSnapshotState } from '../domain/pad-snapshot'
 import { NO_GUARD, type ReleaseGuard } from '../domain/release-guard'
+import type { ReportPayload } from '../../shared/report/report-envelope'
+import type { ReportKind } from '../../shared/report/report-kind'
 import { EMPTY_TRACE, type TraceBuffer } from '../domain/trace-buffer'
 
 export interface LastIntent {
@@ -29,11 +31,18 @@ export interface PageLink {
   readonly queuedNotifications: readonly OwnedNotification[]
 }
 
+export interface RefusalSeries {
+  readonly key: string
+  readonly refusal: ReportPayload<typeof ReportKind.OpenRefused>
+  readonly startedAt: number
+  readonly repeats: number
+}
+
 export interface TraceState {
   readonly active: boolean
   readonly buffer: TraceBuffer
   readonly lastLimitedAt: ReadonlyMap<string, number>
-  readonly repeats: ReadonlyMap<string, number>
+  readonly refusalSeries: RefusalSeries | null
 }
 
 export interface ClientSession {
@@ -69,7 +78,7 @@ export const EMPTY_PAGE_LINK: PageLink = Object.freeze({
   queuedNotifications: Object.freeze([]),
 })
 
-export const INACTIVE_TRACE: TraceState = Object.freeze({ active: false, buffer: EMPTY_TRACE, lastLimitedAt: new Map<string, number>(), repeats: new Map<string, number>() })
+export const INACTIVE_TRACE: TraceState = Object.freeze({ active: false, buffer: EMPTY_TRACE, lastLimitedAt: new Map<string, number>(), refusalSeries: null })
 
 export const INITIAL_CLIENT_SESSION: ClientSession = Object.freeze({
   registry: EMPTY_REGISTRY,
