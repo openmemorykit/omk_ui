@@ -27,5 +27,6 @@ export const ReportKind = {
   Snapshot: 'snapshot',
   ConfirmAsked: 'confirmAsked',
   DemoReply: 'demoReply',
+  Intent: 'intent',
 } as const
 export type ReportKind = ValueOf<typeof ReportKind>

@@ -12,7 +12,7 @@ import {
   STACK_MAX_DEPTH,
 } from '@openmemorykit/ui/contract'
 import { PAGE_ERROR_STACK_MAX_BYTES } from '../../protocol/from-page'
-import { Modality } from '../../protocol/intents'
+import { InputSource, Intent, Modality } from '../../protocol/intents'
 import { NAMESPACED_ID_MAX_LENGTH, OWNER_MAX_LENGTH } from '../../protocol/namespaced-id'
 import { PromptState, UiMode } from '../../protocol/page-vocabulary'
 import { JsonObjectSchema } from './json-value'
@@ -71,7 +71,7 @@ export const ReportPayloadSchema = {
   [ReportKind.LongPressView]: ownStrictObject({ context: Count, before: Count, actual: Count }),
   [ReportKind.ReleaseGuard]: ownStrictObject({ active: Flag, guard: Text }),
   [ReportKind.TextEntry]: ownStrictObject({ active: Flag }),
-  [ReportKind.OpenRefused]: ownStrictObject({ reason: oneOf(OpenBlocker), owner: v.exactOptional(Owner) }),
+  [ReportKind.OpenRefused]: ownStrictObject({ reason: oneOf(OpenBlocker), owner: v.exactOptional(Owner), repeats: v.exactOptional(Count) }),
   [ReportKind.ContractRefused]: ownStrictObject({ owner: Owner, errors: v.pipe(v.array(ReportedErrorSchema), v.maxLength(MAX_REPORTED_ERRORS)) }),
   [ReportKind.UnknownField]: ownStrictObject({ owner: Owner, path: Path }),
   [ReportKind.CallLimited]: ownStrictObject({ owner: Owner, call: Text, code: oneOf(ContractErrorCode) }),
@@ -89,4 +89,5 @@ export const ReportPayloadSchema = {
   }),
   [ReportKind.ConfirmAsked]: ownStrictObject({ askId: RequestIdentifierSchema, outcome: oneOf(AskOutcome), reason: v.exactOptional(v.picklist([...Object.values(OpenBlocker), ...Object.values(ContractErrorCode)])) }),
   [ReportKind.DemoReply]: ownStrictObject({ owner: Owner, reply: oneOf(ReplyKind) }),
+  [ReportKind.Intent]: ownStrictObject({ intent: oneOf(Intent), source: oneOf(InputSource), seq: Count }),
 } as const satisfies Readonly<Record<ReportKind, v.GenericSchema>>

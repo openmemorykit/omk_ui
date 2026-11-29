@@ -20,6 +20,10 @@ describe('report kind', () => {
     expect(ReportKind.DemoReply).toBe(DEMO_REPLY)
   })
 
+  it('carries the intents the client sends to the page, added by the 7b task', () => {
+    expect(ReportKind.Intent).toBe('intent')
+  })
+
   it('names each value after its member in camel case', () => {
     for (const [member, value] of Object.entries(ReportKind)) {
       expect(value).toBe(member.charAt(0).toLowerCase() + member.slice(1))

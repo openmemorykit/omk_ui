@@ -1,5 +1,5 @@
 import { ContractErrorCode, OpenBlocker, ReplyKind } from '@openmemorykit/ui/contract'
-import { Modality } from '../../src/protocol/intents'
+import { InputSource, Intent, Modality } from '../../src/protocol/intents'
 import { PromptState, UiMode } from '../../src/protocol/page-vocabulary'
 import { ReportKind } from '../../src/shared/report/report-kind'
 import { AskOutcome } from '../../src/shared/report/report-payloads'
@@ -34,6 +34,7 @@ export const PAYLOAD_SAMPLES = deepFrozen({
   [ReportKind.Snapshot]: { client: { mode: UiMode.Idle }, page: null, owners: [{ owner: 'garage', radialEntries: 1, panels: 2, prompts: 0, confirms: 0 }] },
   [ReportKind.ConfirmAsked]: { askId: 3, outcome: AskOutcome.Confirmed },
   [ReportKind.DemoReply]: { owner: 'omk_ui_demo_whitelist', reply: ReplyKind.RadialSelected },
+  [ReportKind.Intent]: { intent: Intent.Confirm, source: InputSource.Pad, seq: 7 },
 }) satisfies Readonly<Record<ReportKind, object>>
 
 export interface SampleReport { readonly kind: ReportKind; readonly at: number; readonly data: object }
