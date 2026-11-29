@@ -2,7 +2,7 @@ import { installNatives, type NativeRecorder } from '@openmemorykit/core/testing
 import { ContractVersion, IconName } from '@openmemorykit/ui/contract'
 import { vi } from 'vitest'
 import { FromPage } from '../../../src/protocol/from-page'
-import type { NetEvent } from '../../../src/shared/net/net-events'
+import { NetEvent } from '../../../src/shared/net/net-events'
 
 export const RESOURCE_NAME = 'omk_ui'
 export const KIT_VERSION = '9.9.9-test'
@@ -136,7 +136,7 @@ export function triggerLocalEvent(client: StartedClient, caller: string, event: 
 }
 
 export function reportKinds(client: StartedClient): readonly unknown[] {
-  return client.natives.callsOf('emitNet').map(([, envelope]) => (envelope as { readonly kind: unknown }).kind)
+  return client.natives.callsOf('emitNet').filter(([name]) => name === NetEvent.Report).map(([, envelope]) => (envelope as { readonly kind: unknown }).kind)
 }
 
 export function becomeReady(client: StartedClient): void {

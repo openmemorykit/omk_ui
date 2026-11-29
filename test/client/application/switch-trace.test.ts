@@ -64,7 +64,7 @@ describe('switchTrace', () => {
     const ports = watchedPorts()
     const store = storeWith()
     traceLine(ports, store, FIRST_LINE)
-    const brokenServer = { ...ports, server: { report: (): never => { throw new Error('offline') } } }
+    const brokenServer = { ...ports, server: { announceReady: () => undefined, report: (): never => { throw new Error('offline') } } }
     expect(() => switchTrace(brokenServer, store, true)).not.toThrow()
     expect(store.read().trace.active).toBe(true)
   })

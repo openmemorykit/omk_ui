@@ -2,7 +2,7 @@ import { createClientEvents, createServerEvents, isPlayerSource, type ClientEven
 import { createEventBus, createSerializationFake, EmptyTableShape, type EventBus } from '@openmemorykit/core/testing'
 import type { Reply } from '@openmemorykit/ui/contract'
 import { createClientKit, type ClientKit } from '../../src/client/application/client-kit'
-import type { NuiPort, ServerChannel } from '../../src/client/application/ports'
+import type { NuiPort } from '../../src/client/application/ports'
 import { createUiStore } from '../../src/page/application/ui-store'
 import type { UiStore } from '../../src/page/application/ports'
 import { FromPage, type FromPageMessage } from '../../src/protocol/from-page'
@@ -19,6 +19,7 @@ import english from '../../omk_ui/locales/en.json'
 import french from '../../omk_ui/locales/fr.json'
 import { createClientPortsFake, type ClientPortsFake } from '../client/fakes/client-ports-fake'
 import { createNuiFake } from '../client/fakes/nui-fake'
+import type { ServerChannelFake } from '../client/fakes/server-channel-fake'
 import { createFakes, type Fakes } from '../page/application/fakes'
 import { createServerPortsFake, type ServerPortsFake } from '../server/fakes/server-ports-fake'
 
@@ -44,6 +45,7 @@ export interface Chain {
   readonly reportsToServer: ReportEnvelope[]
   readonly replyLines: string[]
   readonly rejectedEvents: RejectedEvent[]
+  readonly readySources: number[]
   settle(): void
   command(subcommand: OmkSubcommand, ...args: readonly string[]): readonly string[]
   holdPageMessages(type: FromPage): void
@@ -81,8 +83,16 @@ function forwardingNui(queues: Queues): NuiPort & ReturnType<typeof createNuiFak
   }
 }
 
-function reportingServerChannel(queues: Queues, reports: ReportEnvelope[], send: (envelope: ReportEnvelope) => void): ServerChannel & { readonly reports: readonly ReportEnvelope[] } {
+function reportingServerChannel(queues: Queues, reports: ReportEnvelope[], send: (envelope: ReportEnvelope) => void, announceReady: () => void): ServerChannelFake {
+  let readyAnnouncements = 0
   return {
+    announceReady() {
+      readyAnnouncements += 1
+      announceReady()
+    },
+    get readyAnnouncements() {
+      return readyAnnouncements
+    },
     report(envelope) {
       reports.push(envelope)
       if (!queues.heldFlows.has(HeldFlow.Reports)) send(envelope)
@@ -170,11 +180,12 @@ export function createChain(): Chain {
   const replyLines: string[] = []
   const pageReplies: PageReply[] = []
   const rejectedEvents: RejectedEvent[] = []
+  const readySources: number[] = []
   const bus = createEventBus(createSerializationFake(EmptyTableShape.List))
   const clientEvents = createClientEvents(CLIENT_EVENT_SCHEMAS, bus.client(CHAIN_PLAYER), (rejected) => void rejectedEvents.push(rejected))
   const serverEvents = createServerEvents(SERVER_EVENT_SCHEMAS, bus.server(), (rejected) => void rejectedEvents.push(rejected))
   const base = createClientPortsFake(CLIENT_START_AT)
-  const client: ClientPortsFake = { ...base, nui: forwardingNui(queues), server: reportingServerChannel(queues, reportsToServer, (envelope) => clientEvents.emitToServer(NetEvent.Report, envelope)) }
+  const client: ClientPortsFake = { ...base, nui: forwardingNui(queues), server: reportingServerChannel(queues, reportsToServer, (envelope) => clientEvents.emitToServer(NetEvent.Report, envelope), () => clientEvents.emitToServer(NetEvent.ClientReady, undefined)) }
   const serverBase = serverPorts()
   const server: ServerPortsFake = { ...serverBase, clients: recordingClientChannel(serverBase.clients, serverEvents) }
   const page = createFakes()
@@ -186,6 +197,11 @@ export function createChain(): Chain {
     if (!isPlayerSource(source)) return
     server.clock.advance(REPORT_REFILL_MS)
     serverKit.report(source, raw)
+  })
+  bus.server().onFromClient(NetEvent.ClientReady, (_payload, source) => {
+    if (!isPlayerSource(source)) return
+    readySources.push(source)
+    serverKit.clientReady(source)
   })
   const wiring: Wiring = { queues, store, page, bus, kit, pageReplies }
   serverKit.started()
@@ -202,6 +218,7 @@ export function createChain(): Chain {
     reportsToServer,
     replyLines,
     rejectedEvents,
+    readySources,
     settle: () => settle(wiring),
     command(subcommand, ...args) {
       const lines: string[] = []
