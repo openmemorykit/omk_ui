@@ -5,9 +5,10 @@ import { registerResourceStop, RESOURCE_STOP_EVENT, ResourceStopOperation, type 
 const KIT = 'omk_ui'
 const OTHER = 'garage'
 const NUMERIC_NAME = 7
+const ENGINE_CALLERS: readonly unknown[] = [null, undefined, '']
 const ENGINE_CALLER = ''
-const FORGING_CALLERS = [OTHER, KIT]
-const UNEXPECTED_CALLERS: readonly [string, unknown][] = [['null', null], ['undefined', undefined], ['a number', NUMERIC_NAME], ['a table', {}], ['a boolean', false], ['a function', () => ENGINE_CALLER]]
+const FORGING_CALLERS = [OTHER, KIT, 'cheater']
+const UNEXPECTED_CALLERS: readonly [string, unknown][] = [['zero', 0], ['true', true], ['a table', {}], ['a list', []]]
 const UNKNOWN_CALLER = '-'
 
 type StopListener = (name: unknown) => void
@@ -104,8 +105,8 @@ describe('registerResourceStop', () => {
     expect(onFailure).toHaveBeenCalledWith(ResourceStopOperation.Event, failure)
   })
 
-  it('trusts a stop triggered by the engine, with an empty invoking resource, for the kit and for another resource', () => {
-    install({ GetInvokingResource: () => ENGINE_CALLER })
+  it.each(ENGINE_CALLERS)('trusts a stop triggered by the engine, with invoking resource %j, for the kit and for another resource', (caller) => {
+    install({ GetInvokingResource: () => caller })
     const handlers = handlersSpy()
     registerResourceStop(handlers, vi.fn())
     stop(KIT)

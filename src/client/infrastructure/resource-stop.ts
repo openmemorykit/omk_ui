@@ -14,7 +14,7 @@ const UNKNOWN_CALLER = '-'
 
 function forgingCaller(): string | null {
   const caller: unknown = GetInvokingResource()
-  if (caller === STOP_TRIGGERED_BY_ENGINE) return null
+  if (caller === null || caller === undefined || caller === STOP_TRIGGERED_BY_ENGINE) return null
   return typeof caller === 'string' ? caller : UNKNOWN_CALLER
 }
 
