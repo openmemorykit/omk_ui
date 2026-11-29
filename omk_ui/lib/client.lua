@@ -52,6 +52,9 @@ local FormOutcome = OmkUi.FormOutcome
 local ContractErrorCode = OmkUi.ContractErrorCode
 local SdkWarningKind = OmkUi.SdkWarningKind
 
+-- A resource that replaces a base function in its own environment must not change how replies are read.
+local type, rawget, rawlen, next, pcall, tostring = type, rawget, rawlen, next, pcall, tostring
+
 local KIT_RESOURCE = 'omk_ui'
 local REPLY_EXPORT = 'omk_ui_reply'
 local KIT_READY_EVENT = 'omk_ui:ready'
@@ -66,6 +69,7 @@ local KitQuery = { Version = 'version' }
 local LuaType = { Table = 'table', String = 'string', Number = 'number', Boolean = 'boolean' }
 local ClaimKind = { Claimed = 'claimed', Evicted = 'evicted', Missing = 'missing' }
 local LineKind = { ForgedCall = 'forgedCall', HandlerFailed = 'handlerFailed', Refused = 'refused' }
+local FormResultKey = { Outcome = 'outcome', KeepOpen = 'keepOpen', FieldErrors = 'fieldErrors', Message = 'message' }
 local FieldCheck = {
   Identifier = 'identifier', OptionalIdentifier = 'optionalIdentifier', SubmissionId = 'submissionId',
   Flag = 'flag', FieldValues = 'fieldValues', FieldValue = 'fieldValue', CloseReason = 'closeReason',
@@ -92,6 +96,13 @@ local ONCE_PER_MINUTE_MS = 60000
 local SAFE_INTEGER_MAX = 9007199254740991
 local IDENTIFIER_PATTERN = '^[a-z0-9][a-z0-9_.:%-]*$'
 local IDENTIFIER_MAX_LENGTH = 64
+local RESERVED_NAMES = { constructor = true, prototype = true, __proto__ = true }
+local FIELD_VALUE_MAX_LENGTH = 500
+local DESCRIPTION_MAX_LENGTH = 240
+local UTF8_MAX_BYTES = 4
+local CONTRACT_ERROR_PATH_MAX_LENGTH = 256
+local CONTRACT_ERROR_DETAIL_MAX_LENGTH = 1024
+local RADIAL_COPY_DEPTH_MAX = 4
 local LINE_PREFIX = '[omk_ui sdk]'
 local LINE_DETAIL_MAX_LENGTH = 200
 local NEUTRAL_CHARACTER = ' '
@@ -121,7 +132,6 @@ local function valueSet(vocabulary)
 end
 
 local CLOSE_REASONS = valueSet(CloseReason)
-local FORM_OUTCOMES = valueSet(FormOutcome)
 local CONTRACT_ERROR_CODES = valueSet(ContractErrorCode)
 
 -- State ----------------------------------------------------------------------
@@ -239,6 +249,8 @@ local function clearPanelInstances()
   storeClear(panelInstances)
   evictedCounts, closedEntries = {}, {}
 end
+-- Queue and threads ----------------------------------------------------------
+-- Console lines
 
 local function isHiddenCodepoint(codepoint)
   if codepoint < 0x20 or (codepoint >= 0x7F and codepoint <= 0x9F) then return true end
@@ -256,7 +268,8 @@ end
 -- Bytes outside a UTF-8 sequence never match utf8.charpattern: they are dropped.
 local function neutralized(text)
   local characters = {}
-  for character in string.gmatch(text, utf8.charpattern) do table.insert(characters, printableCharacter(character)) end
+  local bounded = string.sub(text, 1, LINE_DETAIL_MAX_LENGTH * UTF8_MAX_BYTES)
+  for character in string.gmatch(bounded, utf8.charpattern) do table.insert(characters, printableCharacter(character)) end
   local printable = string.gsub(table.concat(characters), COLOUR_CODE_PATTERN, NEUTRAL_COLOUR_CODE)
   local cut = utf8.offset(printable, LINE_DETAIL_MAX_LENGTH + 1)
   return cut == nil and printable or string.sub(printable, 1, cut - 1)
@@ -297,15 +310,19 @@ local function printRefusal(exportName, errors)
   for _, contractError in ipairs(errors) do table.insert(described, describeError(contractError)) end
   printLine(string.format('%s %s', LineKind.Refused, exportName), table.concat(described, ', '))
 end
-
--- Queue and threads ----------------------------------------------------------
+-- Handlers and threads
 -- Each reply gets a thread of its own, created in the order of reception: a handler
 -- that waits (confirm, a server round trip in onSubmit) never holds back the next one.
+
+local function describedProblem(problem)
+  local described, text = pcall(tostring, problem)
+  return described and type(text) == LuaType.String and text or NO_ERROR
+end
 
 local function runHandler(handler, ...)
   if handler == nil then return end
   local succeeded, problem = pcall(handler, ...)
-  if not succeeded then printLine(LineKind.HandlerFailed, tostring(problem)) end
+  if not succeeded then printLine(LineKind.HandlerFailed, describedProblem(problem)) end
 end
 
 local function runHandlerInThread(handler, ...)
@@ -337,8 +354,10 @@ local function clearReplyQueue()
   replyQueue.generation = replyQueue.generation + 1
   replyQueue.pending = 0
 end
-
 -- Dispatch -------------------------------------------------------------------
+-- Reading received data
+-- A received value is hostile until read: closed lists, rawget and next only, so that no
+-- metamethod of a received table ever runs; unknown fields are left out of the copy.
 
 local function countKeys(raw, limit)
   local count, key = 0, next(raw)
@@ -366,7 +385,8 @@ local function readContractError(raw)
   if type(raw) ~= LuaType.Table then return nil end
   local path, code, detail = rawget(raw, 'path'), rawget(raw, 'code'), rawget(raw, 'detail')
   if type(path) ~= LuaType.String or type(code) ~= LuaType.String or not CONTRACT_ERROR_CODES[code] then return nil end
-  if detail ~= nil and type(detail) ~= LuaType.String then return nil end
+  if #path > CONTRACT_ERROR_PATH_MAX_LENGTH then return nil end
+  if detail ~= nil and (type(detail) ~= LuaType.String or #detail > CONTRACT_ERROR_DETAIL_MAX_LENGTH) then return nil end
   return { path = path, code = code, detail = detail }
 end
 
@@ -378,6 +398,127 @@ local function readCallResult(answer)
   local errors = readList(rawget(answer, 'errors'), MAX_REPORTED_ERRORS, readContractError)
   return errors and { status = CallStatus.Refused, errors = errors } or nil
 end
+local function readNumber(value)
+  if type(value) == LuaType.Number and value == value then return value end
+  return nil
+end
+
+local function readKitVersion(answer)
+  if type(answer) ~= LuaType.Table then return nil end
+  local kit, contract = rawget(answer, 'kit'), rawget(answer, 'contract')
+  if type(kit) ~= LuaType.String then return nil end
+  local single = readNumber(contract)
+  if single ~= nil then return { kit = kit, contract = { single } } end
+  local versions = readList(contract, CONTRACT_VERSIONS_MAX, readNumber)
+  return versions and { kit = kit, contract = versions } or nil
+end
+
+-- The pattern admits ASCII only, so the byte length is the length in characters.
+local function readIdentifier(value)
+  if type(value) ~= LuaType.String then return nil, ContractErrorCode.WrongType end
+  if #value > IDENTIFIER_MAX_LENGTH or string.find(value, IDENTIFIER_PATTERN) == nil or RESERVED_NAMES[value] then
+    return nil, ContractErrorCode.BadIdentifier
+  end
+  return value
+end
+
+-- The byte length is measured first, so that no text is walked beyond what its length allows.
+local function textReader(maxLength)
+  return function(value)
+    if type(value) ~= LuaType.String then return nil, ContractErrorCode.WrongType end
+    if #value > maxLength * UTF8_MAX_BYTES then return nil, ContractErrorCode.TooLong end
+    local length = utf8.len(value)
+    if length == nil or length > maxLength then return nil, ContractErrorCode.TooLong end
+    return value
+  end
+end
+
+local readFieldText = textReader(FIELD_VALUE_MAX_LENGTH)
+local readDescription = textReader(DESCRIPTION_MAX_LENGTH)
+
+local function readFlag(value)
+  if type(value) ~= LuaType.Boolean then return nil, ContractErrorCode.WrongType end
+  return value
+end
+
+local function readFieldValue(value)
+  local valueType = type(value)
+  if valueType == LuaType.String then return readFieldText(value) end
+  if valueType == LuaType.Boolean then return value end
+  if valueType == LuaType.Number and value == value then return value end
+  return nil, ContractErrorCode.WrongType
+end
+
+local function recordReader(readValue)
+  return function(raw)
+    if type(raw) ~= LuaType.Table then return nil, ContractErrorCode.WrongType end
+    local record, count = {}, 0
+    local key, value = next(raw)
+    while key ~= nil do
+      count = count + 1
+      if count > PANEL_MAX_ITEMS then return nil, ContractErrorCode.TooMany end
+      local identifier, keyProblem = readIdentifier(key)
+      local readValueOf, valueProblem = readValue(value)
+      if identifier == nil or valueProblem ~= nil then return nil, keyProblem or valueProblem end
+      record[identifier] = readValueOf
+      key, value = next(raw, key)
+    end
+    return record
+  end
+end
+
+local readFieldValues = recordReader(readFieldValue)
+local readFieldErrors = recordReader(readDescription)
+
+local function readSubmissionId(value)
+  local integer = type(value) == LuaType.Number and math.tointeger(value) or nil
+  if integer == nil then return nil, ContractErrorCode.WrongType end
+  if integer < 0 or integer > SAFE_INTEGER_MAX then return nil, ContractErrorCode.OutOfRange end
+  return integer
+end
+
+local FIELD_READERS = {
+  [FieldCheck.Identifier] = readIdentifier,
+  [FieldCheck.OptionalIdentifier] = function(value)
+    if value == nil then return nil end
+    return readIdentifier(value)
+  end,
+  [FieldCheck.SubmissionId] = readSubmissionId,
+  [FieldCheck.Flag] = readFlag,
+  [FieldCheck.FieldValue] = readFieldValue,
+  [FieldCheck.FieldValues] = readFieldValues,
+  [FieldCheck.CloseReason] = function(value)
+    if type(value) ~= LuaType.String or not CLOSE_REASONS[value] then return nil, ContractErrorCode.UnknownValue end
+    return value
+  end,
+}
+-- What onSubmit returns is read like a reply, against FormResultSchema: strict keys, bounded texts.
+local FORM_RESULT_READERS = {
+  [FormOutcome.Accepted] = { [FormResultKey.KeepOpen] = readFlag },
+  [FormOutcome.Rejected] = { [FormResultKey.FieldErrors] = readFieldErrors, [FormResultKey.Message] = readDescription },
+}
+
+local function readFormResult(raw)
+  if type(raw) ~= LuaType.Table then return nil end
+  local outcome = rawget(raw, FormResultKey.Outcome)
+  local readers = FORM_RESULT_READERS[outcome]
+  if readers == nil then return nil end
+  local result = { [FormResultKey.Outcome] = outcome }
+  local key, value = next(raw)
+  while key ~= nil do
+    if key ~= FormResultKey.Outcome then
+      local readField = readers[key]
+      if readField == nil then return nil end
+      local checked, problem = readField(value)
+      if problem ~= nil then return nil end
+      result[key] = checked
+    end
+    key, value = next(raw, key)
+  end
+  return result
+end
+
+-- Calling the kit
 
 local function unreadableCallResult()
   printLine(SdkWarningKind.InvalidCallResult, CALL_RESULT_DETAIL)
@@ -401,6 +542,7 @@ end
 local function isDone(result)
   return result.status == CallStatus.Done
 end
+-- Settling replies
 
 local function unknownTarget(kind, identifier)
   printLine(SdkWarningKind.UnknownTarget, string.format('%s:%s', kind, identifier))
@@ -411,18 +553,12 @@ local function withPanelTarget(item, use)
   if target ~= nil and hasPanelInstance(reply.panelId, target) then use(target) else unknownTarget(reply.kind, reply.panelId) end
 end
 
-local function isReadableFormResult(result)
-  return type(result) == LuaType.Table and FORM_OUTCOMES[result.outcome] == true
-end
-
-local function readableFormResultOf(onSubmit, values)
-  local result = onSubmit(values)
-  if isReadableFormResult(result) then return result end
-  return nil
+local function formResultOf(onSubmit, values)
+  return readFormResult(onSubmit(values))
 end
 
 local function settledFormResult(entry, panelId, values)
-  local succeeded, result = pcall(readableFormResultOf, entry.onSubmit, values)
+  local succeeded, result = pcall(formResultOf, entry.onSubmit, values)
   if succeeded and result ~= nil then return result end
   printLine(SdkWarningKind.SubmitFailed, panelId)
   return { outcome = FormOutcome.Rejected }
@@ -435,7 +571,6 @@ local function submitForm(entry, reply)
     printLine(SdkWarningKind.CallRefused, KitExport.ResolveForm)
   end
 end
-
 local QUEUED_REPLY_DISPATCHERS = {
   [ReplyKind.ItemSelected] = function(item)
     withPanelTarget(item, function(entry) runHandler(entry.onSelect, item.reply.itemId) end)
@@ -508,66 +643,7 @@ local function registerRadialEntriesAgain()
     end
   end
 end
-
 -- Reply control --------------------------------------------------------------
--- A reply is hostile until read: closed lists, rawget and next only, so that no
--- metamethod of a received table ever runs; unknown fields are left out of the copy.
-
--- The pattern admits ASCII only, so the byte length is the length in characters.
-local function readIdentifier(value)
-  if type(value) ~= LuaType.String then return nil, ContractErrorCode.WrongType end
-  if string.find(value, IDENTIFIER_PATTERN) == nil or #value > IDENTIFIER_MAX_LENGTH then return nil, ContractErrorCode.BadIdentifier end
-  return value
-end
-
-local function readFieldValue(value)
-  local valueType = type(value)
-  if valueType == LuaType.String or valueType == LuaType.Boolean then return value end
-  if valueType == LuaType.Number and value == value then return value end
-  return nil, ContractErrorCode.WrongType
-end
-
-local function readFieldValues(raw)
-  if type(raw) ~= LuaType.Table then return nil, ContractErrorCode.WrongType end
-  local values, count = {}, 0
-  local key, value = next(raw)
-  while key ~= nil do
-    count = count + 1
-    if count > PANEL_MAX_ITEMS then return nil, ContractErrorCode.TooMany end
-    local identifier, keyProblem = readIdentifier(key)
-    local fieldValue, valueProblem = readFieldValue(value)
-    if identifier == nil or fieldValue == nil then return nil, keyProblem or valueProblem end
-    values[identifier] = fieldValue
-    key, value = next(raw, key)
-  end
-  return values
-end
-
-local function readSubmissionId(value)
-  local integer = type(value) == LuaType.Number and math.tointeger(value) or nil
-  if integer == nil then return nil, ContractErrorCode.WrongType end
-  if integer < 0 or integer > SAFE_INTEGER_MAX then return nil, ContractErrorCode.OutOfRange end
-  return integer
-end
-
-local FIELD_READERS = {
-  [FieldCheck.Identifier] = readIdentifier,
-  [FieldCheck.OptionalIdentifier] = function(value)
-    if value == nil then return nil end
-    return readIdentifier(value)
-  end,
-  [FieldCheck.SubmissionId] = readSubmissionId,
-  [FieldCheck.Flag] = function(value)
-    if type(value) ~= LuaType.Boolean then return nil, ContractErrorCode.WrongType end
-    return value
-  end,
-  [FieldCheck.FieldValue] = readFieldValue,
-  [FieldCheck.FieldValues] = readFieldValues,
-  [FieldCheck.CloseReason] = function(value)
-    if type(value) ~= LuaType.String or not CLOSE_REASONS[value] then return nil, ContractErrorCode.UnknownValue end
-    return value
-  end,
-}
 
 local function problemAt(path, code)
   return string.format('%s: %s', path, code)
@@ -622,25 +698,29 @@ local function onResourceStop(resourceName)
     reportForgedCall(RESOURCE_STOP_EVENT, caller)
   end
 end
+-- Wiring
 
 exports(REPLY_EXPORT, fromKitOnly(REPLY_EXPORT, receiveReply))
 AddEventHandler(KIT_READY_EVENT, fromKitOnly(KIT_READY_EVENT, registerRadialEntriesAgain))
 AddEventHandler(RESOURCE_STOP_EVENT, onResourceStop)
-
 -- API ------------------------------------------------------------------------
 
-local function readNumber(value)
-  if type(value) == LuaType.Number then return value end
-  return nil
-end
-
-local function readKitVersion(answer)
-  if type(answer) ~= LuaType.Table then return nil end
-  local kit, contract = rawget(answer, 'kit'), rawget(answer, 'contract')
-  if type(kit) ~= LuaType.String then return nil end
-  if type(contract) == LuaType.Number then return { kit = kit, contract = { contract } } end
-  local versions = readList(contract, CONTRACT_VERSIONS_MAX, readNumber)
-  return versions and { kit = kit, contract = versions } or nil
+-- The entry is kept as the kit accepted it: the resource may reuse its own table afterwards.
+local function copiedData(value, depth)
+  local valueType = type(value)
+  if valueType ~= LuaType.Table then
+    if valueType == LuaType.String or valueType == LuaType.Number or valueType == LuaType.Boolean then return value end
+    return nil
+  end
+  if depth > RADIAL_COPY_DEPTH_MAX then return nil end
+  local copy = {}
+  local key, item = next(value)
+  while key ~= nil do
+    local keyType = type(key)
+    if keyType == LuaType.String or keyType == LuaType.Number then copy[key] = copiedData(item, depth + 1) end
+    key, item = next(value, key)
+  end
+  return copy
 end
 
 local function handlersOf(handlers)
@@ -720,8 +800,9 @@ end
 
 function OmkUi.addRadialEntry(entry, onSelect)
   return onDone(callKit(KitExport.AddRadialEntry, entry), function()
-    storeDelete(radials, entry.id)
-    storeSet(radials, entry.id, { entry = entry, onSelect = onSelect })
+    local accepted = copiedData(entry, 1)
+    storeDelete(radials, accepted.id)
+    storeSet(radials, accepted.id, { entry = accepted, onSelect = onSelect })
   end)
 end
 

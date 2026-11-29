@@ -1,4 +1,4 @@
-import { printable } from '../../shared/printable'
+import { printable } from '@openmemorykit/core/shared'
 import type { ClientPorts } from './ports'
 import type { SessionStore } from './session-state'
 import { limitedWindowStillOpen, rememberedAt } from './trace'

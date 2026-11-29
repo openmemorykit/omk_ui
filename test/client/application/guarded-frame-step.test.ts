@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { FRAME_STEP_FAILED_LINE, FrameStep, runGuardedStep } from '../../../src/client/application/guarded-frame-step'
 import { ONE_LINE_PER_MINUTE_MS } from '../../../src/client/application/trace'
-import { PRINTABLE_MAX_LENGTH } from '../../../src/shared/printable'
+import { PRINTABLE_MAX_LENGTH } from '@openmemorykit/core/shared'
 import { expectKeepInputNeverTurnedOn, storeWith, watchedPorts } from './watched-ports'
 
 const STEP_RESULT = 7

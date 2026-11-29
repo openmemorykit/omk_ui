@@ -1,6 +1,6 @@
 import type { LocaleWarning } from '../../shared/locales/locale-warning'
 import type { ServerContext } from './server-context'
-import { printable } from '../../shared/printable'
+import { printable } from '@openmemorykit/core/shared'
 
 const PENDING_LOCALE_WARNINGS_MAX = 64
 const NO_KEY = ''

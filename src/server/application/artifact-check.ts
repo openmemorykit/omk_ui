@@ -1,6 +1,6 @@
 import { checkArtifact, MINIMUM_ARTIFACT, ArtifactStatus, type ArtifactCheck } from '../domain/artifact-rule'
 import type { ServerContext } from './server-context'
-import { printable } from '../../shared/printable'
+import { printable } from '@openmemorykit/core/shared'
 import { UNKNOWN_VALUE } from './server-log'
 
 const VERSION_CONVAR = 'version'
