@@ -7,6 +7,8 @@ import type { ThemeConfig } from '../../../../src/shared/config/config-schema'
 const BASE_PX = 16
 const FLOOR = 0.8
 const PRECISION = 2
+const RADIAL_FIT_720 = 0.8585
+const RADIAL_PRECISION = 3
 const EXACT = 5
 const settings = (overrides: Partial<ThemeConfig> = {}): ThemeConfig => ({ ...THEME_DEFAULTS, ...overrides })
 
@@ -32,6 +34,18 @@ describe('themeView root font size', () => {
 
   it('falls back on the floor with a broken viewport', () => {
     expect(themeView(settings(), { width: Number.NaN, height: 1080 }).rootFontSizePx).toBeCloseTo(BASE_PX * FLOOR, EXACT)
+  })
+})
+
+describe('themeView radial fit', () => {
+  it('shrinks the radial alone in 720p and leaves the root font size at the floor', () => {
+    const view = themeView(settings(), { width: 1280, height: 720 })
+    expect(Number(view.cssVariables['--radial-fit'])).toBeCloseTo(RADIAL_FIT_720, RADIAL_PRECISION)
+    expect(view.rootFontSizePx).toBeCloseTo(BASE_PX * FLOOR, PRECISION)
+  })
+
+  it('keeps the radial whole in 1080p', () => {
+    expect(themeView(settings(), { width: 1920, height: 1080 }).cssVariables['--radial-fit']).toBe('1')
   })
 })
 
@@ -64,9 +78,9 @@ describe('themeView accent', () => {
     expect(view.cssVariables['--accent']).toBe(THEME_DEFAULTS.accent)
   })
 
-  it('only holds derived and font variables', () => {
+  it('only holds derived, font and radial fit variables', () => {
     const names = Object.keys(themeView(settings(), { width: 1920, height: 1080 }).cssVariables).sort()
-    expect(names).toEqual(['--accent', '--accent-dim', '--accent-ink', '--accent-text', '--focus-bg', '--focus-ink', '--font-head', '--font-ui'])
+    expect(names).toEqual(['--accent', '--accent-dim', '--accent-ink', '--accent-text', '--focus-bg', '--focus-ink', '--font-head', '--font-ui', '--radial-fit'])
   })
 })
 

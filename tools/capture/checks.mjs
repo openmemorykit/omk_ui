@@ -85,6 +85,14 @@ export function checkRadialFits(survey) {
   return inside ? [] : [failure('radial-in-window', `radial box leaves the ${survey.viewport.width}x${survey.viewport.height} window`)]
 }
 
+export function checkLegendClearOfRadial(survey) {
+  const { legend, radial } = survey
+  if (legend === null || radial === null) return []
+  const meetHorizontally = legend.left < radial.right && radial.left < legend.right
+  const overlap = meetHorizontally && legend.top < radial.bottom && radial.top < legend.bottom
+  return overlap ? [failure('legend-clear-of-radial', `radial starts at ${radial.top} px, legend ends at ${legend.bottom} px`)] : []
+}
+
 function surfaceFailures(entry) {
   const color = parseColor(entry.backgroundColor)
   const problems = []
@@ -142,7 +150,7 @@ export function checkReady(ready) {
 
 export function runChecks({ survey, scene, messages, ready, reducedMotion = false }) {
   const pageChecks = ready && survey !== null
-    ? [checkTextSize, checkHorizontalOverflow, checkRadialFits, checkSurfaces, checkColumnVeil, (entry) => checkContrast(entry, scene), checkDurations, ...(reducedMotion ? [checkEssentialMotion] : [])].flatMap((check) => check(survey))
+    ? [checkTextSize, checkHorizontalOverflow, checkRadialFits, checkLegendClearOfRadial, checkSurfaces, checkColumnVeil, (entry) => checkContrast(entry, scene), checkDurations, ...(reducedMotion ? [checkEssentialMotion] : [])].flatMap((check) => check(survey))
     : []
   return [...checkReady(ready), ...pageChecks, ...checkConsole(messages)]
 }

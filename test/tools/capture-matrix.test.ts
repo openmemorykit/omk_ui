@@ -8,7 +8,8 @@ const SCENARIO_COUNT = 14
 const FULL_HD_VARIANTS = ['base', 'day', 'right', 'accent-light', 'scale-0.9', 'scale-1.1']
 const WIDE_SCENARIOS = ['radial', 'radial-children', 'whitelist-list', 'long-list', 'keyboard-letters', 'keyboard-accents', 'keyboard-symbols']
 const GLYPH_SCENARIOS = ['radial', 'whitelist-list', 'keyboard-letters']
-const EXPECTED_TOTAL = SCENARIO_COUNT * FULL_HD_VARIANTS.length + GLYPH_SCENARIOS.length + WIDE_SCENARIOS.length * 2 + 1
+const RADIAL_HD_GLYPH_SCENARIOS = 2
+const EXPECTED_TOTAL = SCENARIO_COUNT * FULL_HD_VARIANTS.length + GLYPH_SCENARIOS.length + WIDE_SCENARIOS.length * 2 + RADIAL_HD_GLYPH_SCENARIOS + 1
 
 const matrix = buildMatrix()
 const names = matrix.map((spec) => spec.name)
@@ -42,7 +43,7 @@ describe('capture matrix', () => {
   })
 
   it('captures the PlayStation glyph variant in 1080p for radial, whitelist-list and keyboard-letters only', () => {
-    const glyphNames = matrix.filter((spec) => spec.variant === 'playStation').map((spec) => spec.name)
+    const glyphNames = matrix.filter((spec) => spec.variant === 'playStation' && spec.width === 1920).map((spec) => spec.name)
     expect(glyphNames.sort()).toEqual(GLYPH_SCENARIOS.map((scenario) => `${scenario}-${FULL_HD}-playStation`).sort())
     expect(find(`radial-${FULL_HD}-playStation`)?.glyphs).toBe('playStation')
     expect(find(`radial-${FULL_HD}-base`)?.glyphs).toBe('xbox')
@@ -64,6 +65,11 @@ describe('capture matrix', () => {
   it('sizes the viewport from the resolution of the name', () => {
     expect(find(`radial-${HD}-base`)).toMatchObject({ width: 1280, height: 720 })
     expect(find(`radial-${QHD}-base`)).toMatchObject({ width: 2560, height: 1440 })
+  })
+
+  it('captures the radial in 720p with the widest legend glyphs', () => {
+    expect(find(`radial-${HD}-playStation`)).toMatchObject({ glyphs: 'playStation', width: 1280, height: 720 })
+    expect(find(`radial-children-${HD}-playStation`)).toMatchObject({ glyphs: 'playStation', width: 1280, height: 720 })
   })
 
   it('captures prompt-hold once more under reduced motion', () => {

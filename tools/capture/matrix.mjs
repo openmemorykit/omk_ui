@@ -16,7 +16,9 @@ export const SCENARIO_IDS = [
 ]
 
 const FULL_HD = { width: 1920, height: 1080 }
-const WIDE_RESOLUTIONS = [{ width: 1280, height: 720 }, { width: 2560, height: 1440 }]
+const HD = { width: 1280, height: 720 }
+const WIDE_RESOLUTIONS = [HD, { width: 2560, height: 1440 }]
+const RADIAL_SCENARIOS = new Set(['radial', 'radial-children'])
 const WIDE_SCENARIOS = new Set(['radial', 'radial-children', 'whitelist-list', 'long-list', 'keyboard-letters', 'keyboard-accents', 'keyboard-symbols'])
 const GLYPH_SCENARIOS = new Set(['radial', 'whitelist-list', 'keyboard-letters'])
 const REDUCED_MOTION_SCENARIO = 'prompt-hold'
@@ -43,6 +45,7 @@ export function buildMatrix() {
     ...FULL_HD_VARIANTS.map(([variant, changes]) => spec(scenario, FULL_HD, variant, changes)),
     ...(GLYPH_SCENARIOS.has(scenario) ? [spec(scenario, FULL_HD, 'playStation', { glyphs: 'playStation' })] : []),
     ...(WIDE_SCENARIOS.has(scenario) ? WIDE_RESOLUTIONS.map((resolution) => spec(scenario, resolution, 'base', {})) : []),
+    ...(RADIAL_SCENARIOS.has(scenario) ? [spec(scenario, HD, 'playStation', { glyphs: 'playStation' })] : []),
     ...(scenario === REDUCED_MOTION_SCENARIO ? [spec(scenario, FULL_HD, 'reduced-motion', { reducedMotion: true })] : []),
   ])
 }
