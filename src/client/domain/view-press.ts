@@ -16,3 +16,7 @@ export function verdictOfViewPress(reading: ViewPressReading): ViewPressVerdict 
   }
   return reading.justPressed ? ViewPressVerdict.ToConfirmNextFrame : ViewPressVerdict.NoPress
 }
+
+export function canConcludeNoPress(justPressed: boolean, keyboardReadingLastFrame: boolean): boolean {
+  return !justPressed && !keyboardReadingLastFrame
+}

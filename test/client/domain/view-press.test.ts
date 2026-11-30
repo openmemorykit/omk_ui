@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ViewPressVerdict, verdictOfViewPress } from '../../../src/client/domain/view-press'
+import { canConcludeNoPress, ViewPressVerdict, verdictOfViewPress } from '../../../src/client/domain/view-press'
 import { Modality } from '../../../src/protocol/intents'
 
 describe('verdictOfViewPress', () => {
@@ -12,5 +12,22 @@ describe('verdictOfViewPress', () => {
     [Modality.KeyboardMouse, false, true, true, ViewPressVerdict.NoPress],
   ])('with %s, just pressed %s, held %s, keyboard last frame %s gives %s', (modality, justPressed, held, keyboardReadingLastFrame, verdict) => {
     expect(verdictOfViewPress({ modality, justPressed, held, keyboardReadingLastFrame })).toBe(verdict)
+  })
+})
+
+describe('canConcludeNoPress', () => {
+  const combinations = [Modality.Gamepad, Modality.KeyboardMouse].flatMap((modality) =>
+    [false, true].flatMap((justPressed) => [false, true].flatMap((held) => [false, true].map((keyboardReadingLastFrame) => ({ modality, justPressed, held, keyboardReadingLastFrame })))),
+  )
+
+  it.each(combinations)('agrees with verdictOfViewPress for %o', (reading) => {
+    if (canConcludeNoPress(reading.justPressed, reading.keyboardReadingLastFrame)) expect(verdictOfViewPress(reading)).toBe(ViewPressVerdict.NoPress)
+  })
+
+  it('concludes only when nothing was pressed and no keyboard reading is left to confirm', () => {
+    expect(canConcludeNoPress(false, false)).toBe(true)
+    expect(canConcludeNoPress(true, false)).toBe(false)
+    expect(canConcludeNoPress(false, true)).toBe(false)
+    expect(canConcludeNoPress(true, true)).toBe(false)
   })
 })

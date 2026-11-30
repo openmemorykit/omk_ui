@@ -4,6 +4,7 @@ import { idleFrame } from '../../../src/client/application/radial-gesture'
 import { ControlGroup } from '../../../src/client/domain/focus-policy'
 import { GesturePhase } from '../../../src/client/domain/open-gesture'
 import { VIEW_CONTROL } from '../../../src/client/domain/release-guard'
+import { ViewPressVerdict, verdictOfViewPress } from '../../../src/client/domain/view-press'
 import { Modality } from '../../../src/protocol/intents'
 import { UiMode } from '../../../src/protocol/page-vocabulary'
 import { ToPage } from '../../../src/protocol/to-page'
@@ -137,5 +138,59 @@ describe('what the kit does with View besides opening the radial', () => {
     ports.clock.advance(INPUT.padHoldMs)
     pumpFrame(ports, store, INPUT)
     expect(linesOf(store, ReportKind.LongPressView)).toStrictEqual([])
+  })
+})
+
+describe('the idle tick reads as few natives as the verdict allows', () => {
+  const methodsRead = (ports: ReturnType<typeof watchedPorts>): string[] => ports.controls.calls.map((call) => call.method).filter((method) => method.startsWith('is'))
+
+  it('reads only the just-pressed state on a resting frame', () => {
+    const ports = watchedPorts()
+    const store = readyStore()
+    idleFrame(ports, store, INPUT)
+    expect(ports.controls.calls).toStrictEqual([{ method: 'isJustPressed', args: [VIEW_CONTROL] }])
+  })
+
+  it('reads the modality in the same frame as a press', () => {
+    const ports = watchedPorts()
+    const store = readyStore()
+    ports.controls.setUsingKeyboard(false)
+    ports.controls.pressControl(VIEW_CONTROL)
+    idleFrame(ports, store, INPUT)
+    expect(methodsRead(ports)).toStrictEqual(['isJustPressed', 'isUsingKeyboard'])
+    expect(store.read().gesture.phase).toBe(GesturePhase.Pressed)
+  })
+
+  it('reads the held state and the modality in full on the frame that follows a keyboard reading', () => {
+    const ports = watchedPorts()
+    const store = readyStore()
+    ports.controls.pressControl(VIEW_CONTROL)
+    idleFrame(ports, store, INPUT)
+    ports.controls.endFrame()
+    const readBefore = ports.controls.calls.length
+    ports.controls.setUsingKeyboard(false)
+    idleFrame(ports, store, INPUT)
+    expect(ports.controls.calls.slice(readBefore).map((call) => call.method).filter((method) => method.startsWith('is'))).toStrictEqual(['isJustPressed', 'isUsingKeyboard', 'isDisabledPressed'])
+  })
+
+  const everyReading = [Modality.Gamepad, Modality.KeyboardMouse].flatMap((modality) =>
+    [false, true].flatMap((justPressed) => [false, true].flatMap((held) => [false, true].map((keyboardReadingLastFrame) => ({ modality, justPressed, held, keyboardReadingLastFrame })))),
+  )
+
+  it.each(everyReading)('gives the verdict of verdictOfViewPress for %o', (reading) => {
+    const ports = watchedPorts()
+    const store = readyStore()
+    ports.controls.setUsingKeyboard(reading.modality === Modality.KeyboardMouse)
+    if (reading.held) ports.controls.pressControl(VIEW_CONTROL)
+    if (!reading.justPressed) ports.controls.endFrame()
+    if (reading.justPressed && !reading.held) {
+      ports.controls.pressControl(VIEW_CONTROL)
+      ports.controls.releaseControl(VIEW_CONTROL)
+    }
+    store.write({ ...store.read(), viewPressUnconfirmed: reading.keyboardReadingLastFrame })
+    idleFrame(ports, store, INPUT)
+    const verdict = verdictOfViewPress(reading)
+    expect(store.read().gesture.phase === GesturePhase.Pressed).toBe(verdict === ViewPressVerdict.PadPress)
+    expect(store.read().viewPressUnconfirmed).toBe(verdict === ViewPressVerdict.ToConfirmNextFrame)
   })
 })

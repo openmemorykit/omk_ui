@@ -10,7 +10,7 @@ import { firstOpenBlocker, openConditionsFrom, OpenPurpose, type OpenSituation }
 import { GestureDecision, GesturePhase, GestureSignal, stepGesture } from '../domain/open-gesture'
 import type { GestureSettings, GestureState, GestureStep } from '../domain/open-gesture'
 import { GuardKind, VIEW_CONTROL } from '../domain/release-guard'
-import { ViewPressVerdict, verdictOfViewPress } from '../domain/view-press'
+import { canConcludeNoPress, ViewPressVerdict, verdictOfViewPress } from '../domain/view-press'
 import { changeModality, readModality } from './change-modality'
 import { traceOpenRefused } from './open-refusal'
 import { FrameStep, runGuardedStep } from './guarded-frame-step'
@@ -111,12 +111,11 @@ export function radialRelease(ports: ClientPorts, store: SessionStore, input: In
 }
 
 function verdictOfViewPressAfterIsUsingKeyboardLag(ports: ClientPorts, keyboardReadingLastFrame: boolean): ViewPressVerdict {
-  return verdictOfViewPress({
-    modality: readModality(ports),
-    justPressed: ports.controls.isJustPressed(VIEW_CONTROL),
-    held: ports.controls.isDisabledPressed(VIEW_CONTROL),
-    keyboardReadingLastFrame,
-  })
+  const justPressed = ports.controls.isJustPressed(VIEW_CONTROL)
+  if (canConcludeNoPress(justPressed, keyboardReadingLastFrame)) return ViewPressVerdict.NoPress
+  const modality = readModality(ports)
+  const held = keyboardReadingLastFrame && ports.controls.isDisabledPressed(VIEW_CONTROL)
+  return verdictOfViewPress({ modality, justPressed, held, keyboardReadingLastFrame })
 }
 
 function resumeFromPauseByView(ports: ClientPorts, store: SessionStore): void {
