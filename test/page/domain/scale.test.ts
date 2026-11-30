@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { COLUMN_MAX_WIDTH_SHARE, COLUMN_WIDTH, RADIAL_DIAMETER, RADIAL_MAX_HEIGHT_SHARE, SCALE_FLOOR, LEGEND_BOTTOM_REM, LEGEND_GAP_REM, computeRadialFit, computeScale } from '../../../src/page/domain/scale'
+import { COLUMN_MAX_WIDTH_SHARE, COLUMN_WIDTH, RADIAL_DIAMETER, RADIAL_MAX_HEIGHT_SHARE, SCALE_FLOOR, LEGEND_BOTTOM_REM, LEGEND_GAP_REM, computeRadialFit, computeScale, ROOT_FONT_BASE_PX } from '../../../src/page/domain/scale'
 
 const PRECISION = 3
 const HALF = 2
 const ROOT_PX = 16
 const TOLERANCE = 0.001
 const SMALL_HEIGHT = 720
+const TINY = { width: 300, height: 100 }
 
 interface ScaleCase {
   readonly width: number
@@ -78,6 +79,14 @@ describe('computeRadialFit', () => {
       const radialTop = height / HALF - (RADIAL_DIAMETER / HALF) * scale * computeRadialFit(width, height, 1)
       expect(radialTop).toBeGreaterThanOrEqual((LEGEND_BOTTOM_REM + LEGEND_GAP_REM) * ROOT_PX * scale - TOLERANCE)
     }
+  })
+
+  it('never reaches zero, even in a window lower than the legend', () => {
+    expect(computeRadialFit(TINY.width, TINY.height, 1)).toBeGreaterThan(0)
+  })
+
+  it('shares the root font base with the theme view', () => {
+    expect(ROOT_FONT_BASE_PX).toBe(ROOT_PX)
   })
 
   it('falls back on no reduction with a broken viewport', () => {

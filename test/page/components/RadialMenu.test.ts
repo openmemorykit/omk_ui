@@ -1,4 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
+import { readFileSync } from 'node:fs'
 import { shallowRef } from 'vue'
 import { describe, expect, it, vi, type Mock } from 'vitest'
 import type { Dispatch } from '../../../src/page/application/ports'
@@ -238,5 +239,23 @@ describe('RadialMenu', () => {
       type: PageCommandType.PointerAim,
       vector: pointerVector({ x: BOX + DOUBLE_OFFSET, y: BOX }, { x: BOX, y: BOX }, DOUBLE_SCALE),
     })
+  })
+})
+
+describe('radial reduction', () => {
+  const source = readFileSync('src/page/components/RadialMenu.vue', 'utf8')
+  const rule = (selector: string): string => new RegExp(`${selector.replace('.', '\\.')} \\{[^}]*\\}`).exec(source)?.[0] ?? ''
+
+  it('never uses zoom, which Chromium 103 reports differently to getBoundingClientRect and to pointer events', () => {
+    expect(source).not.toMatch(/zoom\s*:/)
+  })
+
+  it('derives the fitted sizes from the three tokens, each times --radial-fit', () => {
+    const text = rule('.omk-radial')
+    for (const token of ['subring-outer', 'ring-outer', 'hole']) expect(text).toContain(`--radial-fitted-${token}: calc(var(--radial-${token}) * var(--radial-fit, 1))`)
+  })
+
+  it.each(['.omk-radial', '.omk-radial__ring', '.omk-radial__center'])('sizes %s by fitted tokens only', (selector) => {
+    expect(rule(selector)).not.toMatch(/width: calc\(var\(--radial-(hole|ring-outer|subring-outer)\)/u)
   })
 })
