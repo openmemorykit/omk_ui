@@ -12,3 +12,19 @@ export function computeScale(width: number, height: number, serverScale: number)
   const columnCap = (COLUMN_MAX_WIDTH_SHARE * width) / COLUMN_WIDTH
   return Math.max(SCALE_FLOOR, Math.min(raw, radialCap, columnCap))
 }
+
+export const LEGEND_BOTTOM_REM = 4.375
+export const LEGEND_GAP_REM = 1
+const HALF = 2
+const RADIAL_RADIUS = RADIAL_DIAMETER / HALF
+const ROOT_BASE_PX = 16
+const TOP_AND_BOTTOM = HALF
+const NO_REDUCTION = 1
+
+export function computeRadialFit(width: number, height: number, serverScale: number): number {
+  if (![width, height, serverScale].every(Number.isFinite)) return NO_REDUCTION
+  const scale = computeScale(width, height, serverScale)
+  const legendEdgePx = (LEGEND_BOTTOM_REM + LEGEND_GAP_REM) * ROOT_BASE_PX * scale
+  const room = (height - legendEdgePx * TOP_AND_BOTTOM) / HALF
+  return Math.min(NO_REDUCTION, Math.max(0, room / (RADIAL_RADIUS * scale)))
+}

@@ -90,6 +90,13 @@ function surveyRadial(radialSelector) {
   return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
 }
 
+function surveyLegend() {
+  const element = document.querySelector('.omk-app__radial-legend')
+  if (element === null) return null
+  const rect = element.getBoundingClientRect()
+  return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
+}
+
 function surveyColumn() {
   const element = document.querySelector('[data-surface="column"]')
   if (element === null) return null
@@ -132,13 +139,14 @@ export function surveyPage(radialSelector) {
     texts: surveyTexts(),
     surfaces: surveySurfaces(),
     radial: surveyRadial(radialSelector),
+    legend: surveyLegend(),
     column: surveyColumn(),
     animations,
     essentialAnimated,
   }
 }
 
-const PAGE_READERS = [alphaOf, opacityProduct, backgroundsOf, screenScaleOf, isPreviewChrome, isVisible, colorOfToken, colorRoles, isSurveyedText, surveyTexts, surveySurfaces, surveyRadial, surveyColumn, durationsInMs, selectorOf, surveyAnimations, surveyPage]
+const PAGE_READERS = [alphaOf, opacityProduct, backgroundsOf, screenScaleOf, isPreviewChrome, isVisible, colorOfToken, colorRoles, isSurveyedText, surveyTexts, surveySurfaces, surveyRadial, surveyLegend, surveyColumn, durationsInMs, selectorOf, surveyAnimations, surveyPage]
 
 // Playwright serializes one function at a time, so the browser gets every reader and the constants in one script.
 export function surveyPageScript(radialSelector) {
