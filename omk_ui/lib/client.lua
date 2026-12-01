@@ -249,6 +249,7 @@ local function clearPanelInstances()
   storeClear(panelInstances)
   evictedCounts, closedEntries = {}, {}
 end
+
 -- Queue and threads ----------------------------------------------------------
 -- Console lines
 
@@ -310,6 +311,7 @@ local function printRefusal(exportName, errors)
   for _, contractError in ipairs(errors) do table.insert(described, describeError(contractError)) end
   printLine(string.format('%s %s', LineKind.Refused, exportName), table.concat(described, ', '))
 end
+
 -- Handlers and threads
 -- Each reply gets a thread of its own, created in the order of reception: a handler
 -- that waits (confirm, a server round trip in onSubmit) never holds back the next one.
@@ -354,6 +356,7 @@ local function clearReplyQueue()
   replyQueue.generation = replyQueue.generation + 1
   replyQueue.pending = 0
 end
+
 -- Dispatch -------------------------------------------------------------------
 -- Reading received data
 -- A received value is hostile until read: closed lists, rawget and next only, so that no
@@ -542,6 +545,7 @@ end
 local function isDone(result)
   return result.status == CallStatus.Done
 end
+
 -- Settling replies
 
 local function unknownTarget(kind, identifier)
@@ -643,6 +647,7 @@ local function registerRadialEntriesAgain()
     end
   end
 end
+
 -- Reply control --------------------------------------------------------------
 
 local function problemAt(path, code)
@@ -698,11 +703,13 @@ local function onResourceStop(resourceName)
     reportForgedCall(RESOURCE_STOP_EVENT, caller)
   end
 end
+
 -- Wiring
 
 exports(REPLY_EXPORT, fromKitOnly(REPLY_EXPORT, receiveReply))
 AddEventHandler(KIT_READY_EVENT, fromKitOnly(KIT_READY_EVENT, registerRadialEntriesAgain))
 AddEventHandler(RESOURCE_STOP_EVENT, onResourceStop)
+
 -- API ------------------------------------------------------------------------
 
 -- The entry is kept as the kit accepted it: the resource may reuse its own table afterwards.
