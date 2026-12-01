@@ -3,8 +3,10 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const SOURCE_FOLDER = 'src'
+const HOST_MAX_LINES = 200
 const PAGE_FOLDER = 'src/page'
 const SLICE_START_DECLARATION = /^(export )?const (SLICE_)?START = 0$/m
+const SLICE_START_USE = /\bSLICE_START\b/
 const REPORT_LIMIT_LITERALS = /\b(2048|8192)\b/
 const STACK_CLOSE_COMMAND_DECLARATION = /^export (type|interface) StackCloseCommand\b/m
 const BARE_CLOSE_COMMAND_DECLARATION = /^export (type|interface) CloseCommand\b/m
@@ -39,8 +41,20 @@ describe('definitions that live in one place', () => {
     expect(filesMatching(BARE_CLOSE_COMMAND_DECLARATION)).toStrictEqual([])
   })
 
-  it('writes the start of a slice, zero, once for the whole page', () => {
-    expect(filesMatching(SLICE_START_DECLARATION).filter((path) => path.startsWith(PAGE_FOLDER))).toStrictEqual(['src/page/application/page-errors.ts'])
+  it('names no constant for the start of a slice or for an empty length: zero is written as it is', () => {
+    expect(filesMatching(SLICE_START_DECLARATION).filter((path) => path.startsWith(PAGE_FOLDER))).toStrictEqual([])
+    expect(filesMatching(SLICE_START_USE).filter((path) => path.startsWith(PAGE_FOLDER))).toStrictEqual([])
+  })
+
+  it('gives the component tests the types of Node, so that no stub of node:fs stands in a fixture', () => {
+    expect(existsSync('test/page/components/fixtures/node-fs.d.ts')).toBe(false)
+    expect(readFileSync('tsconfig.test.page.json', 'utf8')).toContain('"node"')
+  })
+
+  it('keeps the host of FiveM short, with the reading of messages in its own module', () => {
+    const lines = readFileSync('src/page/infrastructure/host/fivem-host.ts', 'utf8').split('\n').filter((line) => line.trim() !== '')
+    expect(lines.length).toBeLessThanOrEqual(HOST_MAX_LINES)
+    expect(existsSync('src/page/infrastructure/host/message-handler.ts')).toBe(true)
   })
 
   it('lists the reserved object keys once, in reserved-keys.ts', () => {

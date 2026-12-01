@@ -1,7 +1,6 @@
 import { FromPage, PAGE_ERROR_STACK_MAX_BYTES, type FromPageMessage } from '../../protocol/from-page'
 
 export const PAGE_ERROR_MESSAGE_MAX_UNITS = 256
-export const SLICE_START = 0
 
 const HIGH_SURROGATE_FIRST = 0xd800
 const HIGH_SURROGATE_LAST = 0xdbff
@@ -16,13 +15,13 @@ function endsInHighSurrogate(text: string): boolean {
 
 function truncateUnits(text: string, maxUnits: number): string {
   if (text.length <= maxUnits) return text
-  const cut = text.slice(SLICE_START, maxUnits)
-  return endsInHighSurrogate(cut) ? cut.slice(SLICE_START, cut.length - 1) : cut
+  const cut = text.slice(0, maxUnits)
+  return endsInHighSurrogate(cut) ? cut.slice(0, cut.length - 1) : cut
 }
 
 function utf8Size(character: string): number {
   if (character.length > BYTES.One) return BYTES.Four
-  const code = character.charCodeAt(SLICE_START)
+  const code = character.charCodeAt(0)
   if (code <= ONE_BYTE_LAST) return BYTES.One
   return code <= TWO_BYTES_LAST ? BYTES.Two : BYTES.Three
 }
@@ -36,7 +35,7 @@ function truncateBytes(text: string, maxBytes: number): string {
     used += size
     end += character.length
   }
-  return text.slice(SLICE_START, end)
+  return text.slice(0, end)
 }
 
 export function pageErrorMessage(message: string, stack: string): FromPageMessage {

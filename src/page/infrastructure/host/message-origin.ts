@@ -1,5 +1,4 @@
 import type { ValueOf } from '@openmemorykit/core/shared'
-import { SLICE_START } from '../../application/page-errors'
 
 export const UNREADABLE_ORIGIN = 'unreadable'
 
@@ -11,7 +10,7 @@ export type MessageSource = ValueOf<typeof MessageSource>
 
 export function originOf(event: MessageEvent<unknown>): string {
   try {
-    return event.origin.length === SLICE_START ? UNKNOWN_ORIGIN : event.origin.slice(SLICE_START, ORIGIN_MAX_LENGTH)
+    return event.origin.length === 0 ? UNKNOWN_ORIGIN : event.origin.slice(0, ORIGIN_MAX_LENGTH)
   } catch {
     return UNREADABLE_ORIGIN
   }
