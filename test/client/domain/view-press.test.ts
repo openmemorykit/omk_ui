@@ -21,13 +21,13 @@ describe('canConcludeNoPress', () => {
   )
 
   it.each(combinations)('agrees with verdictOfViewPress for %o', (reading) => {
-    if (canConcludeNoPress(reading.justPressed, reading.keyboardReadingLastFrame)) expect(verdictOfViewPress(reading)).toBe(ViewPressVerdict.NoPress)
+    if (canConcludeNoPress(reading)) expect(verdictOfViewPress(reading)).toBe(ViewPressVerdict.NoPress)
   })
 
   it('concludes only when nothing was pressed and no keyboard reading is left to confirm', () => {
-    expect(canConcludeNoPress(false, false)).toBe(true)
-    expect(canConcludeNoPress(true, false)).toBe(false)
-    expect(canConcludeNoPress(false, true)).toBe(false)
-    expect(canConcludeNoPress(true, true)).toBe(false)
+    expect(canConcludeNoPress({ justPressed: false, keyboardReadingLastFrame: false })).toBe(true)
+    expect(canConcludeNoPress({ justPressed: true, keyboardReadingLastFrame: false })).toBe(false)
+    expect(canConcludeNoPress({ justPressed: false, keyboardReadingLastFrame: true })).toBe(false)
+    expect(canConcludeNoPress({ justPressed: true, keyboardReadingLastFrame: true })).toBe(false)
   })
 })
