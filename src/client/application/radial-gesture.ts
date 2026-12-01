@@ -7,7 +7,7 @@ import { ReportKind } from '../../shared/report/report-kind'
 import { DEFAULT_CAMERA_CYCLE, nextCameraMode } from '../domain/camera-cycle'
 import { ControlGroup } from '../domain/focus-policy'
 import { firstOpenBlocker, openConditionsFrom, OpenPurpose, type OpenSituation } from '../domain/open-blockers'
-import { GestureDecision, GesturePhase, GestureSignal, stepGesture } from '../domain/open-gesture'
+import { GestureDecision, GesturePhase, GestureSignal, HELD_UNTIL_RELEASE, stepGesture } from '../domain/open-gesture'
 import type { GestureSettings, GestureState, GestureStep } from '../domain/open-gesture'
 import { GuardKind, VIEW_CONTROL } from '../domain/release-guard'
 import { canConcludeNoPress, ViewPressVerdict, verdictOfViewPress } from '../domain/view-press'
@@ -110,7 +110,7 @@ export function radialRelease(ports: ClientPorts, store: SessionStore, input: In
   startOrStopPump(ports, store)
 }
 
-function readViewPressVerdict(ports: ClientPorts, keyboardReadingLastFrame: boolean): ViewPressVerdict {
+function viewPressVerdictOfFrame(ports: ClientPorts, keyboardReadingLastFrame: boolean): ViewPressVerdict {
   const justPressed = ports.controls.isJustPressed(VIEW_CONTROL)
   if (canConcludeNoPress({ justPressed, keyboardReadingLastFrame })) return ViewPressVerdict.NoPress
   const modality = readModality(ports)
@@ -120,7 +120,7 @@ function readViewPressVerdict(ports: ClientPorts, keyboardReadingLastFrame: bool
 
 function resumeFromPauseByView(ports: ClientPorts, store: SessionStore): void {
   resumeFromPause(ports, store)
-  store.write({ ...store.read(), gesture: { phase: GesturePhase.Held, modality: Modality.Gamepad } })
+  store.write({ ...store.read(), gesture: HELD_UNTIL_RELEASE })
   ports.controls.disable(ControlGroup.Main, VIEW_CONTROL)
   startOrStopPump(ports, store)
 }
@@ -131,7 +131,7 @@ function readViewPress(ports: ClientPorts, store: SessionStore, input: InputConf
   const session = store.read()
   const listening = session.mode === UiMode.Idle || session.paused
   if (!listening || session.gesture.phase !== GesturePhase.Idle) return
-  const verdict = readViewPressVerdict(ports, keyboardReadingLastFrame)
+  const verdict = viewPressVerdictOfFrame(ports, keyboardReadingLastFrame)
   if (verdict === ViewPressVerdict.ToConfirmNextFrame) store.write({ ...session, viewPressUnconfirmed: true })
   if (verdict !== ViewPressVerdict.PadPress) return
   if (session.paused) {

@@ -33,6 +33,8 @@ const OPENINGS = 2
 const REBOUND_KEY = 'F5'
 const TOO_LONG_QUESTION = ASK_TEXT_MAX_LENGTH + 1
 const FORGED_EVENT = 'onResourceStop'
+const HALF_PAIR = /\p{Cs}/u
+const EMOJI = '\u{1F600}'
 const SECOND_FORGER = 'phone'
 
 interface KitHarness {
@@ -256,6 +258,15 @@ describe('createClientKit: page messages and focus', () => {
     const [line] = traced(harness, ReportKind.ForgedCall) as readonly { readonly call: string }[]
     expect(line?.call).toHaveLength(REPORT_TEXT_MAX_LENGTH)
     expect(line?.call.startsWith(`${FORGED_EVENT} from g`)).toBe(true)
+  })
+
+  it('cuts the line of a forged local event without leaving half of a surrogate pair at its end', () => {
+    const harness = tracingKit()
+    const prefixLength = `${FORGED_EVENT} from `.length
+    harness.kit.localEventForged(FORGED_EVENT, `${'g'.repeat(REPORT_TEXT_MAX_LENGTH - prefixLength - 1)}${EMOJI}`)
+    const [line] = traced(harness, ReportKind.ForgedCall) as readonly { readonly call: string }[]
+    expect(line?.call.endsWith('g')).toBe(true)
+    expect(HALF_PAIR.test(line?.call ?? '')).toBe(false)
   })
 
   it('sends the debug snapshot without the page once its wait has elapsed', () => {

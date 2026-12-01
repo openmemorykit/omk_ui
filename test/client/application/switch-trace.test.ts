@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { switchTrace, traceFlushFailedLine as TRACE_FLUSH_FAILED_LINE } from '../../../src/client/application/switch-trace'
+import { switchTrace, traceFlushFailedLine } from '../../../src/client/application/switch-trace'
 import { PLAYER_REPORT_BUCKET } from '../../../src/shared/report/report-bucket'
 import { traceLine } from '../../../src/client/application/trace'
 import { TRACE_CAPACITY } from '../../../src/client/domain/trace-buffer'
@@ -84,7 +84,7 @@ describe('switchTrace', () => {
     const flaky = { ...ports, server: { announceReady: (): void => undefined, report: (line: { readonly at: number }): void => { if (line.at === SECOND_LINE.at) throw new Error('offline'); sent.push(line.at) } } }
     switchTrace(flaky, store, true)
     expect(sent).toStrictEqual([FIRST_LINE.at, LIVE_LINE.at])
-    expect(ports.console.printed).toStrictEqual([TRACE_FLUSH_FAILED_LINE(1)])
+    expect(ports.console.printed).toStrictEqual([traceFlushFailedLine(1)])
   })
 
   it('prints nothing when every line is sent', () => {

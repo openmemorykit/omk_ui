@@ -1,7 +1,7 @@
+import { KIT_RESOURCE } from '@openmemorykit/ui/contract'
 import { DEFAULT_CONFIG } from '../../shared/config/config-schema'
 import { ConfigWarningKind, readConfig, type ConfigReading } from '../../shared/config/read-config'
 import type { ConfigSource } from '../../shared/ports'
-import { KIT_RESOURCE } from '@openmemorykit/ui/contract'
 import { guardedCall, type FailureHandler } from '../../shared/guarded-call'
 
 const CONFIG_EXPORT = 'getConfig'
