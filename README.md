@@ -153,6 +153,8 @@ docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp --shm-size=1g -v <path of 
 
 It writes one PNG per scenario, resolution and variant, plus `test/captures/report.json` (automatic checks of the screenshot page, failures listed per capture). `--only=<text>` keeps the captures whose name contains the text; the exit code is 1 when a capture fails.
 
+The same Docker command with `node tools/capture-aim.mjs` (`npm run capture:aim` for the script itself) checks the mouse aim of the radial in 1280×720 with the zoom behaviour of the game browser (Chromium before 128): each sector is aimed at its middle, and the centre keeps the aim in place.
+
 ## Dependencies on other OMK repositories
 
 - `omk-core`, pinned to the `v0.2.0` tag (`@openmemorykit/core`).
@@ -318,6 +320,8 @@ docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp --shm-size=1g -v <chemin d
 ```
 
 Elle écrit un PNG par scénario, résolution et variante, plus `test/captures/report.json` (contrôles automatiques de la page, échecs listés par capture). `--only=<texte>` garde les captures dont le nom contient le texte ; le code de sortie vaut 1 si une capture échoue.
+
+La même commande Docker avec `node tools/capture-aim.mjs` (`npm run capture:aim` pour le script lui-même) vérifie la visée à la souris de la roue en 1280×720 avec le zoom du navigateur du jeu (Chromium d'avant la 128) : chaque secteur est visé en son milieu, et le centre laisse la visée en place.
 
 ## Dépendances vers les autres dépôts OMK
 

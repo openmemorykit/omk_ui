@@ -63,6 +63,7 @@ const HIDDEN = { display: 'none' }
   display: flex;
   justify-content: center;
   white-space: nowrap;
+  pointer-events: none;
 }
 
 .omk-app__radial-legend .omk-legend {

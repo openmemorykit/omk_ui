@@ -22,6 +22,7 @@
     "sizes": "node tools/sizes.mjs omk_ui/web",
     "css-guard": "node tools/css-guard.mjs omk_ui/web/assets",
     "capture": "node tools/capture.mjs",
+    "capture:aim": "node tools/capture-aim.mjs",
     "release": "npm run check && node tools/release.mjs",
     "export-build": "node tools/export-build.mjs"
   },

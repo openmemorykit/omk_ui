@@ -146,6 +146,7 @@ describe('legend placement', () => {
     expect(style.right).toBe('0px')
     expect(style.justifyContent).toBe('center')
     expect(style.transform).toBe('')
+    expect(style.pointerEvents).toBe('none')
     expect(style.top).toBe(TOP_OFFSET)
   })
 })
