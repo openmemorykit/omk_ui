@@ -2,6 +2,7 @@ import type { ReportEnvelope } from '../../shared/report/report-envelope'
 import { PLAYER_REPORT_BUCKET } from '../../shared/report/report-bucket'
 import { drainTrace, EMPTY_TRACE } from '../domain/trace-buffer'
 import { CONSOLE_PREFIX, printLimited } from './limited-console'
+import { endRefusalSeries } from './open-refusal'
 import type { ClientPorts } from './ports'
 import type { SessionStore } from './session-state'
 import { ONE_LINE_PER_MINUTE_MS } from './trace'
@@ -25,8 +26,9 @@ function sendCountingFailures(ports: ClientPorts, lines: readonly ReportEnvelope
 }
 
 function applyTraceSwitch(ports: ClientPorts, store: SessionStore, active: boolean): void {
+  if (store.read().trace.active === active) return
+  endRefusalSeries(ports, store)
   const session = store.read()
-  if (session.trace.active === active) return
   if (!active) {
     store.write({ ...session, trace: { ...session.trace, active: false, buffer: EMPTY_TRACE } })
     return

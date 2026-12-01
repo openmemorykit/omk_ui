@@ -72,11 +72,13 @@ function settleReply(context: UseCaseContext, { owner, reply }: LocalReply, clos
   }
 }
 
-export function takeAdministrationClose(context: UseCaseContext, stack: StackSnapshot | null): boolean {
+export function isAdministrationClose(context: UseCaseContext, stack: StackSnapshot | null): boolean {
   const { administrationCloseSeq } = context.bookkeeping.read()
-  if (administrationCloseSeq === null || stack === null || stack.appliedCommandSeq < administrationCloseSeq) return false
+  return administrationCloseSeq !== null && stack !== null && stack.appliedCommandSeq >= administrationCloseSeq
+}
+
+function disarmAdministrationClose(context: UseCaseContext): void {
   updateBookkeeping(context, { administrationCloseSeq: null })
-  return true
 }
 
 export function applyPageEvent(context: UseCaseContext, body: unknown): void {
@@ -89,7 +91,8 @@ export function applyPageEvent(context: UseCaseContext, body: unknown): void {
   const replies = received.replies.filter((owned) => v.is(ReplySchema, owned.reply))
   const unread = received.unreadReplies + received.replies.length - replies.length
   if (unread > 0) printLimitedLine(context, ReportKind.ReplyUndelivered, ONE_LINE_PER_MINUTE_MS, `unreadable page replies ignored: ${unread}`)
-  const byAdministration = takeAdministrationClose(context, received.stack)
+  const byAdministration = isAdministrationClose(context, received.stack)
+  if (byAdministration) disarmAdministrationClose(context)
   const closure = { emptiedStack: received.stack !== null && received.stack.entries.length === 0, byAdministration }
   replies.forEach((owned) => settleReply(context, owned, closure))
   deliverReplies(context, replies)

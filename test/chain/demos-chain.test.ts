@@ -104,7 +104,7 @@ describe('client, page and server chain on the eight demos', () => {
     chain.kit.pageMessage(FromPage.Event, { sessionToken: chain.client.nui.boots.at(-1)?.sessionToken, event: { stack: null, replies: [{ owner, reply: submission }] } })
     chain.settle()
     expect(journalReplyKinds(chain)).toStrictEqual([ReplyKind.FormSubmitted])
-    expect(chain.client.nui.sentOfType(ToPage.ResolveForm).map(({ submissionId, result }) => [submissionId, result])).toStrictEqual([[1, { outcome: FormOutcome.Accepted }]])
+    expect(chain.client.nui.sentOfType(ToPage.ResolveForm).map(({ panelId, submissionId, result }) => [panelId, submissionId, result])).toStrictEqual([[submission.panelId, 1, { outcome: FormOutcome.Accepted }]])
     expect(chain.reportsToServer.filter((report) => report.kind === ReportKind.ContractRefused)).toStrictEqual([])
   })
 

@@ -8,6 +8,7 @@ import { applyPaused } from './apply-paused'
 import { applyTextEntry } from './apply-text-entry'
 import { bindingLabels } from './boot-message'
 import { printLimitedLine } from './limited-console'
+import { endRefusalSeries } from './open-refusal'
 import { applyPageEvent } from './page-event'
 import { receiveReady } from './boot-page'
 import { isAuthenticPageCallback } from './page-token'
@@ -39,7 +40,10 @@ function readBody<Schema extends v.GenericSchema>(context: UseCaseContext, type:
 function receiveModeChanged(context: UseCaseContext, change: ModeChange): void {
   const { ports, store } = context
   const opening = store.read().mode === UiMode.Idle && change.mode !== UiMode.Idle
-  if (opening) updateBookkeeping(context, { administrationCloseSeq: null })
+  if (opening) {
+    updateBookkeeping(context, { administrationCloseSeq: null })
+    endRefusalSeries(ports, store)
+  }
   applyModeChanged(ports, store, change)
   if (opening) traceLine(ports, store, { at: ports.clock.now(), kind: ReportKind.BindingRead, data: bindingLabels(ports) })
 }

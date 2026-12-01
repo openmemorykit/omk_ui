@@ -26,6 +26,14 @@ function traceRepeats(ports: ClientPorts, store: SessionStore, ended: RefusalSer
   traceLine(ports, store, { at: ports.clock.now(), kind: ReportKind.OpenRefused, data: { ...ended.refusal, repeats: ended.repeats } })
 }
 
+export function endRefusalSeries(ports: ClientPorts, store: SessionStore): void {
+  const { refusalSeries } = store.read().trace
+  traceRepeats(ports, store, refusalSeries)
+  if (refusalSeries === null) return
+  const session = store.read()
+  store.write({ ...session, trace: { ...session.trace, refusalSeries: null } })
+}
+
 export function traceOpenRefused(ports: ClientPorts, store: SessionStore, refusal: OpenRefusal): void {
   const now = ports.clock.now()
   const key = keyOf(refusal)
