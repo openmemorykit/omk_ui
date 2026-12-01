@@ -5,6 +5,7 @@ const LINT_TIMEOUT_MS = 30_000
 const LINTED = ['tools/zip.mjs', 'tools/sizes.mjs', 'tools/export-build.mjs', 'tools/eslint-rules/no-html-comments.mjs', 'test/tools/sizes.test.ts', 'test/tools/export-build.test.ts']
 const CAPTURE_FILES_LEFT_TO_THE_CAPTURE_TASK = ['tools/capture.mjs', 'tools/capture/matrix.mjs', 'test/tools/capture-serve.test.ts']
 const COMMENTED_TOOL = '// why\nexport const value = 1\n'
+const DOUBLE_BLANK_TOOL = 'export const first = 1\n\n\nexport const second = 2\n'
 const TYPO_TOOL = 'export const value = missingName\n'
 const MAGIC_NUMBER_TOOL = 'export const value = (size) => size * 42\n'
 const ZIP_OFFSET_TOOL = 'export const value = (size) => size + 42\n'
@@ -22,6 +23,11 @@ describe('lint scope of the tools', () => {
   it('refuses a comment in a tool', async () => {
     const [result] = await new ESLint().lintText(COMMENTED_TOOL, { filePath: 'tools/sample.mjs' })
     expect(result?.messages.map((message) => message.ruleId)).toContain('local/no-comments')
+  }, LINT_TIMEOUT_MS)
+
+  it('refuses two blank lines in a row in a tool', async () => {
+    const [result] = await new ESLint().lintText(DOUBLE_BLANK_TOOL, { filePath: 'tools/sample.mjs' })
+    expect(result?.messages.map((message) => message.ruleId)).toContain('no-multiple-empty-lines')
   }, LINT_TIMEOUT_MS)
 
   it('refuses a name that is not defined in a tool, so that a typo is found', async () => {

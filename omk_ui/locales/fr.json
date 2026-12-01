@@ -182,6 +182,7 @@
   "log.debug.pageMissing": "page : pas de réponse à temps (en chargement ou gelée)",
   "log.debug.origins": "messages reçus par la page : {pairs}",
   "log.debug.originPair": "{origin} ({source}) {accepted} acceptés / {refused} refusés",
+  "log.debug.originsOmitted": "messages reçus par la page : compteurs omis (rapport trop gros)",
   "log.debug.originOthers": "autres {accepted} acceptés / {refused} refusés",
   "log.debug.intentsNone": "intentions maintenues : {held} · aucune intention reçue · accusé #{ack}",
   "log.format.decimalSeparator": ",",

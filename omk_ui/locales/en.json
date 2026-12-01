@@ -182,6 +182,7 @@
   "log.debug.pageMissing": "page: no answer in time (still loading, or frozen)",
   "log.debug.origins": "messages received by the page: {pairs}",
   "log.debug.originPair": "{origin} ({source}) {accepted} accepted / {refused} refused",
+  "log.debug.originsOmitted": "messages received by the page: counters left out (report too large)",
   "log.debug.originOthers": "others {accepted} accepted / {refused} refused",
   "log.debug.intentsNone": "held intents: {held} · no intent received · acknowledged #{ack}",
   "log.format.decimalSeparator": ".",

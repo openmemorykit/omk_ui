@@ -193,14 +193,14 @@ describe('the idle tick reads as few natives as the verdict allows', () => {
   }
 
   it.each(everyReading)('gives the verdict of verdictOfViewPress for %o', (reading) => {
-    const { ports, store } = arrangedAndFramed(reading)
+    const { store } = arrangedAndFramed(reading)
     const verdict = verdictOfViewPress(reading)
     expect(store.read().gesture.phase === GesturePhase.Pressed).toBe(verdict === ViewPressVerdict.PadPress)
     expect(store.read().viewPressUnconfirmed).toBe(verdict === ViewPressVerdict.ToConfirmNextFrame)
   })
 
   it.each(everyReading)('reads only the natives that the verdict needs for %o', (reading) => {
-    const { ports, store } = arrangedAndFramed(reading)
+    const { ports } = arrangedAndFramed(reading)
     const modalityNeeded = reading.justPressed || reading.keyboardReadingLastFrame
     expect(methodsRead(ports)).toStrictEqual(['isJustPressed', ...(modalityNeeded ? ['isUsingKeyboard'] : []), ...(reading.keyboardReadingLastFrame ? ['isDisabledPressed'] : [])])
   })

@@ -49,6 +49,7 @@ const valibotEncoderActions = [...valibotByteActions, ...valibotSegmenterActions
 
 const styleRules = {
   'local/no-comments': 'error',
+  'no-multiple-empty-lines': ['error', { max: 1 }],
   'no-magic-numbers': 'off',
   '@typescript-eslint/no-magic-numbers': ['error', { ignore: [0, 1, -1], ignoreEnums: true, ignoreReadonlyClassProperties: true, ignoreTypeIndexes: true, detectObjects: false }],
   'no-restricted-syntax': ['error',

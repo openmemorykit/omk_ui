@@ -7,6 +7,7 @@ import { expectKeepInputNeverTurnedOn, linesOf, storeWith, watchedPorts } from '
 
 const FIVE = 5
 const FOUR_REPEATS = 4
+const TWO_LINES = 2
 const COOLDOWN = { reason: OpenBlocker.Cooldown } as const
 const FADED = { reason: OpenBlocker.ScreenFaded } as const
 
@@ -52,7 +53,7 @@ describe('traceOpenRefused', () => {
     expect(datas(store)).toStrictEqual([COOLDOWN, { ...COOLDOWN, repeats: FOUR_REPEATS }])
     expect(store.read().trace.refusalSeries).toBeNull()
     endRefusalSeries(ports, store)
-    expect(datas(store)).toHaveLength(2)
+    expect(datas(store)).toHaveLength(TWO_LINES)
   })
 
   it('traces an alternation A, B, A in full, as it was before the count', () => {

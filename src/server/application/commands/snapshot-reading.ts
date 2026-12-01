@@ -1,6 +1,5 @@
 import { hasOwnKey, isPlainObject, printable, type UnknownRecord } from '@openmemorykit/core/shared'
 
-
 export type Section = UnknownRecord | null
 
 export function asSection(value: unknown): Section {
