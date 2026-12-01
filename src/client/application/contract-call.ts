@@ -1,5 +1,6 @@
-import { hasOwnKey, type ValueOf } from '@openmemorykit/core/shared'
-import { CALL_MAX_BYTES, ContractErrorCode, ContractVersion, KitExport, refusedCall, type CallResult } from '@openmemorykit/ui/contract'
+import { hasOwnKey } from '@openmemorykit/core/shared'
+import { CALL_MAX_BYTES, ContractErrorCode, ContractVersion, KitExport, KitQuery, refusedCall, type CallResult } from '@openmemorykit/ui/contract'
+import type { KitVersion } from '@openmemorykit/ui/sdk/core'
 import { isNamespaceOwner } from '../../protocol/namespaced-id'
 import { UiMode } from '../../protocol/page-vocabulary'
 import { CallFamily } from '../domain/call-limits'
@@ -10,14 +11,6 @@ import { claimsDemoOwnerName } from './demos/demo-catalog'
 import { EXPORT_HANDLERS } from './export-handlers'
 import { traceForgedCall } from './trace'
 import type { UseCaseContext } from './use-case-context'
-
-export const KitQuery = { Version: 'version', IsOpen: 'isOpen' } as const
-export type KitQuery = ValueOf<typeof KitQuery>
-
-export interface KitVersion {
-  readonly kit: string
-  readonly contract: readonly ContractVersion[]
-}
 
 const NOT_SERIALIZABLE = 'notSerializable'
 const DEMO_OWNER_CLAIMED_KEY = 'demoOwner'

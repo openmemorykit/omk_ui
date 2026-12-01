@@ -1,6 +1,7 @@
 import { installNatives, type NativeRecorder } from '@openmemorykit/core/testing'
 import { afterEach, describe, expect, it } from 'vitest'
-import { isRunningAsKit, KIT_RESOURCE_NAME } from '../../../src/server/infrastructure/resource-name'
+import { KIT_RESOURCE } from '@openmemorykit/ui/contract'
+import { isRunningAsKit } from '../../../src/server/infrastructure/resource-name'
 
 const COPIED_FOLDER = 'omk_ui_copy'
 
@@ -25,7 +26,7 @@ describe('resource name', () => {
   })
 
   it('accepts the folder name omk_ui without any refusal', () => {
-    const installed = runningUnder(KIT_RESOURCE_NAME)
+    const installed = runningUnder(KIT_RESOURCE)
     const refused: string[] = []
     expect(isRunningAsKit((found) => refused.push(found))).toBe(true)
     expect(refused).toStrictEqual([])
