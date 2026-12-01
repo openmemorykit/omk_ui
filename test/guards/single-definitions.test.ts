@@ -52,7 +52,7 @@ describe('definitions that live in one place', () => {
   })
 
   it('keeps the host of FiveM short, with the reading of messages in its own module', () => {
-    const lines = readFileSync('src/page/infrastructure/host/fivem-host.ts', 'utf8').split('\n').filter((line) => line.trim() !== '')
+    const lines = readFileSync('src/page/infrastructure/host/fivem-host.ts', 'utf8').split('\n').filter((line) => line.trim().length > 0)
     expect(lines.length).toBeLessThanOrEqual(HOST_MAX_LINES)
     expect(existsSync('src/page/infrastructure/host/message-handler.ts')).toBe(true)
   })
