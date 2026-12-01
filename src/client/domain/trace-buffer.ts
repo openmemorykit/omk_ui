@@ -3,22 +3,13 @@ import { ReportKind } from '../../shared/report/report-kind'
 import { JSON_MAX_DEPTH } from '../../shared/report/json-value'
 import type { ReportEnvelope } from '../../shared/report/report-envelope'
 import { REPORT_MAX_BYTES } from '../../shared/report/report-limits'
+import { utf8ByteLength } from '../../shared/utf8-byte-length'
 
 export const TRACE_CAPACITY = 100
 export const TRACE_MAX_BYTES = 65_536
 export const TRACE_LINE_MAX_BYTES = REPORT_MAX_BYTES
 export const TRACE_LINE_MAX_NODES = 512
 export const TRACE_LINE_MAX_DEPTH = JSON_MAX_DEPTH
-
-const ONE_BYTE_LIMIT = 0x7f
-const TWO_BYTE_LIMIT = 0x7ff
-const TWO_BYTES = 2
-const THREE_BYTES = 3
-const HIGH_SURROGATE_START = 0xd800
-const HIGH_SURROGATE_END = 0xdbff
-const LOW_SURROGATE_START = 0xdc00
-const LOW_SURROGATE_END = 0xdfff
-const SURROGATE_PAIR_BYTES = 4
 
 export type TraceLine = ReportEnvelope
 
@@ -76,20 +67,6 @@ function acceptable(value: unknown, depth: number, budget: Budget): boolean {
   return children !== null && children.every((child) => acceptable(child, depth + 1, budget))
 }
 
-function utf8Bytes(text: string): number {
-  let bytes = 0
-  for (let index = 0; index < text.length; index += 1) {
-    const code = text.charCodeAt(index)
-    if (code <= ONE_BYTE_LIMIT) bytes += 1
-    else if (code <= TWO_BYTE_LIMIT) bytes += TWO_BYTES
-    else if (code >= HIGH_SURROGATE_START && code <= HIGH_SURROGATE_END && index + 1 < text.length && text.charCodeAt(index + 1) >= LOW_SURROGATE_START && text.charCodeAt(index + 1) <= LOW_SURROGATE_END) {
-      bytes += SURROGATE_PAIR_BYTES
-      index += 1
-    } else bytes += THREE_BYTES
-  }
-  return bytes
-}
-
 function deepFrozen<Value>(value: Value): Value {
   if (typeof value === 'object' && value !== null) Object.values(value).forEach(deepFrozen)
   return Object.freeze(value)
@@ -108,7 +85,7 @@ function snapshotOf(line: TraceLine): Snapshot | null {
   try {
     if (!hasKnownEnvelope(line) || !acceptable(line.data, 0, new Budget(line.kind.length))) return null
     const text = JSON.stringify({ at: line.at, kind: line.kind, data: line.data })
-    const bytes = utf8Bytes(text)
+    const bytes = utf8ByteLength(text)
     return bytes > TRACE_LINE_MAX_BYTES ? null : { line: deepFrozen(JSON.parse(text) as TraceLine), bytes }
   } catch {
     return null

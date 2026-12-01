@@ -1,11 +1,10 @@
 import type { ThemeConfig } from '../../../shared/config/config-schema'
 import { PANEL_BACKGROUND } from '../../../shared/config/theme-defaults'
-import { computeScale } from '../../domain/scale'
+import { computeRadialFit, computeScale, ROOT_FONT_BASE_PX } from '../../domain/scale'
 import { deriveAccent } from '../../domain/accent'
 import fonts from '../../theme/fonts.json'
 import type { ViewportSize } from '../ports'
 
-export const ROOT_FONT_BASE_PX = 16
 const FONT_FALLBACK = "'Arial Narrow', sans-serif"
 
 export interface ThemeView {
@@ -30,6 +29,7 @@ export function themeView(settings: ThemeConfig, viewport: ViewportSize): ThemeV
       '--focus-ink': accent.focusInk,
       '--font-ui': font,
       '--font-head': font,
+      '--radial-fit': String(computeRadialFit(viewport.width, viewport.height, settings.scale)),
     },
     rootFontSizePx: ROOT_FONT_BASE_PX * computeScale(viewport.width, viewport.height, settings.scale),
     fontFamily: settings.font,

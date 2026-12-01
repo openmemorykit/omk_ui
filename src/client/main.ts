@@ -1,3 +1,4 @@
+import { KIT_RESOURCE } from '@openmemorykit/ui/contract'
 import { createClientKit, type ClientKit } from './application/client-kit'
 import { createFailureReporter } from './application/failure-reporter'
 import { keyBindingTexts } from './application/key-binding-texts'
@@ -26,7 +27,7 @@ import { createServerLink, type ServerLink } from './infrastructure/server-chann
 import { armTimer } from './infrastructure/timers'
 import type { FromPage } from '../protocol/from-page'
 import { guardedCall, type FailureHandler } from '../shared/guarded-call'
-import { KIT_RESOURCE_NAME, startRefusalLine } from '../shared/kit-resource'
+import { startRefusalLine } from '../shared/kit-resource'
 import { CommandKind, NetEvent, type ServerToClientCommand, type ServerToClientEvent } from '../shared/net/net-events'
 
 const EARLY_PAGE_MESSAGES_MAX = 16
@@ -115,7 +116,7 @@ function startKit(consolePort: ConsolePort, onFailure: FailureHandler): void {
 
 function start(): void {
   const resourceName = GetCurrentResourceName()
-  if (resourceName !== KIT_RESOURCE_NAME) {
+  if (resourceName !== KIT_RESOURCE) {
     console.error(startRefusalLine(resourceName))
     return
   }

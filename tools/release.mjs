@@ -60,7 +60,6 @@ export function archiveName(version) {
   return `${FOLDER}-${version}.zip`
 }
 
-// The files of the delivered folder, relative to it, with the licence files at its root.
 export function collectDeliveredEntries(root) {
   const onDisk = collectFiles(join(root, FOLDER))
   const delivered = onDisk.filter((file) => isDelivered(file.path))

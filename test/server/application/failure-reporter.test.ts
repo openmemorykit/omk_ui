@@ -1,8 +1,7 @@
 import { createManualClock } from '@openmemorykit/core/testing'
 import { describe, expect, it } from 'vitest'
 import { createFailureReporter } from '../../../src/server/application/failure-reporter'
-import { PRINTABLE_MAX_LENGTH } from '../../../src/shared/printable'
-import { ONE_LINE_PER_OPERATION_INTERVAL_MS } from '../../../src/shared/rate-limit/operation-limiter'
+import { ONE_LINE_PER_OPERATION_INTERVAL_MS, PRINTABLE_MAX_LENGTH } from '@openmemorykit/core/shared'
 import { createServerConsoleFake } from '../fakes/server-console-fake'
 
 const OPERATION = 'omk_ui:report'

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 const PREVIEW_MODE = 'preview'
 const BUILD_TIMEOUT_MS = 60_000
+const ASSET_TYPE = 'asset'
 
 interface Emitted { readonly fileName: string; readonly type: string; readonly source?: string | Uint8Array }
 
@@ -11,7 +12,7 @@ async function builtCss(mode: string): Promise<string> {
   const result = await build({ configFile: resolve('vite.config.ts'), mode, logLevel: 'silent', build: { write: false } })
   const outputs = (Array.isArray(result) ? result : [result]).flatMap((entry) => ('output' in entry ? entry.output : []))
   return (outputs as readonly Emitted[])
-    .filter((file) => file.type === 'asset' && file.fileName.endsWith('.css'))
+    .filter((file) => file.type === ASSET_TYPE && file.fileName.endsWith('.css'))
     .map((file) => String(file.source))
     .join('')
 }

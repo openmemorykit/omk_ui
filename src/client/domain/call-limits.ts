@@ -1,6 +1,5 @@
 import { BYTES_PER_SECOND, CALL_BURST, CALLS_PER_SECOND, ContractErrorCode, NOTIFICATIONS_PER_SECOND, type ContractError } from '@openmemorykit/ui/contract'
-import type { ValueOf } from '@openmemorykit/core/shared'
-import { fullBucket, takeTokens, type BucketSettings, type TokenBucket } from '../../shared/rate-limit/token-bucket'
+import { fullBucket, takeTokens, type BucketSettings, type TokenBucket, type ValueOf } from '@openmemorykit/core/shared'
 
 export const CallFamily = { Notify: 'notify', Other: 'other' } as const
 export type CallFamily = ValueOf<typeof CallFamily>

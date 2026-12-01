@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { freezePromptRing, PROMPT_RING_FRACTION, surveyPage, surveyPageScript } from '../../tools/capture/page-scripts.mjs'
+import { ESSENTIAL_MOTION_SELECTOR, freezePromptRing, PROMPT_RING_FRACTION, settleAnimations, surveyPage, surveyPageScript } from '../../tools/capture/page-scripts.mjs'
 
 const RADIAL_SELECTOR = '.omk-radial'
 const SVG_UNIT_SIZE = 19
@@ -112,11 +112,33 @@ describe('freezePromptRing', () => {
   })
 })
 
+describe('settleAnimations', () => {
+  const finiteOn = (target: Element, finished: Promise<unknown>): object => ({ effect: { target, getComputedTiming: () => ({ iterations: 1 }) }, finished })
+  const infiniteOn = (target: Element): object => ({ effect: { target, getComputedTiming: () => ({ iterations: Infinity }) }, finished: new Promise(() => undefined) })
+
+  it('waits for the finite animations only, and not for those of an essential indicator or an endless one', async () => {
+    document.body.innerHTML = '<div data-motion="essential"><span id="inside"></span></div><p id="plain"></p><i id="endless"></i>'
+    const element = (id: string): Element => document.getElementById(id) as Element
+    let settled = false
+    const plain = finiteOn(element('plain'), Promise.resolve().then(() => void (settled = true)))
+    const essential = finiteOn(element('inside'), new Promise(() => undefined))
+    Object.defineProperty(document, 'getAnimations', { value: () => [plain, essential, infiniteOn(element('endless'))], configurable: true })
+    await settleAnimations(ESSENTIAL_MOTION_SELECTOR)
+    delete (document as { getAnimations?: unknown }).getAnimations
+    expect(settled).toBe(true)
+  })
+
+  it('takes the selector of the essential motion from the one constant of the survey', () => {
+    expect(ESSENTIAL_MOTION_SELECTOR).toBe('[data-motion="essential"], .omk-spinner')
+    expect(readFileSync('tools/capture/page-scripts.mjs', 'utf8').split(ESSENTIAL_MOTION_SELECTOR)).toHaveLength(2)
+  })
+})
+
 describe('capture.mjs', () => {
   const source = readFileSync('tools/capture.mjs', 'utf8')
 
   it('freezes the ring of the prompt after the animations settled and before the survey', () => {
-    const settled = source.indexOf('page.evaluate(settleAnimations)')
+    const settled = source.indexOf('page.evaluate(settleAnimations, ESSENTIAL_MOTION_SELECTOR)')
     const frozen = source.indexOf('page.evaluate(freezePromptRing, PROMPT_RING_FRACTION)')
     const surveyed = source.indexOf('page.evaluate(surveyPageScript(')
     expect(settled).toBeGreaterThan(-1)

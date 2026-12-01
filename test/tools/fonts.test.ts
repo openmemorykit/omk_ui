@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { copyFonts, licenseName } from '../../tools/fonts.mjs'
 
+const MISSING_FILES = 4
+
 const manifest = {
   alpha: { cssName: 'Alpha', package: '@scope/alpha', weights: { '500': 'alpha-latin-500-normal.woff2' } },
   beta: { cssName: 'Beta', package: '@scope/beta', weights: { '700': 'beta-latin-700-normal.woff2' } },
@@ -42,7 +44,7 @@ describe('tools/fonts', () => {
     const target = join(mkdtempSync(join(tmpdir(), 'omk-fonts-out-')), 'fonts')
     const result = copyFonts(manifest, mkdtempSync(join(tmpdir(), 'omk-fonts-empty-')), target)
     expect(result.copied).toEqual([])
-    expect(result.missing).toHaveLength(4)
+    expect(result.missing).toHaveLength(MISSING_FILES)
   })
 
   it('names the licence after the package', () => {

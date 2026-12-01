@@ -3,7 +3,7 @@ import { createMergedLocaleSource } from '../../shared/locales/merged-locale-sou
 import type { LocaleWarning } from '../../shared/locales/locale-warning'
 import { guardedCall, type FailureHandler } from '../../shared/guarded-call'
 
-const PAGE_KEY_PREFIXES: readonly string[] = ['ui.', 'glyphs.', 'keybind.']
+export const PAGE_KEY_PREFIXES: readonly string[] = ['ui.', 'glyphs.', 'keybind.']
 
 function readResourceFile(path: string, onFailure: FailureHandler): string | null {
   const content: unknown = guardedCall(onFailure, `LoadResourceFile ${path}`, () => LoadResourceFile(GetCurrentResourceName(), path), null)

@@ -1,6 +1,8 @@
+export const ESSENTIAL_MOTION_SELECTOR = '[data-motion="essential"], .omk-spinner'
+
 const PAGE_CONSTANTS = {
   skippedTags: ['SCRIPT', 'STYLE', 'NOSCRIPT'],
-  essential: '[data-motion="essential"], .omk-spinner',
+  essential: ESSENTIAL_MOTION_SELECTOR,
   previewChrome: '[data-surface^="preview-"]:not([data-surface="preview-scene"])',
   msPerSecond: 1000,
   alphaOpaque: 1,
@@ -88,6 +90,13 @@ function surveyRadial(radialSelector) {
   return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
 }
 
+function surveyLegend() {
+  const element = document.querySelector('.omk-app__radial-legend')
+  if (element === null) return null
+  const rect = element.getBoundingClientRect()
+  return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
+}
+
 function surveyColumn() {
   const element = document.querySelector('[data-surface="column"]')
   if (element === null) return null
@@ -130,13 +139,14 @@ export function surveyPage(radialSelector) {
     texts: surveyTexts(),
     surfaces: surveySurfaces(),
     radial: surveyRadial(radialSelector),
+    legend: surveyLegend(),
     column: surveyColumn(),
     animations,
     essentialAnimated,
   }
 }
 
-const PAGE_READERS = [alphaOf, opacityProduct, backgroundsOf, screenScaleOf, isPreviewChrome, isVisible, colorOfToken, colorRoles, isSurveyedText, surveyTexts, surveySurfaces, surveyRadial, surveyColumn, durationsInMs, selectorOf, surveyAnimations, surveyPage]
+const PAGE_READERS = [alphaOf, opacityProduct, backgroundsOf, screenScaleOf, isPreviewChrome, isVisible, colorOfToken, colorRoles, isSurveyedText, surveyTexts, surveySurfaces, surveyRadial, surveyLegend, surveyColumn, durationsInMs, selectorOf, surveyAnimations, surveyPage]
 
 // Playwright serializes one function at a time, so the browser gets every reader and the constants in one script.
 export function surveyPageScript(radialSelector) {
@@ -144,11 +154,10 @@ export function surveyPageScript(radialSelector) {
   return `(() => {\n${declarations.join('\n')}\nreturn surveyPage(${JSON.stringify(radialSelector)})\n})()`
 }
 
-export async function settleAnimations() {
-  const ESSENTIAL = '[data-motion="essential"], .omk-spinner'
+export async function settleAnimations(essentialSelector) {
   const finite = document.getAnimations().filter((animation) => {
     const target = animation.effect?.target
-    return animation.effect?.getComputedTiming().iterations !== Infinity && !(target instanceof Element && target.closest(ESSENTIAL) !== null)
+    return animation.effect?.getComputedTiming().iterations !== Infinity && !(target instanceof Element && target.closest(essentialSelector) !== null)
   })
   await Promise.all(finite.map((animation) => animation.finished.catch(() => undefined)))
 }

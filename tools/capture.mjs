@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { RADIAL_SELECTOR, runChecks } from './capture/checks.mjs'
 import { buildMatrix, captureUrl } from './capture/matrix.mjs'
-import { freezePromptRing, PROMPT_RING_FRACTION, settleAnimations, surveyPageScript } from './capture/page-scripts.mjs'
+import { ESSENTIAL_MOTION_SELECTOR, freezePromptRing, PROMPT_RING_FRACTION, settleAnimations, surveyPageScript } from './capture/page-scripts.mjs'
 import { serveStatic } from './capture/serve.mjs'
 
 const PLAYWRIGHT_MODULE = '/pw'
@@ -39,7 +39,7 @@ async function capturePage(browser, base, out, capture) {
     await page.goto(`${base}${captureUrl(capture)}`, { timeout: remaining(), waitUntil: 'load' })
     ready = await page.waitForFunction(() => document.documentElement.dataset.captureReady === 'true', undefined, { timeout: remaining(), polling: 'raf' }).then(() => true, () => false)
     if (ready) {
-      await page.evaluate(settleAnimations)
+      await page.evaluate(settleAnimations, ESSENTIAL_MOTION_SELECTOR)
       await page.evaluate(freezePromptRing, PROMPT_RING_FRACTION)
       survey = await page.evaluate(surveyPageScript(RADIAL_SELECTOR))
     }

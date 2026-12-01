@@ -1,4 +1,4 @@
-import { Modality, type IntentEvent } from '../../protocol/intents'
+import { Modality } from '../../protocol/intents'
 import { UiMode } from '../../protocol/page-vocabulary'
 import { ToPage } from '../../protocol/to-page'
 import type { InputConfig } from '../../shared/config/config-schema'
@@ -11,7 +11,8 @@ import { FrameStep, runGuardedStep } from './guarded-frame-step'
 import type { ClientPorts } from './ports'
 import { startOrStopPump } from './pump-switch'
 import { isPadGesture, stepPadGestureFrame } from './radial-gesture'
-import type { PageLink, SessionStore } from './session-state'
+import { sendIntents } from './send-intents'
+import type { SessionStore } from './session-state'
 import { stepGuardFrame } from './step-guard-frame'
 import { trackPromptFrame } from './track-prompts'
 
@@ -31,13 +32,6 @@ function applyFrameBlocking(ports: ClientPorts, store: SessionStore, blockViewCo
   if (blockViewControl) ports.controls.disable(ControlGroup.Main, VIEW_CONTROL)
 }
 
-export function sendIntent(ports: ClientPorts, link: PageLink, intent: IntentEvent): PageLink {
-  const seq = link.intentSeq + 1
-  ports.nui.send({ type: ToPage.Intent, ...intent, seq })
-  const now = ports.clock.now()
-  return { ...link, intentSeq: seq, unackedSince: link.unackedSince ?? now, lastIntent: { intent: intent.intent, source: intent.source, seq, at: now } }
-}
-
 function sendPadIntents(ports: ClientPorts, store: SessionStore): void {
   const session = store.read()
   if (session.mode === UiMode.Idle || session.paused || session.modality !== Modality.Gamepad) return
@@ -47,9 +41,9 @@ function sendPadIntents(ports: ClientPorts, store: SessionStore): void {
     return
   }
   const comparison = comparePadSnapshot(session.pad, reading, { modality: session.modality, radialOpen: session.mode === UiMode.Radial })
-  const link = comparison.intents.reduce((current, intent) => sendIntent(ports, current, intent), session.link)
+  store.write({ ...session, pad: comparison.state })
+  sendIntents(ports, store, comparison.intents)
   if (comparison.stick !== null) ports.nui.send({ type: ToPage.Stick, ...comparison.stick })
-  store.write({ ...session, pad: comparison.state, link })
 }
 
 export function pumpFrame(ports: ClientPorts, store: SessionStore, input: InputConfig): void {

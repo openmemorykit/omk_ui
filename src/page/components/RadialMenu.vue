@@ -2,13 +2,12 @@
 import { computed } from 'vue'
 import { radialView } from '../application/views/radial-view'
 import { PageCommandType } from '../domain/page-commands'
-import { CHILD_STEP_DEGREES, pointerVector, RADIAL_RING_OUTER, RADIAL_SUBRING_INNER, RADIAL_SUBRING_OUTER } from '../domain/radial-geometry'
+import { CHILD_STEP_DEGREES, pointerVector, RADIAL_RING_INNER, RADIAL_RING_OUTER, RADIAL_SUBRING_INNER, RADIAL_SUBRING_OUTER } from '../domain/radial-geometry'
 import { Intent, IntentPhase, type StickEvent } from '../../protocol/intents'
 import { ICON_PATHS } from '../theme/icons'
 import RadialSector from './RadialSector.vue'
 import { useUi } from './use-ui'
 
-const RING_INNER = 140
 const NEEDLE_RADIUS = 137
 const FULL_TURN = 360
 const HALVES = 2
@@ -62,7 +61,7 @@ function confirm(event: MouseEvent): void {
           v-for="sector in view.sectors"
           :key="sector.id"
           :view="sector"
-          :inner="RING_INNER"
+          :inner="RADIAL_RING_INNER"
           :outer="RADIAL_RING_OUTER"
           :half="sectorHalf"
           :popup="sector.hasChildren"
@@ -94,11 +93,11 @@ function confirm(event: MouseEvent): void {
 
 <style>
 .omk-radial-layer { display: contents; }
-.omk-radial { position: absolute; top: 50%; left: 50%; width: calc(var(--radial-subring-outer) * 2); height: calc(var(--radial-subring-outer) * 2); margin: calc(var(--radial-subring-outer) * -1) 0 0 calc(var(--radial-subring-outer) * -1); contain: layout paint; }
-.omk-radial__ring { position: absolute; top: 50%; left: 50%; width: calc(var(--radial-ring-outer) * 2); height: calc(var(--radial-ring-outer) * 2); margin: calc(var(--radial-ring-outer) * -1) 0 0 calc(var(--radial-ring-outer) * -1); border-radius: var(--radius-round); background-color: var(--panel-deep); box-shadow: var(--shadow-surface); }
+.omk-radial { position: absolute; top: 50%; left: 50%; width: calc(var(--radial-fitted-subring-outer) * 2); height: calc(var(--radial-fitted-subring-outer) * 2); margin: calc(var(--radial-fitted-subring-outer) * -1) 0 0 calc(var(--radial-fitted-subring-outer) * -1); --radial-fitted-subring-outer: calc(var(--radial-subring-outer) * var(--radial-fit, 1)); --radial-fitted-ring-outer: calc(var(--radial-ring-outer) * var(--radial-fit, 1)); --radial-fitted-hole: calc(var(--radial-hole) * var(--radial-fit, 1)); contain: layout paint; }
+.omk-radial__ring { position: absolute; top: 50%; left: 50%; width: calc(var(--radial-fitted-ring-outer) * 2); height: calc(var(--radial-fitted-ring-outer) * 2); margin: calc(var(--radial-fitted-ring-outer) * -1) 0 0 calc(var(--radial-fitted-ring-outer) * -1); border-radius: var(--radius-round); background-color: var(--panel-deep); box-shadow: var(--shadow-surface); }
 .omk-radial__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .omk-radial__fill { fill: var(--panel); stroke: var(--panel-deep); stroke-width: 4; }
-.omk-radial__label { fill: var(--ink); font-family: var(--font-ui); font-size: 19px; font-weight: var(--font-weight-strong); text-anchor: middle; }
+.omk-radial__label { fill: var(--ink); font-family: var(--font-ui); font-size: calc(19px / var(--radial-fit, 1)); font-weight: var(--font-weight-strong); text-anchor: middle; }
 .omk-radial__icon { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .omk-radial__veil { fill: var(--dim-veil); }
 .omk-radial__edge { fill: var(--accent); }
@@ -108,7 +107,7 @@ function confirm(event: MouseEvent): void {
 .omk-radial__sector.is-aimed .omk-radial__label { fill: var(--focus-ink); font-weight: var(--font-weight-bold); }
 .omk-radial__sector.is-aimed .omk-radial__icon { stroke: var(--focus-ink); }
 .omk-radial__needle { fill: var(--accent-text); }
-.omk-radial__center { position: absolute; top: 50%; left: 50%; display: grid; align-content: center; justify-items: center; gap: var(--space-2); width: calc(var(--radial-hole) * 2); height: calc(var(--radial-hole) * 2); margin: calc(var(--radial-hole) * -1) 0 0 calc(var(--radial-hole) * -1); padding: 0 var(--space-7); border-radius: var(--radius-round); text-align: center; }
+.omk-radial__center { position: absolute; top: 50%; left: 50%; display: grid; align-content: center; justify-items: center; gap: var(--space-2); width: calc(var(--radial-fitted-hole) * 2); height: calc(var(--radial-fitted-hole) * 2); margin: calc(var(--radial-fitted-hole) * -1) 0 0 calc(var(--radial-fitted-hole) * -1); padding: 0 var(--space-7); border-radius: var(--radius-round); text-align: center; }
 .omk-radial__center .omk-icon { width: 2.25rem; height: 2.25rem; color: var(--accent-text); }
 .omk-radial__name { max-width: 100%; overflow: hidden; font-family: var(--font-head); font-size: var(--text-radial-name); font-weight: var(--font-weight-heavy); line-height: var(--leading-tight); text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .omk-radial__desc { color: var(--ink-2); font-size: var(--text-secondary); line-height: 1.25; }

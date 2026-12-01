@@ -1,4 +1,4 @@
-import { printable } from '../../shared/printable'
+import { printable } from '@openmemorykit/core/shared'
 import { UNKNOWN_VALUE } from './server-log'
 
 const ENTRY_SEPARATOR = ', '

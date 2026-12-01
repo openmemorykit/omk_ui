@@ -1,17 +1,24 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const SOURCE_FOLDER = 'src'
+const PAGE_FOLDER = 'src/page'
+const SLICE_START_DECLARATION = /^(export )?const (SLICE_)?START = 0$/m
 const REPORT_LIMIT_LITERALS = /\b(2048|8192)\b/
 const STACK_CLOSE_COMMAND_DECLARATION = /^export (type|interface) StackCloseCommand\b/m
 const BARE_CLOSE_COMMAND_DECLARATION = /^export (type|interface) CloseCommand\b/m
 const LOCALE_NAME_PATTERN_COPY = /\[a-z\]\{2\}/
+const PLACEHOLDER_PATTERN_COPY = /\\\{\(\[A-Za-z\]/
+const UTF8_COUNTER = /utf8ByteLength/
 const OWN_TRY_BLOCK = /\btry\b/
 const PRINTABLE_CONTROL_CLASS_COPY = /\\p\{Cf\}/
 const RESERVED_KEY_LIST_COPY = /getOwnPropertyNames\(Object\.prototype\)/
 const KIT_LINK_LITERALS = /'omk_ui_reply'|'omk_ui:ready'/
 const KIT_RESOURCE_LITERAL = "'omk_ui'"
+const COMMAND_REPLY_DECLARATION = /^export type CommandReply\b/m
+const FORGED_CALL_LINE = /kind: ReportKind\.ForgedCall\b/
+const EVERY_KEY_DECLARATION = /^(export )?function everyKey\b/m
 
 function sourceFiles(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -30,12 +37,21 @@ describe('definitions that live in one place', () => {
     expect(filesMatching(BARE_CLOSE_COMMAND_DECLARATION)).toStrictEqual([])
   })
 
+  it('writes the start of a slice, zero, once for the whole page', () => {
+    expect(filesMatching(SLICE_START_DECLARATION).filter((path) => path.startsWith(PAGE_FOLDER))).toStrictEqual(['src/page/application/page-errors.ts'])
+  })
+
   it('lists the reserved object keys once, in reserved-keys.ts', () => {
     expect(filesMatching(RESERVED_KEY_LIST_COPY)).toStrictEqual(['src/shared/reserved-keys.ts'])
   })
 
-  it('writes the neutralisation of console text once, in shared/printable, for the server and the client', () => {
-    expect(filesMatching(PRINTABLE_CONTROL_CLASS_COPY)).toStrictEqual(['src/shared/printable.ts'])
+  it('takes the neutralisation of console text from core, with no copy of it in src', () => {
+    expect(filesMatching(PRINTABLE_CONTROL_CLASS_COPY)).toStrictEqual([])
+    expect(existsSync('src/shared/printable.ts')).toBe(false)
+  })
+
+  it('takes the operation limiter and the token bucket from core, with no copy of them in src', () => {
+    expect(existsSync('src/shared/rate-limit')).toBe(false)
   })
 
   it('writes the 2048 and 8192 byte limits of a report once, in shared/report', () => {
@@ -49,6 +65,26 @@ describe('definitions that live in one place', () => {
   it('takes the reply export, the ready event and the kit name from kit-link of the contract, shared with the SDK', () => {
     expect(filesMatching(KIT_LINK_LITERALS)).toStrictEqual([])
     expect(readFileSync('src/shared/kit-resource.ts', 'utf8')).not.toContain(KIT_RESOURCE_LITERAL)
+  })
+
+  it('declares the reply of a command once, in the server ports', () => {
+    expect(filesMatching(COMMAND_REPLY_DECLARATION)).toStrictEqual(['src/server/application/ports.ts'])
+  })
+
+  it('writes the trace line of a forged call once, in the client trace', () => {
+    expect(filesMatching(FORGED_CALL_LINE)).toStrictEqual(['src/client/application/trace.ts'])
+  })
+
+  it('writes the walk over the keys of a locale once, in shared/locales', () => {
+    expect(filesMatching(EVERY_KEY_DECLARATION)).toHaveLength(1)
+  })
+
+  it('counts the UTF-8 bytes of a trace line with shared/utf8-byte-length, not a loop of its own', () => {
+    expect(readFileSync('src/client/domain/trace-buffer.ts', 'utf8')).toMatch(UTF8_COUNTER)
+  })
+
+  it('fills the placeholders of the client messages with shared/locales, not a pattern of its own', () => {
+    expect(readFileSync('src/client/application/glyph-set.ts', 'utf8')).not.toMatch(PLACEHOLDER_PATTERN_COPY)
   })
 
   it('guards the server locale reader with the shared guardedCall, not a block of its own', () => {

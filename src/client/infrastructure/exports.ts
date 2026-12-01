@@ -1,5 +1,4 @@
-import { ContractErrorCode, KitExport, refusedCall, type CallResult } from '@openmemorykit/ui/contract'
-import { KitQuery } from '../application/contract-call'
+import { ContractErrorCode, KitExport, KitQuery, refusedCall, type CallResult } from '@openmemorykit/ui/contract'
 import { guardedCall, type FailureHandler } from '../../shared/guarded-call'
 
 export type KitExportName = KitExport | KitQuery

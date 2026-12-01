@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { COLUMN_MAX_WIDTH_SHARE, COLUMN_WIDTH, RADIAL_DIAMETER, RADIAL_MAX_HEIGHT_SHARE, SCALE_FLOOR, computeScale } from '../../../src/page/domain/scale'
+import { COLUMN_MAX_WIDTH_SHARE, COLUMN_WIDTH, RADIAL_DIAMETER, RADIAL_MAX_HEIGHT_SHARE, SCALE_FLOOR, LEGEND_BOTTOM_REM, LEGEND_GAP_REM, computeRadialFit, computeScale, ROOT_FONT_BASE_PX } from '../../../src/page/domain/scale'
 
 const PRECISION = 3
+const HALF = 2
+const ROOT_PX = 16
+const TOLERANCE = 0.001
+const SMALL_HEIGHT = 720
+const TINY = { width: 300, height: 100 }
 
 interface ScaleCase {
   readonly width: number
@@ -53,5 +58,38 @@ describe('computeScale', () => {
         expect(computeScale(input.width, input.height, input.serverScale)).toBe(SCALE_FLOOR)
       })
     }
+  })
+})
+
+describe('computeRadialFit', () => {
+  const FIT_CASES = [
+    { width: 1280, height: 720, expected: 0.8585 },
+    { width: 1600, height: 900, expected: 1 },
+    { width: 1920, height: 1080, expected: 1 },
+    { width: 2560, height: 1440, expected: 1 },
+  ]
+
+  it.each(FIT_CASES)('is $expected at $width x $height with theme.scale 1', ({ width, height, expected }) => {
+    expect(computeRadialFit(width, height, 1)).toBeCloseTo(expected, PRECISION + 1)
+  })
+
+  it('keeps the top of the sub-ring under the legend plus its gap at every table resolution', () => {
+    for (const { width, height } of FIT_CASES) {
+      const scale = computeScale(width, height, 1)
+      const radialTop = height / HALF - (RADIAL_DIAMETER / HALF) * scale * computeRadialFit(width, height, 1)
+      expect(radialTop).toBeGreaterThanOrEqual((LEGEND_BOTTOM_REM + LEGEND_GAP_REM) * ROOT_PX * scale - TOLERANCE)
+    }
+  })
+
+  it('never reaches zero, even in a window lower than the legend', () => {
+    expect(computeRadialFit(TINY.width, TINY.height, 1)).toBeGreaterThan(0)
+  })
+
+  it('shares the root font base with the theme view', () => {
+    expect(ROOT_FONT_BASE_PX).toBe(ROOT_PX)
+  })
+
+  it('falls back on no reduction with a broken viewport', () => {
+    expect(computeRadialFit(Number.NaN, SMALL_HEIGHT, 1)).toBe(1)
   })
 })

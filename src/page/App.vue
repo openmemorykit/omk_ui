@@ -58,9 +58,16 @@ const HIDDEN = { display: 'none' }
 .omk-app__radial-legend {
   position: absolute;
   top: var(--space-6);
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
   white-space: nowrap;
+  pointer-events: none;
+}
+
+.omk-app__radial-legend .omk-legend {
+  flex-wrap: nowrap;
 }
 
 .omk-app__alone {

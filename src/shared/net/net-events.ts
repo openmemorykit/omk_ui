@@ -5,7 +5,7 @@ import { Intent } from '../../protocol/intents'
 import { RESERVED_OBJECT_KEYS } from '../reserved-keys'
 import { RequestIdentifierSchema } from '../request-identifier'
 
-export const NetEvent = { Trace: 'omk_ui:trace', Report: 'omk_ui:report', Notify: 'omk_ui:notify', Command: 'omk_ui:command' } as const
+export const NetEvent = { Trace: 'omk_ui:trace', Report: 'omk_ui:report', Notify: 'omk_ui:notify', Command: 'omk_ui:command', ClientReady: 'omk_ui:clientReady' } as const
 export type NetEvent = ValueOf<typeof NetEvent>
 
 export const CommandKind = { Trace: 'trace', Notify: 'notify', Snapshot: 'snapshot', Demo: 'demo', Intent: 'intent', Close: 'close', Ask: 'ask' } as const
@@ -73,7 +73,7 @@ function refusingReservedKeys<Schema extends v.GenericSchema>(schema: Schema): v
 
 const CommandEventSchema = v.variant('kind', [SnapshotCommandSchema, DemoCommandSchema, IntentCommandSchema, CloseEverythingCommandSchema, AskCommandSchema])
 
-export type ServerToClientEvent = Exclude<NetEvent, typeof NetEvent.Report>
+export type ServerToClientEvent = Exclude<NetEvent, typeof NetEvent.Report | typeof NetEvent.ClientReady>
 
 export const SERVER_EVENT_SCHEMAS = {
   [NetEvent.Trace]: refusingReservedKeys(TraceCommandSchema),
@@ -81,7 +81,7 @@ export const SERVER_EVENT_SCHEMAS = {
   [NetEvent.Command]: refusingReservedKeys(CommandEventSchema),
 } as const
 
-export const CLIENT_EVENT_SCHEMAS = { ...SERVER_EVENT_SCHEMAS, [NetEvent.Report]: v.unknown() } as const
+export const CLIENT_EVENT_SCHEMAS = { ...SERVER_EVENT_SCHEMAS, [NetEvent.Report]: v.unknown(), [NetEvent.ClientReady]: v.undefined() } as const
 
 export function netEventOf(command: ServerToClientCommand): ServerToClientEvent {
   switch (command.kind) {

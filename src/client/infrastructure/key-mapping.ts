@@ -8,8 +8,8 @@ export const DEFAULT_INTERACT_KEY = 'E'
 
 const CHAT_SUGGESTION_EVENT = 'chat:addSuggestion'
 const CHAT_RESOURCE = 'chat'
-const SUGGESTION_SOURCE = `keyMapping.${KeyCommand.Glyphs}.suggestion`
 const RESOURCE_START_EVENT = 'onClientResourceStart'
+const SUGGESTION_SOURCE = `keyMapping.${KeyCommand.Glyphs}.suggestion`
 
 export interface HoldBinding {
   readonly description: string
@@ -46,17 +46,18 @@ function registerBinding(command: string, binding: HoldBinding, defaultKey: stri
   })
 }
 
-function suggestGlyphsCommand(glyphs: GlyphsCommand): void {
-  if (glyphs.help === undefined) return
+function suggestGlyphsCommand(glyphs: GlyphsCommand, help: string): void {
   const options = Object.values(GlyphSet).map((glyphSet) => glyphSet.toLowerCase()).join('|')
-  TriggerEvent(CHAT_SUGGESTION_EVENT, `/${KeyCommand.Glyphs}`, glyphs.help, [{ name: options, help: glyphs.argumentHelp ?? '' }])
+  TriggerEvent(CHAT_SUGGESTION_EVENT, `/${KeyCommand.Glyphs}`, help, [{ name: options, help: glyphs.argumentHelp ?? '' }])
 }
 
 function registerGlyphsCommand(glyphs: GlyphsCommand, onFailure: FailureHandler): void {
   RegisterCommand(KeyCommand.Glyphs, (_source: number, args: unknown) => {
     guardedCall(onFailure, `keyMapping.${KeyCommand.Glyphs}`, () => glyphs.onCommand(Array.isArray(args) ? args.map(String) : []), undefined)
   }, false)
-  const suggest = (): void => guardedCall(onFailure, SUGGESTION_SOURCE, () => suggestGlyphsCommand(glyphs), undefined)
+  const { help } = glyphs
+  if (help === undefined) return
+  const suggest = (): void => guardedCall(onFailure, SUGGESTION_SOURCE, () => suggestGlyphsCommand(glyphs, help), undefined)
   suggest()
   on(RESOURCE_START_EVENT, (startedName: unknown) => {
     if (startedName === CHAT_RESOURCE) suggest()

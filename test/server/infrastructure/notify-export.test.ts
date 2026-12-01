@@ -1,11 +1,10 @@
 import { createExportsFake, createSerializationFake, EmptyTableShape, installNatives, type ExportsFake, type NativeRecorder } from '@openmemorykit/core/testing'
-import { CALL_DONE, CallStatus, ContractErrorCode, NotificationTone, type CallResult } from '@openmemorykit/ui/contract'
+import { CALL_DONE, CallStatus, ContractErrorCode, KIT_RESOURCE, NotificationTone, type CallResult } from '@openmemorykit/ui/contract'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ALL_CLIENTS } from '../../../src/server/application/ports'
 import { notifyFromResource } from '../../../src/server/application/server-notify'
 import { CommandKind } from '../../../src/shared/net/net-events'
 import { NOTIFY_EXPORT_NAME, registerNotifyExport } from '../../../src/server/infrastructure/notify-export'
-import { KIT_RESOURCE_NAME } from '../../../src/server/infrastructure/resource-name'
 import { createServerHarness, PLAYER } from '../application/server-harness'
 
 const CALLER = 'garage'
@@ -22,14 +21,14 @@ let recorder: NativeRecorder | null = null
 
 function installExport(invoker: unknown, notify: (target: unknown, notification: unknown, caller: string | null) => CallResult, failures: unknown[][] = []): ExportsFake {
   recorder = installNatives({ GetInvokingResource: () => invoker })
-  const fake = createExportsFake(createSerializationFake(EmptyTableShape.List), KIT_RESOURCE_NAME)
+  const fake = createExportsFake(createSerializationFake(EmptyTableShape.List), KIT_RESOURCE)
   vi.stubGlobal('exports', fake.exports)
   registerNotifyExport(notify, (operation, failure) => failures.push([operation, failure]))
   return fake
 }
 
 function callNotify(fake: ExportsFake, target: unknown, notification: unknown): unknown {
-  return fake.exports[KIT_RESOURCE_NAME]?.[NOTIFY_EXPORT_NAME]?.(target, notification)
+  return fake.exports[KIT_RESOURCE]?.[NOTIFY_EXPORT_NAME]?.(target, notification)
 }
 
 afterEach(() => {

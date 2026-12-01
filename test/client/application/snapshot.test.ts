@@ -5,6 +5,7 @@ import { PUSH_TO_TALK_CONVAR } from '../../../src/client/application/apply-focus
 import { expirePageSnapshot, PAGE_SNAPSHOT_WAIT_MS, receivePageSnapshot, requestPageSnapshot, SNAPSHOT_REPORT_MAX_BYTES } from '../../../src/client/application/snapshot'
 import { INITIAL_CLIENT_SESSION } from '../../../src/client/application/session-state'
 import { InputSource, Intent } from '../../../src/protocol/intents'
+import { OriginCountField, PAGE_ORIGINS_FIELD } from '../../../src/protocol/origin-counts'
 import { ToPage } from '../../../src/protocol/to-page'
 import { ClientSnapshotField, LastIntentField } from '../../../src/shared/report/snapshot-fields'
 import { safeParseReportEnvelope } from '../../../src/shared/report/report-envelope'
@@ -90,6 +91,28 @@ describe('Snapshot', () => {
     requestPageSnapshot(harness.context, OTHER_REQUEST_ID)
     pageAnswers(harness, OTHER_REQUEST_ID, { filler: 'x'.repeat(SNAPSHOT_REPORT_MAX_BYTES) })
     expect(snapshots(harness)).toMatchObject([{ page: null }, { page: null }])
+  })
+
+  describe('origin counters of the page', () => {
+    const COUNTS = { [OriginCountField.Pairs]: [{ [OriginCountField.Origin]: 'https://cfx-nui-omk_ui', [OriginCountField.Source]: 'self', [OriginCountField.Accepted]: 3, [OriginCountField.Refused]: 0 }], [OriginCountField.Others]: { [OriginCountField.Accepted]: 0, [OriginCountField.Refused]: 0 } }
+    const ROOM_FOR_COUNTS = 4000
+
+    it('passes them on with the rest of the page state', () => {
+      const harness = createReadyHarness()
+      requestPageSnapshot(harness.context, SAMPLE_REQUEST_ID)
+      pageAnswers(harness, SAMPLE_REQUEST_ID, { ...PAGE_STATE, [PAGE_ORIGINS_FIELD]: COUNTS })
+      expect(snapshots(harness)).toMatchObject([{ page: { ...PAGE_STATE, [PAGE_ORIGINS_FIELD]: COUNTS } }])
+    })
+
+    it('gives them up before the page state when the report would be too large', () => {
+      const harness = createReadyHarness()
+      requestPageSnapshot(harness.context, SAMPLE_REQUEST_ID)
+      const filler = 'x'.repeat(SNAPSHOT_REPORT_MAX_BYTES - ROOM_FOR_COUNTS)
+      const crowded = { ...PAGE_STATE, filler, [PAGE_ORIGINS_FIELD]: { ...COUNTS, filler: 'y'.repeat(ROOM_FOR_COUNTS) } }
+      pageAnswers(harness, SAMPLE_REQUEST_ID, crowded)
+      expect(snapshots(harness)).toMatchObject([{ page: { ...PAGE_STATE, filler } }])
+      expect(JSON.stringify(snapshots(harness))).not.toContain(PAGE_ORIGINS_FIELD)
+    })
   })
 
   it('answers a still pending request before asking again', () => {

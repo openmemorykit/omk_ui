@@ -23,6 +23,7 @@ export interface Survey {
   readonly texts: readonly SurveyText[]
   readonly surfaces: readonly SurveySurface[]
   readonly radial: Box | null
+  readonly legend: Box | null
   readonly column: { readonly dimmed: boolean; readonly opacityProduct: number; readonly veilColor: string; readonly veilDisplay?: string } | null
   readonly animations: readonly SurveyAnimation[]
   readonly essentialAnimated: number
@@ -35,6 +36,7 @@ export function contrastRatio(foreground: string, background: string): number
 export function checkTextSize(survey: Survey): Failure[]
 export function checkHorizontalOverflow(survey: Survey): Failure[]
 export function checkRadialFits(survey: Survey): Failure[]
+export function checkLegendClearOfRadial(survey: Survey): Failure[]
 export function checkSurfaces(survey: Survey): Failure[]
 export function checkColumnVeil(survey: Survey): Failure[]
 export function checkContrast(survey: Survey, scene: string): Failure[]

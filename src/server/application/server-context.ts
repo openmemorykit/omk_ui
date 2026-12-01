@@ -1,4 +1,5 @@
 import type { ServerPorts } from './ports'
+import { ReadyClients } from './ready-clients'
 import { ReportIntake } from './report-intake'
 import { createServerLog, type ServerLog } from './server-log'
 import { SnapshotRequests } from './snapshot-requests'
@@ -10,6 +11,7 @@ export interface ServerContext {
   readonly log: ServerLog
   readonly traces: TraceSessions
   readonly intake: ReportIntake
+  readonly readyClients: ReadyClients
   readonly snapshots: SnapshotRequests
   nextAskId(): number
 }
@@ -22,6 +24,7 @@ export function createServerContext(ports: ServerPorts, kitVersion: string): Ser
     log: createServerLog(ports),
     traces: new TraceSessions(),
     intake: new ReportIntake(),
+    readyClients: new ReadyClients(),
     snapshots: new SnapshotRequests(),
     nextAskId() {
       lastAskId += 1

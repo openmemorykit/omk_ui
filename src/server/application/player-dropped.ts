@@ -6,6 +6,7 @@ export function playerDropped(context: ServerContext, source: number): void {
   flushExpiredSnapshots(context)
   printIgnoredReports(context, context.ports.clock.now())
   context.intake.forget(source)
+  context.readyClients.forget(source)
   context.traces.forget(source)
   const pending = context.snapshots.take(source)
   if (pending === null) return

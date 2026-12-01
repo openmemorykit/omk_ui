@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HostWarning, PENDING_PAGE_ERRORS_MAX, SESSION_TOKEN_KEY } from '../../../../src/page/infrastructure/host/fivem-host'
-import { ORIGIN_JOURNAL_MAX, ORIGIN_LINE_PREFIX, ORIGIN_PENDING_MAX, UNREADABLE_ORIGIN } from '../../../../src/page/infrastructure/host/origin-journal'
+import { UNREADABLE_ORIGIN } from '../../../../src/page/infrastructure/host/message-origin'
+import { ORIGIN_JOURNAL_MAX, ORIGIN_LINE_PREFIX, ORIGIN_PENDING_MAX } from '../../../../src/page/infrastructure/host/origin-journal'
 import { FromPage, type FromPageMessage } from '../../../../src/protocol/from-page'
 import { ToPage } from '../../../../src/protocol/to-page'
 import { TO_PAGE_SAMPLES } from '../../../fixtures/messages'

@@ -1,6 +1,6 @@
 local ScenarioRunner = require('test.lua.support.scenario_runner')
 
-local SHARED_SCENARIOS_MIN = 25
+local SHARED_SCENARIOS_MIN = 37
 
 describe('shared scenarios on OmkUi', function()
   local names = ScenarioRunner.scenario_names()
@@ -57,7 +57,7 @@ describe('the Lua scenario runner', function()
     assert.has_error(function() ScenarioRunner.run(scenario_of('{"flush": true, "extra": 1}')) end)
   end)
 
-  it('fails when a forged reply reaches a handler', function()
+  it('ignores a forged reply', function()
     local forged = '{"forgedReply": {"kind": "itemSelected", "panelId": "main", "itemId": "next"}}'
     ScenarioRunner.run(scenario_of(open_menu, forged, '{"flush": true}', '{"expectHandlers": []}'))
   end)

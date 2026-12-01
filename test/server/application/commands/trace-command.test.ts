@@ -14,10 +14,10 @@ describe('omk_ui trace', () => {
     expect(harness.ports.clients.sent).toStrictEqual([{ target: ALL_CLIENTS, command: { kind: CommandKind.Trace, active: true } }])
   })
 
-  it('says how many players it reaches and that the ones who join later are not reached', () => {
+  it('says how many players it reaches now, and that the ones who join later are reached too', () => {
     const harness = createServerHarness()
     const players = harness.ports.players.list().length
-    expect(run(harness, OmkSubcommand.Trace, 'on', 'all')).toStrictEqual([`${LOG_PREFIX} Journal activé pour les ${players} joueurs présents ; ceux qui arrivent ensuite ne sont pas visés (omk_ui trace on <id>)`])
+    expect(run(harness, OmkSubcommand.Trace, 'on', 'all')).toStrictEqual([`${LOG_PREFIX} Journal activé pour les ${players} joueurs présents et pour ceux qui arrivent ensuite`])
   })
 
   it('turns it on for one player only', () => {

@@ -1,12 +1,12 @@
 import { GlyphSet } from '../../protocol/page-vocabulary'
 import { ToPage } from '../../protocol/to-page'
+import { fillPlaceholders } from '../../shared/locales/placeholders'
 import type { ClientPorts } from './ports'
 import { FALLBACK_LOCALE, requestedLocale } from './requested-locale'
 
 export const GlyphMessageKey = { Usage: 'glyphs.usage', Changed: 'glyphs.changed' } as const
 
 const GLYPH_NAME_KEY_PREFIX = 'glyphs.set.'
-const PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9]*)\}/g
 const NO_PARAMS: ReadonlyMap<string, string> = new Map()
 
 export function parseGlyphSet(word: string | undefined): GlyphSet | null {
@@ -21,7 +21,7 @@ function playerMessages(ports: ClientPorts): ReadonlyMap<string, string> {
 
 function translate(messages: ReadonlyMap<string, string>, key: string, params: ReadonlyMap<string, string> = NO_PARAMS): string {
   const template = messages.get(key) ?? key
-  return template.replace(PLACEHOLDER, (placeholder, name: string) => params.get(name) ?? placeholder)
+  return fillPlaceholders(template, params)
 }
 
 export function changeGlyphSet(ports: ClientPorts, args: readonly string[]): void {

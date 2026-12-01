@@ -75,6 +75,7 @@ describe('useUi', () => {
     return {
       state: shallowRef(createInitialState()),
       dispatch: () => undefined,
+      report: () => undefined,
       translate: (key) => key,
       viewport: shallowRef(VIEWPORT),
     }

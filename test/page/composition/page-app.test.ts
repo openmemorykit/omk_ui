@@ -130,7 +130,7 @@ describe('legend placement', () => {
     expect(page.container.querySelector('.omk-column__legend')?.children).toHaveLength(0)
   })
 
-  it('floats the radial legend, centred above the radial, instead of a full-width strip', async () => {
+  it('floats the radial legend over the whole width, centred above the radial, on one line', async () => {
     page = mountScripted()
     page.host.emit(BOOT)
     page.host.emit({ type: ToPage.OpenRadial })
@@ -142,8 +142,11 @@ describe('legend placement', () => {
     installComponentStyle(appSource)
     const style = getComputedStyle(placement as Element)
     expect(style.position).toBe('absolute')
-    expect(style.left).toBe('50%')
-    expect(style.transform).toBe('translateX(-50%)')
+    expect(style.left).toBe('0px')
+    expect(style.right).toBe('0px')
+    expect(style.justifyContent).toBe('center')
+    expect(style.transform).toBe('')
+    expect(style.pointerEvents).toBe('none')
     expect(style.top).toBe(TOP_OFFSET)
   })
 })

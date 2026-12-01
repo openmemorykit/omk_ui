@@ -94,6 +94,14 @@ describe('interact command on a hold prompt', () => {
     expect(ports.nui.sent).toStrictEqual([])
   })
 
+  it('does not start a hold while the kit is paused, so no pair of messages is sent for a hold the next frame would cancel', () => {
+    const ports = watchedPorts(NOW)
+    const store = storeWith({ registry: registryWithPrompt(HOLD_PROMPT), paused: true })
+    interactPress(ports, store)
+    expect(ports.nui.sent).toStrictEqual([])
+    expect(store.read().prompt.phase).toBe(PromptPhase.Shown)
+  })
+
   it('forgets a hold whose prompt was hidden', () => {
     const ports = watchedPorts(NOW)
     const store = promptStore()

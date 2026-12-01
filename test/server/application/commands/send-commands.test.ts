@@ -1,4 +1,4 @@
-import { NotificationTone } from '@openmemorykit/ui/contract'
+import { NOTIFICATION_DURATION_MAX_MS, NOTIFICATION_DURATION_MIN_MS, NotificationTone } from '@openmemorykit/ui/contract'
 import { describe, expect, it } from 'vitest'
 import { OmkSubcommand } from '../../../../src/server/application/omk-subcommand'
 import { ALL_CLIENTS } from '../../../../src/server/application/ports'
@@ -7,6 +7,10 @@ import { ASK_TEXT_MAX_LENGTH, CommandKind, DemoName, INTENT_COUNT_MAX } from '..
 import { createServerHarness, LOG_PREFIX, PLAYER, run } from './command-harness'
 
 const TITLE_TOO_LONG = 300
+const TITLE_MAX_LENGTH = 64
+const DURATION_USAGE = 'omk_ui notify <id|all> <ton> [--duree=<s>] <texte> · tons : info, success, warning, error · durée de 2 à 15 s'
+const SECOND = 1000
+const FIVE_SECONDS = 5
 const prefixed = (text: string): string[] => [`${LOG_PREFIX} ${text}`]
 
 describe('omk_ui demo', () => {
@@ -86,12 +90,63 @@ describe('omk_ui notify', () => {
 
   it('says why the contract refuses a title that is too long', () => {
     const harness = createServerHarness()
-    expect(run(harness, OmkSubcommand.Notify, 'all', 'info', 'x'.repeat(TITLE_TOO_LONG))).toStrictEqual(prefixed('Notification refusée : title (tooLong)'))
+    expect(run(harness, OmkSubcommand.Notify, 'all', 'info', 'x'.repeat(TITLE_TOO_LONG))).toStrictEqual(prefixed(`Notification refusée : title : ${TITLE_TOO_LONG} caractères reçus, ${TITLE_MAX_LENGTH} au plus`))
+    expect(harness.ports.clients.sent).toStrictEqual([])
+  })
+
+  it('accepts a title of the longest length, and counts the spaces of the words it joins', () => {
+    const harness = createServerHarness()
+    run(harness, OmkSubcommand.Notify, 'all', 'info', 'x'.repeat(TITLE_MAX_LENGTH))
+    expect(harness.ports.clients.sent).toHaveLength(1)
+    expect(run(harness, OmkSubcommand.Notify, 'all', 'info', 'x'.repeat(TITLE_MAX_LENGTH - 1), 'y')).toStrictEqual(prefixed(`Notification refusée : title : ${TITLE_MAX_LENGTH + 1} caractères reçus, ${TITLE_MAX_LENGTH} au plus`))
+  })
+
+  it('sends a duration given as --duree=<s> in milliseconds, and keeps a title made of the words after it', () => {
+    const harness = createServerHarness()
+    expect(run(harness, OmkSubcommand.Notify, String(PLAYER), 'info', '--duree=5', 'Rendez-vous', 'au', 'point', '5')).toStrictEqual(prefixed(`Notification info envoyée à ${PLAYER}`))
+    expect(harness.ports.clients.sent).toStrictEqual([
+      { target: PLAYER, command: { kind: CommandKind.Notify, notification: { version: 1, tone: NotificationTone.Info, title: 'Rendez-vous au point 5', durationMs: FIVE_SECONDS * SECOND } } },
+    ])
+  })
+
+  it.each([[NOTIFICATION_DURATION_MIN_MS / SECOND], [NOTIFICATION_DURATION_MAX_MS / SECOND]])('accepts --duree=%i, the two ends of the contract', (seconds) => {
+    const harness = createServerHarness()
+    run(harness, OmkSubcommand.Notify, 'all', 'info', `--duree=${seconds}`, 'Salut')
+    expect(harness.ports.clients.sent.map((entry) => entry.command)).toStrictEqual([
+      { kind: CommandKind.Notify, notification: { version: 1, tone: NotificationTone.Info, title: 'Salut', durationMs: seconds * SECOND } },
+    ])
+  })
+
+  it('leaves a last numeric word in the title, with no duration', () => {
+    const harness = createServerHarness()
+    run(harness, OmkSubcommand.Notify, 'all', 'info', 'Rendez-vous', 'au', 'point', '5')
+    expect(harness.ports.clients.sent.map((entry) => entry.command)).toStrictEqual([
+      { kind: CommandKind.Notify, notification: { version: 1, tone: NotificationTone.Info, title: 'Rendez-vous au point 5' } },
+    ])
+  })
+
+  it('reads --duree= only right after the tone', () => {
+    const harness = createServerHarness()
+    run(harness, OmkSubcommand.Notify, 'all', 'info', 'Salut', '--duree=5')
+    expect(harness.ports.clients.sent.map((entry) => entry.command)).toStrictEqual([
+      { kind: CommandKind.Notify, notification: { version: 1, tone: NotificationTone.Info, title: 'Salut --duree=5' } },
+    ])
+  })
+
+  it.each([['--duree=1'], ['--duree=16'], ['--duree=2.5'], ['--duree=-3'], ['--duree=abc'], ['--duree='], ['--duree=007']])('shows the usage for %s, sending nothing', (option) => {
+    const harness = createServerHarness()
+    expect(run(harness, OmkSubcommand.Notify, 'all', 'info', option, 'Salut')).toStrictEqual(prefixed(DURATION_USAGE))
+    expect(harness.ports.clients.sent).toStrictEqual([])
+  })
+
+  it('shows the usage when --duree=<s> has no text after it', () => {
+    const harness = createServerHarness()
+    expect(run(harness, OmkSubcommand.Notify, 'all', 'info', '--duree=5')).toStrictEqual(prefixed(DURATION_USAGE))
     expect(harness.ports.clients.sent).toStrictEqual([])
   })
 
   it.each([[[]], [['all']], [['all', 'info']], [['all', 'loud', 'Salut']], [['someone', 'info', 'Salut']]])('lists the tones for %j', (args) => {
-    expect(run(createServerHarness(), OmkSubcommand.Notify, ...args)).toStrictEqual(prefixed('omk_ui notify <id|all> <ton> <texte> · tons : info, success, warning, error'))
+    expect(run(createServerHarness(), OmkSubcommand.Notify, ...args)).toStrictEqual(prefixed(DURATION_USAGE))
   })
 
   it('names a player who is not there', () => {

@@ -11,6 +11,7 @@ import { openKeyboard, type KeyboardState } from '../../../src/page/domain/virtu
 import keyboardSource from '../../../src/page/components/VirtualKeyboard.vue?raw'
 import { translate } from '../application/views/column-fixtures'
 import { installComponentStyle } from './fixtures/component-style'
+import { installThemeTokens, themeTokenInPixels } from './fixtures/theme-tokens'
 
 const CURSOR = 3
 const LIMIT = 40
@@ -18,7 +19,6 @@ const ITEM = 'note'
 const SPACE_ROW = 3
 const SPACE_UNIT = 3
 const SPACE_INDEX = 2
-const MIN_TEXT_SIZE = '19px'
 
 function viewOf(change: Partial<KeyboardState> = {}): KeyboardView {
   const keyboard = { ...openKeyboard(KeyboardLanguage.French, '', LIMIT), ...change }
@@ -30,6 +30,7 @@ function render(view: KeyboardView, title?: string): { wrapper: VueWrapper; sent
   const context: UiContext = {
     state: shallowRef(createInitialState()),
     dispatch: (command) => void sent.push(command),
+    report: () => undefined,
     translate,
     viewport: shallowRef({ width: 1920, height: 1080 }),
   }
@@ -205,13 +206,14 @@ describe('VirtualKeyboard', () => {
 
   describe('with the stylesheet of the component', () => {
     let removeStyle = (): void => undefined
+    let removeTokens = (): void => undefined
     beforeEach(() => {
       removeStyle = installComponentStyle(keyboardSource)
-      document.documentElement.style.setProperty('--text-min', MIN_TEXT_SIZE)
+      removeTokens = installThemeTokens()
     })
     afterEach(() => {
       removeStyle()
-      document.documentElement.style.removeProperty('--text-min')
+      removeTokens()
       document.body.innerHTML = ''
     })
 
@@ -219,13 +221,13 @@ describe('VirtualKeyboard', () => {
       const { wrapper } = render(viewOf())
       const label = wrapper.get('.omk-key__label--long').element
       const style = getComputedStyle(label)
-      expect(style).toMatchObject({ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: MIN_TEXT_SIZE })
+      expect(style).toMatchObject({ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: themeTokenInPixels('text-min') })
     })
 
     it('keeps a one-character label at the size of its key', () => {
       const { wrapper } = render(viewOf())
       const single = wrapper.findAll('.omk-key__label').find((label) => !label.classes().includes('omk-key__label--long'))
-      expect(getComputedStyle(single?.element as Element).fontSize).not.toBe(MIN_TEXT_SIZE)
+      expect(getComputedStyle(single?.element as Element).fontSize).not.toBe(themeTokenInPixels('text-min'))
     })
   })
 })

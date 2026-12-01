@@ -1,6 +1,5 @@
-import { hasOwnKey, isPlainObject, type UnknownRecord } from '@openmemorykit/core/shared'
+import { hasOwnKey, isPlainObject, printable, type UnknownRecord } from '@openmemorykit/core/shared'
 
-import { printable } from '../../../shared/printable'
 
 export type Section = UnknownRecord | null
 
@@ -38,5 +37,5 @@ export function listOf(section: Section, key: string): readonly unknown[] | null
 
 export function textsOf(section: Section, key: string): readonly string[] | null {
   const values = listOf(section, key)
-  return values === null ? null : values.filter((value): value is string => typeof value === 'string').map(printable)
+  return values === null ? null : values.filter((value): value is string => typeof value === 'string').map((value) => printable(value))
 }

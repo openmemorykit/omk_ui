@@ -1,3 +1,4 @@
+import { printable } from '@openmemorykit/core/shared'
 import type { ClientPorts } from './ports'
 import type { SessionStore } from './session-state'
 import { limitedWindowStillOpen, rememberedAt } from './trace'
@@ -15,7 +16,7 @@ export function printLimited(ports: ClientPorts, store: SessionStore, key: strin
   const consoleKey = `${CONSOLE_KEY_PREFIX}${key}`
   if (limitedWindowStillOpen(session.trace.lastLimitedAt, consoleKey, now, intervalMs)) return
   store.write({ ...session, trace: { ...session.trace, lastLimitedAt: rememberedAt(session.trace.lastLimitedAt, consoleKey, now) } })
-  ports.console.print(line)
+  ports.console.print(printable(line))
 }
 
 export function printLimitedLine(context: UseCaseContext, key: string, intervalMs: number, text: string): void {

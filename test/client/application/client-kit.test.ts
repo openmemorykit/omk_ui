@@ -1,8 +1,7 @@
 import { RejectionReason } from '@openmemorykit/core/shared'
-import { CallStatus, ContractErrorCode, KitExport, OpenBlocker, ReplyKind, type CallResult } from '@openmemorykit/ui/contract'
+import { CallStatus, ContractErrorCode, KitExport, KitQuery, OpenBlocker, ReplyKind, type CallResult } from '@openmemorykit/ui/contract'
 import { describe, expect, it } from 'vitest'
 import { createClientKit, type ClientKit } from '../../../src/client/application/client-kit'
-import { KitQuery } from '../../../src/client/application/contract-call'
 import { ASK_OWNER, DEMO_OWNERS, demoOwnerOf } from '../../../src/client/application/demos/demo-catalog'
 import { BindingCommand } from '../../../src/client/application/boot-message'
 import { FocusReleaseReason } from '../../../src/client/application/release-focus'
@@ -13,7 +12,7 @@ import { UiMode } from '../../../src/protocol/page-vocabulary'
 import { ToPage } from '../../../src/protocol/to-page'
 import { DEFAULT_CONFIG } from '../../../src/shared/config/config-schema'
 import { ASK_TEXT_MAX_LENGTH, CommandKind, DemoName, NetEvent } from '../../../src/shared/net/net-events'
-import { AskOutcome } from '../../../src/shared/report/report-payloads'
+import { AskOutcome, REPORT_TEXT_MAX_LENGTH } from '../../../src/shared/report/report-payloads'
 import { ReportKind } from '../../../src/shared/report/report-kind'
 import { GARAGE_RADIAL_ENTRY, KEYED_NOTIFICATION } from '../../fixtures/surfaces'
 import { createClientPortsFake, type ClientPortsFake } from '../fakes/client-ports-fake'
@@ -247,8 +246,16 @@ describe('createClientKit: page messages and focus', () => {
     const harness = tracingKit()
     harness.kit.localEventForged(FORGED_EVENT, GARAGE_OWNER)
     harness.kit.localEventForged(FORGED_EVENT, SECOND_FORGER)
-    expect(traced(harness, ReportKind.ForgedCall)).toStrictEqual([{ call: `${FORGED_EVENT} by ${GARAGE_OWNER}` }])
+    expect(traced(harness, ReportKind.ForgedCall)).toStrictEqual([{ call: `${FORGED_EVENT} from ${GARAGE_OWNER}` }])
     expect(traced(harness, ReportKind.FocusApplied)).toStrictEqual([])
+  })
+
+  it('cuts the line of a forged local event whose caller has a very long name, so the server still accepts it', () => {
+    const harness = tracingKit()
+    harness.kit.localEventForged(FORGED_EVENT, 'g'.repeat(REPORT_TEXT_MAX_LENGTH + 1))
+    const [line] = traced(harness, ReportKind.ForgedCall) as readonly { readonly call: string }[]
+    expect(line?.call).toHaveLength(REPORT_TEXT_MAX_LENGTH)
+    expect(line?.call.startsWith(`${FORGED_EVENT} from g`)).toBe(true)
   })
 
   it('sends the debug snapshot without the page once its wait has elapsed', () => {
@@ -259,5 +266,15 @@ describe('createClientKit: page messages and focus', () => {
     harness.ports.clock.advance(PAGE_SNAPSHOT_WAIT_MS)
     harness.kit.expireSnapshot()
     expect(traced(harness, ReportKind.Snapshot)).toMatchObject([{ page: null }])
+  })
+})
+
+describe('createClientKit: start', () => {
+  it('announces the client ready to the server once, whatever happens afterwards', () => {
+    const ports = createClientPortsFake(START_AT)
+    const kit = createClientKit(ports, DEFAULT_CONFIG, KIT_VERSION)
+    kit.radialPress()
+    kit.pageMessage(FromPage.Ready, {})
+    expect(ports.server.readyAnnouncements).toBe(1)
   })
 })

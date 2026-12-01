@@ -45,10 +45,31 @@ const valibotSegmenterActions = ['graphemes', 'minGraphemes', 'maxGraphemes', 'n
   .map((property) => ({ object: 'v', property, message: `v.${property} s'appuie sur Intl.Segmenter, non vérifié dans le V8 du jeu côté client.` }))
 const valibotEncoderActions = [...valibotByteActions, ...valibotSegmenterActions]
 
+const styleRules = {
+  'local/no-comments': 'error',
+  'no-magic-numbers': 'off',
+  '@typescript-eslint/no-magic-numbers': ['error', { ignore: [0, 1, -1], ignoreEnums: true, ignoreReadonlyClassProperties: true, ignoreTypeIndexes: true, detectObjects: false }],
+  'no-restricted-syntax': ['error',
+    { selector: stringComparison, message: stringComparisonMessage },
+    { selector: 'SwitchCase > Literal[raw=/^[\'"]/]', message: 'Utilise un membre de vocabulaire dans les case.' },
+    { selector: 'Literal[regex.flags=/v/]', message: 'Drapeau v absent de Chromium 103' },
+  ],
+  'id-length': ['error', { min: 3, properties: 'never', exceptions: ['x', 'y', 'z', 'id', 'ui', 'on', 'to', 'at', 'ok', 'v', '_'] }],
+  'id-denylist': ['error', 'ctx', 'idx', 'msg', 'err', 'cb', 'evt', 'tmp', 'val', 'obj', 'arr', 'str', 'num', 'res', 'req', 'fn', 'm', 'e'],
+  'max-lines': ['error', { max: 250, skipBlankLines: true }],
+  'max-lines-per-function': ['error', { max: 40, skipBlankLines: true }],
+  'prefer-const': 'error',
+  'no-param-reassign': ['error', { props: true }],
+}
+const typedRules = {
+  '@typescript-eslint/prefer-readonly': 'error',
+  '@typescript-eslint/explicit-function-return-type': ['error', { allowExpressions: true, allowTypedFunctionExpressions: true }],
+}
+
 const local = { rules: { 'no-comments': noComments, 'no-html-comments': noHtmlComments } }
 
 export default defineConfig(
-  { ignores: ['**/node_modules/', '**/coverage/', '**/tools/', 'eslint.config.js', '**/vitest.config.ts', 'vite.config.ts', 'omk_ui/web/', 'omk_ui/dist/', '.public/', '.preview-dist/', 'test/captures/', 'release/', 'test/guards/fixtures/**', `${fixtures}/**`] },
+  { ignores: ['**/node_modules/', '**/coverage/', 'tools/**/*.d.mts', 'tools/capture.mjs', 'tools/capture/', 'test/tools/capture-*.test.ts', 'eslint.config.js', '**/vitest.config.ts', 'vite.config.ts', 'omk_ui/web/', 'omk_ui/dist/', '.public/', '.preview-dist/', 'test/captures/', 'release/', 'test/guards/fixtures/**', `${fixtures}/**`] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   ...vue.configs['flat/base'],
@@ -62,24 +83,12 @@ export default defineConfig(
         tsconfigRootDir: import.meta.dirname,
       },
     },
-    rules: {
-      'local/no-comments': 'error',
-      'no-magic-numbers': 'off',
-      '@typescript-eslint/no-magic-numbers': ['error', { ignore: [0, 1, -1], ignoreEnums: true, ignoreReadonlyClassProperties: true, ignoreTypeIndexes: true, detectObjects: false }],
-      'no-restricted-syntax': ['error',
-        { selector: stringComparison, message: stringComparisonMessage },
-        { selector: 'SwitchCase > Literal[raw=/^[\'"]/]', message: 'Utilise un membre de vocabulaire dans les case.' },
-        { selector: 'Literal[regex.flags=/v/]', message: 'Drapeau v absent de Chromium 103' },
-      ],
-      'id-length': ['error', { min: 3, properties: 'never', exceptions: ['x', 'y', 'z', 'id', 'ui', 'on', 'to', 'at', 'ok', 'v', '_'] }],
-      'id-denylist': ['error', 'ctx', 'idx', 'msg', 'err', 'cb', 'evt', 'tmp', 'val', 'obj', 'arr', 'str', 'num', 'res', 'req', 'fn', 'm', 'e'],
-      'max-lines': ['error', { max: 250, skipBlankLines: true }],
-      'max-lines-per-function': ['error', { max: 40, skipBlankLines: true }],
-      'prefer-const': 'error',
-      'no-param-reassign': ['error', { props: true }],
-      '@typescript-eslint/prefer-readonly': 'error',
-      '@typescript-eslint/explicit-function-return-type': ['error', { allowExpressions: true, allowTypedFunctionExpressions: true }],
-    },
+    rules: { ...styleRules, ...typedRules },
+  },
+  {
+    files: ['tools/**/*.mjs'],
+    extends: [tseslint.configs.disableTypeChecked],
+    rules: { ...styleRules, '@typescript-eslint/no-magic-numbers': 'off', 'no-undef': 'off' },
   },
   {
     files: ['**/*.vue'],

@@ -25,8 +25,8 @@ describe('net events', () => {
     expect(names.every((name) => name.startsWith('omk_ui:'))).toBe(true)
   })
 
-  it('names the four events of 3.4 and D9, the seven command kinds and the eight demos of 7.3', () => {
-    expect(Object.values(NetEvent)).toStrictEqual(['omk_ui:trace', 'omk_ui:report', 'omk_ui:notify', 'omk_ui:command'])
+  it('names the five events (the four of 3.4 and D9, then the client ready one), the seven command kinds and the eight demos of 7.3', () => {
+    expect(Object.values(NetEvent)).toStrictEqual(['omk_ui:trace', 'omk_ui:report', 'omk_ui:notify', 'omk_ui:command', 'omk_ui:clientReady'])
     expect(Object.values(CommandKind)).toStrictEqual(['trace', 'notify', 'snapshot', 'demo', 'intent', 'close', 'ask'])
     expect(Object.values(DemoName)).toStrictEqual(['radial', 'list', 'long-list', 'form', 'confirm', 'keyboard', 'toasts', 'prompt'])
   })
@@ -128,14 +128,21 @@ describe('net events', () => {
   })
 
   it('keeps the report in the schemas of the client, which only emits it, and leaves it open', () => {
-    expect(Object.keys(CLIENT_EVENT_SCHEMAS)).toStrictEqual([NetEvent.Trace, NetEvent.Notify, NetEvent.Command, NetEvent.Report])
+    expect(Object.keys(CLIENT_EVENT_SCHEMAS)).toStrictEqual([NetEvent.Trace, NetEvent.Notify, NetEvent.Command, NetEvent.Report, NetEvent.ClientReady])
     ;[null, { kind: UNKNOWN_KIND }, JSON.parse('{"__proto__":1}') as unknown].forEach((payload) => expect(accepts(NetEvent.Report, payload)).toBe(true))
+  })
+
+  it('leaves the client ready event out of the schemas the server emits with, and carries no payload', () => {
+    expect(Object.keys(SERVER_EVENT_SCHEMAS)).not.toContain(NetEvent.ClientReady)
+    expect(accepts(NetEvent.ClientReady, undefined)).toBe(true)
+    ;[null, 1, 'ready', {}, [], { kind: CommandKind.Close }].forEach((payload) => expect(accepts(NetEvent.ClientReady, payload), JSON.stringify(payload)).toBe(false))
   })
 })
 
 describe('netEventOf', () => {
   it('names a server to client event for every command', () => {
     expect(samples.map((command) => netEventOf(command))).not.toContain(NetEvent.Report)
+    expect(samples.map((command) => netEventOf(command))).not.toContain(NetEvent.ClientReady)
   })
 
   it('is typed with the server to client events only, so the report event cannot be named by mistake', () => {

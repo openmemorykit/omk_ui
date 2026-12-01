@@ -104,7 +104,7 @@ function createRuntime(options: PageAppOptions, isDisposed: () => boolean): Runt
   const store = createUiStore(ports)
   const vueStore = createVueStore(store)
   const size = shallowRef(options.viewport.read())
-  const context: UiContext = { state: vueStore.state, dispatch: (command) => store.dispatch(command), translate: ports.translator.translate, viewport: size }
+  const context: UiContext = { state: vueStore.state, dispatch: (command) => store.dispatch(command), report: (message) => ports.host.send(message), translate: ports.translator.translate, viewport: size }
   const stopTheme = watch(
     [() => vueStore.state.value.settings, size],
     ([settings, viewport]) => applyTheme(options.win.document.documentElement, themeView(settings, viewport), options.win.document),

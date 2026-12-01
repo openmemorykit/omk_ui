@@ -10,6 +10,7 @@ export const ReportKind = {
   ModalityChanged: 'modalityChanged',
   BindingRead: 'bindingRead',
   CameraReplayed: 'cameraReplayed',
+  LongPressView: 'longPressView',
   ReleaseGuard: 'releaseGuard',
   TextEntry: 'textEntry',
   OpenRefused: 'openRefused',
@@ -26,5 +27,6 @@ export const ReportKind = {
   Snapshot: 'snapshot',
   ConfirmAsked: 'confirmAsked',
   DemoReply: 'demoReply',
+  Intent: 'intent',
 } as const
 export type ReportKind = ValueOf<typeof ReportKind>

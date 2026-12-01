@@ -64,7 +64,10 @@ export interface GlyphStore {
 
 export interface ConsolePort { print(line: string): void }
 
-export interface ServerChannel { report(envelope: ReportEnvelope): void }
+export interface ServerChannel {
+  report(envelope: ReportEnvelope): void
+  announceReady(): void
+}
 
 export interface LocalEvents { emitReady(): void }
 

@@ -66,7 +66,13 @@ describe('report payloads: fields', () => {
     ['a negative silence', ReportKind.PageUnresponsive, { silentMs: -1 }],
     ['an infinite paint duration', ReportKind.PanelPainted, { durationMs: Number.POSITIVE_INFINITY }],
     ['a fractional view mode', ReportKind.CameraReplayed, { actual: FRACTION }],
+    ['a fractional view after a long press', ReportKind.LongPressView, { actual: FRACTION }],
     ['an empty owner', ReportKind.UnknownField, { owner: '' }],
+    ['an intent outside the vocabulary', ReportKind.Intent, { intent: UNKNOWN_VALUE }],
+    ['an input source outside the vocabulary', ReportKind.Intent, { source: UNKNOWN_VALUE }],
+    ['a negative intent sequence', ReportKind.Intent, { seq: -1 }],
+    ['a fractional repeat count', ReportKind.OpenRefused, { repeats: FRACTION }],
+    ['a negative repeat count', ReportKind.OpenRefused, { repeats: -1 }],
     ['an ask outcome outside the vocabulary', ReportKind.ConfirmAsked, { outcome: UNKNOWN_VALUE }],
     ['an ask identifier written as text', ReportKind.ConfirmAsked, { askId: '3' }],
     ['a fractional ask identifier', ReportKind.ConfirmAsked, { askId: FRACTION }],
@@ -94,6 +100,10 @@ describe('report payloads: fields', () => {
   it('refuses an oversized page error stack with the byte message of valibot', () => {
     const result = safeParseReportEnvelope({ kind: ReportKind.PageError, at: REPORT_AT, data: withData(ReportKind.PageError, { stack: PADDING.repeat(PAGE_ERROR_STACK_MAX_BYTES + 1) }) })
     expect(result.issues?.map((issue) => issue.message)).toStrictEqual([`Invalid bytes: Expected <=${PAGE_ERROR_STACK_MAX_BYTES} but received ${PAGE_ERROR_STACK_MAX_BYTES + 1}`])
+  })
+
+  it('accepts an opening refusal with the count of the identical ones that followed', () => {
+    expect(accepts(ReportKind.OpenRefused, withData(ReportKind.OpenRefused, { repeats: 4 }))).toBe(true)
   })
 
   it('accepts a focus report without reason', () => {

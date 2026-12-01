@@ -126,22 +126,25 @@ describe('key mapping', () => {
 
   it('adds no omk_glyphs suggestion when the chat resource starts and no help text is given', () => {
     registerKeyMappings(options())
+    expect(natives.callsOf('on')).toEqual([])
     resourceStartListeners.forEach((listener) => listener('chat'))
     expect(natives.callsOf('TriggerEvent')).toEqual([])
   })
 
   it('keeps a failing chat suggestion out of the resource start event and reports it', () => {
     const failure = new Error('chat broke')
+    let chatStarted = false
     natives.restore()
     resourceStartListeners = []
     natives = installNatives({
       on: (_name: string, listener: (name: unknown) => void) => resourceStartListeners.push(listener),
       RegisterCommand: () => undefined,
       RegisterKeyMapping: () => undefined,
-      TriggerEvent: (event: string) => { if (event === SUGGESTION_EVENT && resourceStartListeners.length > 0) throw failure },
+      TriggerEvent: (event: string) => { if (event === SUGGESTION_EVENT && chatStarted) throw failure },
     })
     const onFailure = vi.fn<FailureHandler>()
     registerKeyMappings(options({ glyphs: { onCommand: vi.fn(), help: 'Help' }, onFailure }))
+    chatStarted = true
     expect(() => resourceStartListeners.forEach((listener) => listener('chat'))).not.toThrow()
     expect(onFailure).toHaveBeenCalledWith('keyMapping.omk_glyphs.suggestion', failure)
   })

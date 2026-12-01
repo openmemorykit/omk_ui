@@ -7,6 +7,7 @@ import {
   checkDurations,
   checkEssentialMotion,
   checkHorizontalOverflow,
+  checkLegendClearOfRadial,
   checkRadialFits,
   RADIAL_SELECTOR,
   checkReady,
@@ -24,6 +25,7 @@ interface Survey {
   texts: Text[]
   surfaces: Surface[]
   radial: { left: number; top: number; right: number; bottom: number } | null
+  legend: { left: number; top: number; right: number; bottom: number } | null
   column: { dimmed: boolean; opacityProduct: number; veilColor: string; veilDisplay?: string } | null
   animations: Array<{ selector: string; durationsMs: number[]; exempt: boolean }>
   essentialAnimated: number
@@ -41,6 +43,7 @@ const survey = (overrides: Partial<Survey> = {}): Survey => ({
   texts: [text()],
   surfaces: [surface()],
   radial: null,
+  legend: null,
   column: null,
   animations: [{ selector: '.omk-row', durationsMs: [90, 0], exempt: false }],
   essentialAnimated: 2,
@@ -103,6 +106,31 @@ describe('checkRadialFits', () => {
     for (const radial of [{ left: -1, top: 0, right: 600, bottom: 600 }, { left: 0, top: -1, right: 600, bottom: 600 }, { left: 0, top: 0, right: 1281, bottom: 600 }, { left: 0, top: 0, right: 600, bottom: 721 }]) {
       expect(checksOf(checkRadialFits(survey({ viewport: hd, radial })))).toEqual(['radial-in-window'])
     }
+  })
+})
+
+describe('checkLegendClearOfRadial', () => {
+  const hd = { width: 1280, height: 720 }
+  const legend = { left: 300, top: 13, right: 980, bottom: 56 }
+
+  it('rejects the 1280x720 geometry of the reported session: radial top at 21 px under a legend ending at 56 px', () => {
+    expect(checksOf(checkLegendClearOfRadial(survey({ viewport: hd, legend, radial: { left: 301, top: 21, right: 979, bottom: 699 } })))).toEqual(['legend-clear-of-radial'])
+  })
+
+  it('accepts a radial that starts under the legend, and a missing legend or radial', () => {
+    expect(checkLegendClearOfRadial(survey({ viewport: hd, legend, radial: { left: 330, top: 69, right: 950, bottom: 651 } }))).toEqual([])
+    expect(checkLegendClearOfRadial(survey({ viewport: hd, radial: { left: 301, top: 21, right: 979, bottom: 699 } }))).toEqual([])
+    expect(checkLegendClearOfRadial(survey({ viewport: hd, legend }))).toEqual([])
+  })
+
+  it('ignores boxes that do not meet horizontally', () => {
+    expect(checkLegendClearOfRadial(survey({ viewport: hd, legend: { left: 0, top: 13, right: 200, bottom: 56 }, radial: { left: 301, top: 21, right: 979, bottom: 699 } }))).toEqual([])
+  })
+
+  it('measures the radial legend host and is part of the run', () => {
+    expect(readFileSync('tools/capture/page-scripts.mjs', 'utf8')).toContain('omk-app__radial-legend')
+    const overlapping = survey({ viewport: hd, legend, radial: { left: 301, top: 21, right: 979, bottom: 699 } })
+    expect(checksOf(runChecks({ survey: overlapping, scene: 'night', messages: [], ready: true }))).toContain('legend-clear-of-radial')
   })
 })
 

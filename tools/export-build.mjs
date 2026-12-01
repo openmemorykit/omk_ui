@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { isMainModule } from './main-module.mjs'
 import { collectDeliveredEntries, FOLDER } from './release.mjs'
@@ -8,9 +8,11 @@ const PARENT = '..'
 const STAGING_PREFIX = `.${FOLDER}-export-`
 const PREVIOUS_SUFFIX = '.previous'
 
+const SAME_PATH = ''
+
 function isInside(parent, child) {
   const path = relative(parent, child)
-  return path === '' || (path !== PARENT && !path.startsWith(`${PARENT}${sep}`) && !isAbsolute(path))
+  return path === SAME_PATH || (path !== PARENT && !path.startsWith(`${PARENT}${sep}`) && !isAbsolute(path))
 }
 
 function realPathOf(path) {
@@ -30,9 +32,10 @@ function isSymbolicLink(path) {
 function checkDestination(root, destination) {
   const target = resolve(destination)
   const realTarget = realPathOf(destination)
-  if (isInside(realTarget, realPathOf(root)) || isInside(realPathOf(join(root, FOLDER)), realTarget)) {
-    throw new Error(`destination ${target} : elle ne peut pas contenir ni se trouver dans le projet livré`)
-  }
+  const destinationContainsProject = isInside(realTarget, realPathOf(root))
+  const destinationIsInsideDeliveredFolder = isInside(realPathOf(join(root, FOLDER)), realTarget)
+  if (destinationContainsProject) throw new Error(`destination ${target} : elle contient le projet livré`)
+  if (destinationIsInsideDeliveredFolder) throw new Error(`destination ${target} : elle se trouve dans le dossier livré`)
   for (const linked of [target, join(target, FOLDER)]) {
     if (isSymbolicLink(linked)) throw new Error(`destination ${target} : ${linked} est un lien symbolique, refusé`)
   }
@@ -59,14 +62,24 @@ function replaceFolder(exported, staging) {
   rmSync(previous, { recursive: true, force: true })
 }
 
-// Copies the delivered folder (the one the release archive holds) to <destination>/omk_ui.
-// Nothing is written when the build is incomplete or the destination overlaps the source; the copy is
-// written next to its final place and renamed, so a failure leaves the previous export whole.
+function leftoversOf(target) {
+  return readdirSync(target).filter((name) => name.startsWith(STAGING_PREFIX)).sort().map((name) => join(target, name))
+}
+
+function recoverInterruptedExport(target) {
+  const exported = join(target, FOLDER)
+  const leftovers = leftoversOf(target)
+  const lastPrevious = leftovers.filter((path) => path.endsWith(PREVIOUS_SUFFIX)).at(-1)
+  if (!existsSync(exported) && lastPrevious !== undefined) renameSync(lastPrevious, exported)
+  leftoversOf(target).forEach((path) => rmSync(path, { recursive: true, force: true }))
+}
+
 export function exportBuild(root, destination) {
   checkDestination(root, destination)
   const entries = collectDeliveredEntries(root)
   const target = resolve(destination)
   mkdirSync(target, { recursive: true })
+  recoverInterruptedExport(target)
   const staging = join(target, `${STAGING_PREFIX}${process.pid}`)
   rmSync(staging, { recursive: true, force: true })
   try {

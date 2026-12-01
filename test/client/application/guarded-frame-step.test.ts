@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { FRAME_STEP_FAILED_LINE, FrameStep, runGuardedStep } from '../../../src/client/application/guarded-frame-step'
 import { ONE_LINE_PER_MINUTE_MS } from '../../../src/client/application/trace'
+import { PRINTABLE_MAX_LENGTH } from '@openmemorykit/core/shared'
 import { expectKeepInputNeverTurnedOn, storeWith, watchedPorts } from './watched-ports'
 
 const STEP_RESULT = 7
@@ -22,6 +23,16 @@ describe('runGuardedStep', () => {
     }, false)
     expect(result).toBe(false)
     expect(ports.console.printed).toStrictEqual([`${FRAME_STEP_FAILED_LINE} (${FrameStep.Guard}): broken domain`])
+  })
+
+  it('neutralises the colour codes and the control characters of the cause, and cuts a long cause', () => {
+    const ports = watchedPorts()
+    runGuardedStep(ports, storeWith(), FrameStep.Pad, () => {
+      throw new Error(`^1broken\u202e${'x'.repeat(PRINTABLE_MAX_LENGTH)}`)
+    }, null)
+    const [line] = ports.console.printed
+    expect(line).toHaveLength(PRINTABLE_MAX_LENGTH)
+    expect(line).toContain('^ 1broken ')
   })
 
   it('prints a step failure at most once per minute and per step', () => {

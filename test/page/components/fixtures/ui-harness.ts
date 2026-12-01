@@ -2,7 +2,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { shallowRef } from 'vue'
 import { vi, type Mock } from 'vitest'
 import type { Component } from 'vue'
-import type { Dispatch } from '../../../../src/page/application/ports'
+import type { Dispatch, ReportToHost } from '../../../../src/page/application/ports'
 import { UI_CONTEXT, type UiContext } from '../../../../src/page/components/use-ui'
 import { createInitialState, type UiState } from '../../../../src/page/domain/ui-state'
 import type { Translate } from '../../../../src/page/i18n/messages'
@@ -10,6 +10,7 @@ import type { Translate } from '../../../../src/page/i18n/messages'
 export interface Harness {
   readonly wrapper: VueWrapper
   readonly dispatch: Mock<Dispatch>
+  readonly report: Mock<ReportToHost>
   readonly context: UiContext
 }
 
@@ -26,9 +27,11 @@ const echo: Translate = (key) => key
 
 export function mountWithUi(component: Component, options: MountOptions = {}): Harness {
   const dispatch = vi.fn<Dispatch>()
+  const report = vi.fn<ReportToHost>()
   const context: UiContext = {
     state: shallowRef(options.state ?? createInitialState()),
     dispatch,
+    report,
     translate: options.translate ?? echo,
     viewport: shallowRef(FULL_HD),
   }
@@ -38,5 +41,5 @@ export function mountWithUi(component: Component, options: MountOptions = {}): H
     ...(options.attach === true ? { attachTo: document.body } : {}),
     global: { provide: { [UI_CONTEXT as unknown as symbol]: context } },
   })
-  return { wrapper: wrapper as VueWrapper, dispatch, context }
+  return { wrapper: wrapper as VueWrapper, dispatch, report, context }
 }

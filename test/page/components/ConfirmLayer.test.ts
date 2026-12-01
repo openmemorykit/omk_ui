@@ -25,6 +25,7 @@ function render(view: ConfirmView): { wrapper: VueWrapper; sent: UiCommand[] } {
   const context: UiContext = {
     state: shallowRef(createInitialState()),
     dispatch: (command) => void sent.push(command),
+    report: () => undefined,
     translate,
     viewport: shallowRef({ width: 1920, height: 1080 }),
   }

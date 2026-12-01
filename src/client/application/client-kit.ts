@@ -1,9 +1,9 @@
 import type { RejectedEvent } from '@openmemorykit/core/shared'
-import type { KitExport, Reply } from '@openmemorykit/ui/contract'
+import type { KitExport, KitQuery, Reply } from '@openmemorykit/ui/contract'
 import type { KitConfig } from '../../shared/config/config-schema'
 import type { ServerToClientCommand } from '../../shared/net/net-events'
 import { cleanupOwner } from './cleanup-owner'
-import { callExport, type KitQuery } from './contract-call'
+import { callExport } from './contract-call'
 import { answerDemoReply, divertDemoReplies } from './demos/demo-replies'
 import { traceForgedLocalEvent } from './forged-local-event'
 import { changeGlyphSet } from './glyph-set'
@@ -47,6 +47,7 @@ export function createClientKit(ports: ClientPorts, config: KitConfig, version: 
   const kitPorts = context.ports
   const { input } = config
   startIdleTick(kitPorts, input)
+  kitPorts.server.announceReady()
   return {
     callExport: (name, owner, args) => callExport(context, name, owner, args),
     radialPress: () => radialPress(kitPorts, store, input),

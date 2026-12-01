@@ -26,13 +26,14 @@ const delivered = [
 ]
 const stray = ['notes.txt', 'web/.DS_Store', 'dist/client.js.map', 'client/main.lua', 'locales/draft.txt', 'locales/overrides/draft.txt', 'src/main.ts', 'lib/server.lua']
 
+const MANIFEST_PATH = 'fxmanifest.lua'
 const VERSION_LINE = "version '0.1.0'\n"
 
 function project(missing = '', manifest = VERSION_LINE, onDisk: readonly string[] = []): string {
   const root = mkdtempSync(join(tmpdir(), 'omk-release-'))
   for (const path of [...delivered.filter((entry) => entry !== missing), ...onDisk]) {
     mkdirSync(dirname(join(root, 'omk_ui', path)), { recursive: true })
-    writeFileSync(join(root, 'omk_ui', path), path === 'fxmanifest.lua' ? manifest : 'x')
+    writeFileSync(join(root, 'omk_ui', path), path === MANIFEST_PATH ? manifest : 'x')
   }
   writeFileSync(join(root, 'LICENSE'), 'MIT licence')
   writeFileSync(join(root, 'THIRD_PARTY.md'), 'tiers')

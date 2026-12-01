@@ -2,6 +2,7 @@ import { hasOwnKey, isRecord, serializedByteLength } from '@openmemorykit/core/s
 import * as v from 'valibot'
 import type { FromPage, FromPageMessageOf } from '../../protocol/from-page'
 import { namespaceId } from '../../protocol/namespaced-id'
+import { PAGE_ORIGINS_FIELD } from '../../protocol/origin-counts'
 import { ToPage } from '../../protocol/to-page'
 import { JsonObjectSchema, type JsonObject, type JsonValue } from '../../shared/report/json-value'
 import { ReportKind } from '../../shared/report/report-kind'
@@ -83,14 +84,24 @@ function clientState(context: UseCaseContext, session: ClientSession): Record<Cl
   }
 }
 
+function withoutOriginCounts(page: JsonObject | null): JsonObject | null {
+  if (page === null) return null
+  return Object.fromEntries(Object.entries(page).filter(([field]) => field !== PAGE_ORIGINS_FIELD))
+}
+
+function fits(report: { readonly kind: ReportKind; readonly at: number; readonly data: unknown }): boolean {
+  return (serializedByteLength(report) ?? Number.POSITIVE_INFINITY) <= SNAPSHOT_REPORT_MAX_BYTES
+}
+
 function sendSnapshot(context: UseCaseContext, page: JsonObject | null): void {
   const { ports, store } = context
   updateBookkeeping(context, { pendingSnapshot: null })
   const session = store.read()
   const at = ports.clock.now()
   const complete = { client: clientState(context, session), page, owners: [...ownerUsages(session.registry)] }
-  const bytes = serializedByteLength({ kind: ReportKind.Snapshot, at, data: complete }) ?? Number.POSITIVE_INFINITY
-  ports.server.report({ kind: ReportKind.Snapshot, at, data: bytes > SNAPSHOT_REPORT_MAX_BYTES ? { ...complete, page: null } : complete })
+  const candidates = [complete, { ...complete, page: withoutOriginCounts(page) }]
+  const data = candidates.find((candidate) => fits({ kind: ReportKind.Snapshot, at, data: candidate })) ?? { ...complete, page: null }
+  ports.server.report({ kind: ReportKind.Snapshot, at, data })
 }
 
 export function requestPageSnapshot(context: UseCaseContext, requestId: number): void {
