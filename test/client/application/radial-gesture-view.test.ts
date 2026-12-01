@@ -193,4 +193,20 @@ describe('the idle tick reads as few natives as the verdict allows', () => {
     expect(store.read().gesture.phase === GesturePhase.Pressed).toBe(verdict === ViewPressVerdict.PadPress)
     expect(store.read().viewPressUnconfirmed).toBe(verdict === ViewPressVerdict.ToConfirmNextFrame)
   })
+
+  it.each(everyReading)('reads only the natives that the verdict needs for %o', (reading) => {
+    const ports = watchedPorts()
+    const store = readyStore()
+    ports.controls.setUsingKeyboard(reading.modality === Modality.KeyboardMouse)
+    if (reading.held) ports.controls.pressControl(VIEW_CONTROL)
+    if (!reading.justPressed) ports.controls.endFrame()
+    if (reading.justPressed && !reading.held) {
+      ports.controls.pressControl(VIEW_CONTROL)
+      ports.controls.releaseControl(VIEW_CONTROL)
+    }
+    store.write({ ...store.read(), viewPressUnconfirmed: reading.keyboardReadingLastFrame })
+    idleFrame(ports, store, INPUT)
+    const modalityNeeded = reading.justPressed || reading.keyboardReadingLastFrame
+    expect(methodsRead(ports)).toStrictEqual(['isJustPressed', ...(modalityNeeded ? ['isUsingKeyboard'] : []), ...(reading.keyboardReadingLastFrame ? ['isDisabledPressed'] : [])])
+  })
 })

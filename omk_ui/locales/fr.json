@@ -179,7 +179,7 @@
   "log.modality.keyboardMouse": "clavier-souris",
   "log.modality.gamepad": "manette",
   "log.debug.keyboardPanel": "sous-panneau {name} ({layer}, {length}/{max})",
-  "log.debug.pageMissing": "page : pas de réponse (pas encore prête)",
+  "log.debug.pageMissing": "page : pas de réponse à temps (en chargement ou gelée)",
   "log.debug.origins": "messages reçus par la page : {pairs}",
   "log.debug.originPair": "{origin} ({source}) {accepted} acceptés / {refused} refusés",
   "log.debug.originOthers": "autres {accepted} acceptés / {refused} refusés",

@@ -110,9 +110,9 @@ export function radialRelease(ports: ClientPorts, store: SessionStore, input: In
   startOrStopPump(ports, store)
 }
 
-function verdictOfViewPressAfterIsUsingKeyboardLag(ports: ClientPorts, keyboardReadingLastFrame: boolean): ViewPressVerdict {
+function readViewPressVerdict(ports: ClientPorts, keyboardReadingLastFrame: boolean): ViewPressVerdict {
   const justPressed = ports.controls.isJustPressed(VIEW_CONTROL)
-  if (canConcludeNoPress(justPressed, keyboardReadingLastFrame)) return ViewPressVerdict.NoPress
+  if (canConcludeNoPress({ justPressed, keyboardReadingLastFrame })) return ViewPressVerdict.NoPress
   const modality = readModality(ports)
   const held = keyboardReadingLastFrame && ports.controls.isDisabledPressed(VIEW_CONTROL)
   return verdictOfViewPress({ modality, justPressed, held, keyboardReadingLastFrame })
@@ -131,7 +131,7 @@ function readViewPress(ports: ClientPorts, store: SessionStore, input: InputConf
   const session = store.read()
   const listening = session.mode === UiMode.Idle || session.paused
   if (!listening || session.gesture.phase !== GesturePhase.Idle) return
-  const verdict = verdictOfViewPressAfterIsUsingKeyboardLag(ports, keyboardReadingLastFrame)
+  const verdict = readViewPressVerdict(ports, keyboardReadingLastFrame)
   if (verdict === ViewPressVerdict.ToConfirmNextFrame) store.write({ ...session, viewPressUnconfirmed: true })
   if (verdict !== ViewPressVerdict.PadPress) return
   if (session.paused) {

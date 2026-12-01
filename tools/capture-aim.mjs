@@ -14,7 +14,9 @@ const SETTLE_MS = 300
 const HALF = 2
 const FULL_TURN = 360
 const HALF_TURN = 180
-const RING_MIDDLE = (140 + 318) / HALF
+const RING_INNER_UNITS = 140
+const RING_OUTER_UNITS = 318
+const RING_MIDDLE = (RING_INNER_UNITS + RING_OUTER_UNITS) / HALF
 
 async function aimedAt(page, x, y) {
   await page.mouse.move(x, y)

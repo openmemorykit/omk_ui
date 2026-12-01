@@ -2,13 +2,12 @@
 import { computed } from 'vue'
 import { radialView } from '../application/views/radial-view'
 import { PageCommandType } from '../domain/page-commands'
-import { CHILD_STEP_DEGREES, pointerVector, RADIAL_RING_OUTER, RADIAL_SUBRING_INNER, RADIAL_SUBRING_OUTER } from '../domain/radial-geometry'
+import { CHILD_STEP_DEGREES, pointerVector, RADIAL_RING_INNER, RADIAL_RING_OUTER, RADIAL_SUBRING_INNER, RADIAL_SUBRING_OUTER } from '../domain/radial-geometry'
 import { Intent, IntentPhase, type StickEvent } from '../../protocol/intents'
 import { ICON_PATHS } from '../theme/icons'
 import RadialSector from './RadialSector.vue'
 import { useUi } from './use-ui'
 
-const RING_INNER = 140
 const NEEDLE_RADIUS = 137
 const FULL_TURN = 360
 const HALVES = 2
@@ -62,7 +61,7 @@ function confirm(event: MouseEvent): void {
           v-for="sector in view.sectors"
           :key="sector.id"
           :view="sector"
-          :inner="RING_INNER"
+          :inner="RADIAL_RING_INNER"
           :outer="RADIAL_RING_OUTER"
           :half="sectorHalf"
           :popup="sector.hasChildren"

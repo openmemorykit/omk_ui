@@ -1,6 +1,6 @@
-import { CALL_BURST, CALL_DONE, CALL_MAX_BYTES, CallStatus, ContractErrorCode, ContractVersion, KitExport, type CallResult } from '@openmemorykit/ui/contract'
+import { CALL_BURST, CALL_DONE, CALL_MAX_BYTES, CallStatus, ContractErrorCode, ContractVersion, KitExport, KitQuery, type CallResult } from '@openmemorykit/ui/contract'
 import { describe, expect, it } from 'vitest'
-import { callExport, handleContractCall, KitQuery } from '../../../src/client/application/contract-call'
+import { callExport, handleContractCall } from '../../../src/client/application/contract-call'
 import { INITIAL_CLIENT_SESSION } from '../../../src/client/application/session-state'
 import { UiMode } from '../../../src/protocol/page-vocabulary'
 import { ToPage } from '../../../src/protocol/to-page'

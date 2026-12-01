@@ -82,7 +82,7 @@ describe('omk_ui debug', () => {
     expect(lines.slice(1)).toStrictEqual([
       SECTION_7_4_LINES[0],
       SECTION_7_4_LINES[1],
-      'page : pas de réponse (pas encore prête)',
+      'page : pas de réponse à temps (en chargement ou gelée)',
       'radial : 2 entrées (garage/main, whitelist/main) · dernière position ?',
       'invite : aucune · notifications : ? visible, 0 en attente',
       SECTION_7_4_LINES[BINDINGS_LINE],

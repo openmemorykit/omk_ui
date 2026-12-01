@@ -5,6 +5,7 @@ export const RADIAL_DEADZONE = 0.38
 export const SUBRING_ENTRY_MAGNITUDE = 0.9
 export const CHILD_STEP_DEGREES = 30
 export const RADIAL_HOLE_RADIUS = 132
+export const RADIAL_RING_INNER = 140
 export const RADIAL_RING_OUTER = 318
 export const RADIAL_SUBRING_INNER = 330
 export const RADIAL_SUBRING_OUTER = 424
