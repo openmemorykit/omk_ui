@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { isMainModule } from './main-module.mjs'
+import { FIRST_ARGUMENT_INDEX, isMainModule } from './main-module.mjs'
 import { collectDeliveredEntries, FOLDER } from './release.mjs'
 
 const USAGE = 'usage: node tools/export-build.mjs <destination>'
@@ -69,8 +69,10 @@ function leftoversOf(target) {
 function recoverInterruptedExport(target) {
   const exported = join(target, FOLDER)
   const leftovers = leftoversOf(target)
-  const lastPrevious = leftovers.filter((path) => path.endsWith(PREVIOUS_SUFFIX)).at(-1)
-  if (!existsSync(exported) && lastPrevious !== undefined) renameSync(lastPrevious, exported)
+  const previous = leftovers.filter((path) => path.endsWith(PREVIOUS_SUFFIX))
+  const mustPutBack = !existsSync(exported) && previous.length > 0
+  if (mustPutBack && previous.length > 1) throw new Error(`${target}: ${previous.length} previous exports left aside (${previous.map((path) => basename(path)).join(', ')}): keep the right one as ${FOLDER} and delete the others`)
+  if (mustPutBack) renameSync(previous[0], exported)
   leftoversOf(target).forEach((path) => rmSync(path, { recursive: true, force: true }))
 }
 
@@ -92,8 +94,8 @@ export function exportBuild(root, destination) {
 }
 
 function main() {
-  const destination = process.argv[2]
-  if (destination === undefined || process.argv.length > 3) {
+  const destination = process.argv[FIRST_ARGUMENT_INDEX]
+  if (destination === undefined || process.argv.length > FIRST_ARGUMENT_INDEX + 1) {
     console.error(`destination missing. ${USAGE}`)
     process.exit(1)
   }

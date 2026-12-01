@@ -98,6 +98,16 @@ describe('tools/export-build', () => {
     expect(readdirSync(target)).toEqual(['omk_ui'])
   })
 
+  it('refuses to pick between two previous exports left aside with no export in place, and deletes neither', () => {
+    const target = destination()
+    for (const pid of ['9', '10']) {
+      mkdirSync(join(target, `.omk_ui-export-${pid}.previous`))
+      writeFileSync(join(target, `.omk_ui-export-${pid}.previous`, 'old.js'), pid)
+    }
+    expect(() => exportBuild(project(), target)).toThrow('2 previous exports left aside')
+    expect(readdirSync(target).sort()).toEqual(['.omk_ui-export-10.previous', '.omk_ui-export-9.previous'])
+  })
+
   it('keeps what is next to the folder when it is not a leftover of an export', () => {
     const target = destination()
     mkdirSync(join(target, '.omk_ui-export'))
