@@ -14,6 +14,7 @@ import type { ServerContext } from '../server-context'
 import { UNKNOWN_VALUE, type LogKey } from '../server-log'
 import type { SnapshotPayload } from '../snapshot-requests'
 import { asSection, flagOf, listOf, numberOf, sectionOf, textOf, textsOf, type Section } from './snapshot-reading'
+import { MILLISECONDS_PER_SECOND } from '../time-units'
 
 const MODALITY_KEYS = new Map<string, LogKey>([
   [Modality.KeyboardMouse, 'log.modality.keyboardMouse'],
@@ -24,7 +25,6 @@ const SECTION_SEPARATOR = ' · '
 const LIST_SEPARATOR = ', '
 const SCALE_DIGITS = 2
 const AGO_DIGITS = 1
-const MILLISECONDS_PER_SECOND = 1000
 
 interface Reading {
   readonly context: ServerContext

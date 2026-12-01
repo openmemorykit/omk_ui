@@ -11,6 +11,7 @@ const BARE_CLOSE_COMMAND_DECLARATION = /^export (type|interface) CloseCommand\b/
 const LOCALE_NAME_PATTERN_COPY = /\[a-z\]\{2\}/
 const PLACEHOLDER_PATTERN_COPY = /\\\{\(\[A-Za-z\]/
 const UTF8_COUNTER = /utf8ByteLength/
+const UTF8_LOOP_COPY = /charCodeAt|0xd800/i
 const OWN_TRY_BLOCK = /\btry\b/
 const PRINTABLE_CONTROL_CLASS_COPY = /\\p\{Cf\}/
 const RESERVED_KEY_LIST_COPY = /getOwnPropertyNames\(Object\.prototype\)/
@@ -18,6 +19,7 @@ const KIT_LINK_LITERALS = /'omk_ui_reply'|'omk_ui:ready'/
 const KIT_RESOURCE_LITERAL = "'omk_ui'"
 const COMMAND_REPLY_DECLARATION = /^export type CommandReply\b/m
 const FORGED_CALL_LINE = /kind: ReportKind\.ForgedCall\b/
+const MILLISECONDS_PER_SECOND_DECLARATION = /^(export )?const MILLISECONDS_PER_SECOND = /m
 const EVERY_KEY_DECLARATION = /^(export )?function everyKey\b/m
 
 function sourceFiles(folder: string): string[] {
@@ -76,11 +78,16 @@ describe('definitions that live in one place', () => {
   })
 
   it('writes the walk over the keys of a locale once, in shared/locales', () => {
-    expect(filesMatching(EVERY_KEY_DECLARATION)).toHaveLength(1)
+    expect(filesMatching(EVERY_KEY_DECLARATION)).toStrictEqual(['src/shared/locales/merge-locale.ts'])
+  })
+
+  it('writes the number of milliseconds in a second once for the server', () => {
+    expect(filesMatching(MILLISECONDS_PER_SECOND_DECLARATION).filter((path) => path.startsWith('src/server'))).toStrictEqual(['src/server/application/time-units.ts'])
   })
 
   it('counts the UTF-8 bytes of a trace line with shared/utf8-byte-length, not a loop of its own', () => {
     expect(readFileSync('src/client/domain/trace-buffer.ts', 'utf8')).toMatch(UTF8_COUNTER)
+    expect(readFileSync('src/client/domain/trace-buffer.ts', 'utf8')).not.toMatch(UTF8_LOOP_COPY)
   })
 
   it('fills the placeholders of the client messages with shared/locales, not a pattern of its own', () => {

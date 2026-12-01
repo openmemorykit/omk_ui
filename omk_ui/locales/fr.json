@@ -130,7 +130,7 @@
   "log.report.intent": "Intention envoyée à la page : {details}",
   "log.intake.invalid": "Compte rendu de joueur {player} refusé : forme invalide",
   "log.intake.tooLarge": "Compte rendu de joueur {player} refusé : trop gros",
-  "log.intake.dropped": "Comptes rendus ignorés : {count}",
+  "log.intake.dropped": "Comptes rendus ou annonces ignorés : {count}",
   "log.debug.header": "joueur {player} · kit {kitVersion} · contrat {contractVersion} · {locale} · {width}×{height} · échelle {scale}",
   "log.debug.state": "mode {mode} · pause {paused} · modalité {modality} · focus NUI {focus} · curseur {cursor} · keepInput {keepInput}",
   "log.debug.stack": "pile ({depth}, commande {commandSeq} appliquée) : {panels}",
