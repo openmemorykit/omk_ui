@@ -4,7 +4,7 @@ The `omk_ui` FiveM resource of OMK, an open source FiveM suite written in TypeSc
 
 ## Status
 
-Version 0.4.1, verified in game on 30/11 with `omk_access`: it brings the corrections of milestone 5, a wheel reduced alone at low window height, and a lower cost at rest. The client and server scripts are in the repository, with the pure logic of the three sides (protocol, shared code, domain of the page, the client and the server), the page (Vue 3, built for the Chromium 103 of FiveM) and their tests. The kit was verified in game on a development server (artifact 38435), and the Lua SDK with the examples on 29/11: see the limits below. The TypeScript SDK (`@openmemorykit/ui/sdk`, `createUiClient()`) drives the kit from a TypeScript resource. The Lua SDK (`@omk_ui/lib/client.lua`, see "Lua SDK" below) does the same from a Lua resource. The demos of the `omk_ui demo` command show what the kit does.
+Version 0.4.1: it brings the corrections of milestone 5, a wheel reduced alone at low window height, and a lower cost at rest (both verified in game on 30/11 with `omk_access`). The client and server scripts are in the repository, with the pure logic of the three sides (protocol, shared code, domain of the page, the client and the server), the page (Vue 3, built for the Chromium 103 of FiveM) and their tests. The kit was verified in game on a development server (artifact 38435), and the Lua SDK with the examples on 29/11: see the limits below. The TypeScript SDK (`@openmemorykit/ui/sdk`, `createUiClient()`) drives the kit from a TypeScript resource. The Lua SDK (`@omk_ui/lib/client.lua`, see "Lua SDK" below) does the same from a Lua resource. The demos of the `omk_ui demo` command show what the kit does.
 
 ## Server installation
 
@@ -174,7 +174,7 @@ La ressource FiveM `omk_ui` d'OMK, une suite FiveM open source écrite en TypeSc
 
 ## État
 
-Version 0.4.1, vérifiée en jeu le 30/11 avec `omk_access` : elle apporte les corrections du jalon 5, une roue réduite seule en faible hauteur et un coût moindre au repos. Les scripts client et serveur sont dans le dépôt, avec la logique pure des trois côtés (protocole, code partagé, domaine de la page, du client et du serveur), la page (Vue 3, construite pour le Chromium 103 de FiveM) et leurs tests. Le kit a été vérifié en jeu sur un serveur de développement (artifact 38435), puis le SDK Lua et les exemples le 29/11 : voir les limites plus bas. Le SDK TypeScript (`@openmemorykit/ui/sdk`, `createUiClient()`) pilote le kit depuis une ressource TypeScript. Le SDK Lua (`@omk_ui/lib/client.lua`, voir « SDK Lua » plus bas) fait de même depuis une ressource Lua. Les démos de la commande `omk_ui demo` montrent ce que fait le kit.
+Version 0.4.1 : elle apporte les corrections du jalon 5, une roue réduite seule en faible hauteur et un coût moindre au repos (les deux vérifiés en jeu le 30/11 avec `omk_access`). Les scripts client et serveur sont dans le dépôt, avec la logique pure des trois côtés (protocole, code partagé, domaine de la page, du client et du serveur), la page (Vue 3, construite pour le Chromium 103 de FiveM) et leurs tests. Le kit a été vérifié en jeu sur un serveur de développement (artifact 38435), puis le SDK Lua et les exemples le 29/11 : voir les limites plus bas. Le SDK TypeScript (`@openmemorykit/ui/sdk`, `createUiClient()`) pilote le kit depuis une ressource TypeScript. Le SDK Lua (`@omk_ui/lib/client.lua`, voir « SDK Lua » plus bas) fait de même depuis une ressource Lua. Les démos de la commande `omk_ui demo` montrent ce que fait le kit.
 
 ## Installation sur un serveur
 
