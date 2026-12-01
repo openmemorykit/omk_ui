@@ -12,7 +12,6 @@ export function rowOf(overrides: Partial<RowView> = {}): RowView {
     icon: null,
     focused: false,
     disabled: false,
-    disabledFocused: false,
     pending: false,
     variant: RowVariant.Default,
     badge: null,

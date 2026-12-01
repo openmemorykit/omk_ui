@@ -86,7 +86,8 @@ describe('columnView rows', () => {
     const view = column()
     expect(view.rows.map((row) => row.id)).toEqual(['enabled', 'add', 'players', 'player-1', 'count', 'purge', 'remove-all'])
     expect(view.rows.every((row) => row.kind === ColumnRowKind.Item)).toBe(true)
-    expect(view).toMatchObject({ windowStart: 0, rowCount: 7 })
+    expect(view).toMatchObject({ windowStart: 0 })
+    expect(view).not.toHaveProperty('rowCount')
   })
 
   it('appends the submit row of a form', () => {
@@ -94,7 +95,6 @@ describe('columnView rows', () => {
     const last = view.rows[view.rows.length - 1]
     expect(view.rows).toHaveLength(FORM_ROWS)
     expect(last).toMatchObject({ kind: ColumnRowKind.Submit, id: FORM_SUBMIT_ROW_ID })
-    expect(view.rowCount).toBe(FORM_ROWS)
   })
 
   it('renders at most 30 rows out of a thousand, around the focus', () => {
@@ -104,7 +104,6 @@ describe('columnView rows', () => {
     expect(view.rows).toHaveLength(VISIBLE_ROWS + RENDER_OVERSCAN * TWO)
     expect(view.windowStart).toBe(DEEP_START - RENDER_OVERSCAN)
     expect(view.rows[0]?.id).toBe('row-490')
-    expect(view.rowCount).toBe(MANY)
   })
 
   it('counts the rows hidden after the window, and leaves the count before it to windowStart, so that the component does no arithmetic', () => {
