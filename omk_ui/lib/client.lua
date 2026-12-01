@@ -100,6 +100,7 @@ local RESERVED_NAMES = { constructor = true, prototype = true, __proto__ = true 
 local FIELD_VALUE_MAX_LENGTH = 500
 local DESCRIPTION_MAX_LENGTH = 240
 local UTF8_MAX_BYTES = 4
+local RADIAL_COPY_FIRST_DEPTH = 1
 local CONTRACT_ERROR_PATH_MAX_LENGTH = 256
 local CONTRACT_ERROR_DETAIL_MAX_LENGTH = 1024
 local RADIAL_COPY_DEPTH_MAX = 4
@@ -807,7 +808,7 @@ end
 
 function OmkUi.addRadialEntry(entry, onSelect)
   return onDone(callKit(KitExport.AddRadialEntry, entry), function()
-    local accepted = copiedData(entry, 1)
+    local accepted = copiedData(entry, RADIAL_COPY_FIRST_DEPTH)
     storeDelete(radials, accepted.id)
     storeSet(radials, accepted.id, { entry = accepted, onSelect = onSelect })
   end)
