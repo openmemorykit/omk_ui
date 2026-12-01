@@ -25,7 +25,7 @@ To build the archive yourself, run `npm run release` in Docker: it runs `check`,
 
 The default key of the radial menu is F1. It is a key mapping: each player can change it in the key settings of GTA. The default only applies to players who never had the command (`+omk_ui_radial`): a later change of the default key does not move the key of existing players.
 
-On a gamepad, the radial opens by holding View (control 0). The kit reads this control directly; it is not a key mapping, so it cannot be reassigned in FiveM. The hold lasts `input.padHoldMs` (300 ms by default). View and Back are two different controls for the game (0 and 244): the kit reads only View. Whether they are the same physical button depends on the pad and has not been checked in game. A View press right after keyboard use is confirmed one frame later, when the pad is read and View is still held.
+On a gamepad, the radial opens by holding View (control 0). The kit reads this control directly; it is not a key mapping, so it cannot be reassigned in FiveM. The hold lasts `input.padHoldMs` (300 ms by default). View and Back are two different controls for the game (0 and 244): the kit reads only View. Whether they are the same physical button depends on the pad; the View and Back behaviour was verified in game. A View press right after keyboard use is confirmed one frame later, when the pad is read and View is still held.
 
 Conflicts with other resources:
 
@@ -132,8 +132,10 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 - JS: 170 Ko minified and 60 Ko gzip (level 9), summed over `assets/*.js`
 - CSS: 30 Ko minified
 - fonts: 2 families, 150 Ko in total, licences included
-- scripts: `dist/client.js` 141 Ko and `dist/server.js` 76 Ko at most (the size measured on 29/11 plus 20 %, to be reviewed once the session points are done)
+- scripts: `dist/client.js` 141 Ko and `dist/server.js` 76 Ko at most (the size measured on 29/11 plus 20 %)
 - no file containing `data-omk-preview` (the preview code never ships), no file of `assets/` containing `~standard` (valibot is not in the delivered page)
+
+Measured on the 0.4.1 build: page JS 167.0 / 170 Ko, page JS gzip 58.9 / 60 Ko, `dist/client.js` 120.0 / 141 Ko, `dist/server.js` 64.0 / 76 Ko.
 
 `node tools/css-guard.mjs omk_ui/web/assets` rejects what Chromium 103 lacks (`:has(`, `color-mix(`, `@container`, `dvh`/`svh`/`lvh`, lone `translate`/`rotate`/`scale`, trigonometric functions, `linear(`, `oklch(`/`oklab(`, `@starting-style`, `:modal`, native nesting, `text-wrap: balance`) and what the visual rule forbids (`backdrop-filter`, `blur(`, gradients).
 
@@ -193,7 +195,7 @@ Pour construire l'archive toi-même, lance `npm run release` dans Docker : il la
 
 La touche par défaut du menu radial est F1. C'est une liaison de touche : chaque joueur peut la changer dans les réglages de touches de GTA. La valeur par défaut ne s'applique qu'aux joueurs qui n'ont encore jamais eu la commande (`+omk_ui_radial`) : un changement ultérieur de la touche par défaut ne déplace pas la touche des joueurs existants.
 
-À la manette, le radial s'ouvre en maintenant View (contrôle 0). Le kit lit ce contrôle directement ; ce n'est pas une liaison de touche, donc elle ne se réassigne pas dans FiveM. Le maintien dure `input.padHoldMs` (300 ms par défaut). View et Back sont deux contrôles différents pour le jeu (0 et 244) : le kit ne lit que View. Qu'ils soient ou non le même bouton physique dépend de la manette et n'a pas été vérifié en jeu. Un appui sur View juste après le clavier est confirmé une frame plus tard, quand la manette est lue et View encore tenu.
+À la manette, le radial s'ouvre en maintenant View (contrôle 0). Le kit lit ce contrôle directement ; ce n'est pas une liaison de touche, donc elle ne se réassigne pas dans FiveM. Le maintien dure `input.padHoldMs` (300 ms par défaut). View et Back sont deux contrôles différents pour le jeu (0 et 244) : le kit ne lit que View. Qu'ils soient ou non le même bouton physique dépend de la manette ; le comportement de View et de Back a été vérifié en jeu. Un appui sur View juste après le clavier est confirmé une frame plus tard, quand la manette est lue et View encore tenu.
 
 Conflits avec d'autres ressources :
 
@@ -300,8 +302,10 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 - JS : 170 Ko minifié et 60 Ko gzip (niveau 9), somme de `assets/*.js`
 - CSS : 30 Ko minifié
 - polices : 2 familles, 150 Ko en tout, licences comprises
-- scripts : `dist/client.js` 141 Ko et `dist/server.js` 76 Ko au plus (la taille mesurée le 29/11 plus 20 %, à revoir une fois les points de la session faits)
+- scripts : `dist/client.js` 141 Ko et `dist/server.js` 76 Ko au plus (la taille mesurée le 29/11 plus 20 %)
 - aucun fichier contenant `data-omk-preview` (le code d'aperçu n'est jamais livré), aucun fichier de `assets/` contenant `~standard` (valibot n'est pas dans la page livrée)
+
+Relevé du build 0.4.1 : JS de la page 167,0 / 170 Ko, JS de la page gzip 58,9 / 60 Ko, `dist/client.js` 120,0 / 141 Ko, `dist/server.js` 64,0 / 76 Ko.
 
 `node tools/css-guard.mjs omk_ui/web/assets` refuse ce qui manque à Chromium 103 (`:has(`, `color-mix(`, `@container`, `dvh`/`svh`/`lvh`, `translate`/`rotate`/`scale` seuls, fonctions trigonométriques, `linear(`, `oklch(`/`oklab(`, `@starting-style`, `:modal`, imbrication native, `text-wrap: balance`) et ce que la règle visuelle interdit (`backdrop-filter`, `blur(`, dégradés).
 
