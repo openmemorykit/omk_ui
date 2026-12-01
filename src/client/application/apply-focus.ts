@@ -5,6 +5,7 @@ import { GuardKind, guardedControls } from '../domain/release-guard'
 import type { ClientPorts } from './ports'
 import type { ClientSession, SessionStore } from './session-state'
 import { traceLine } from './trace'
+import { readWalkConvar } from './walk-convar'
 
 export const PUSH_TO_TALK_CONVAR = 'omk_ui_ptt'
 
@@ -22,6 +23,8 @@ export function decideSessionFocus(ports: ClientPorts, session: ClientSession): 
     releaseGuardControls: guardedControls(session.guard),
     textEntryActive: session.textEntry,
     pushToTalk: readConvar(ports.convars, PUSH_TO_TALK_CONVAR, PushToTalkSchema, PushToTalkPolicy.Blocked).value,
+    walk: readWalkConvar(ports).value,
+    onFoot: ports.game.isOnFoot(),
   })
 }
 

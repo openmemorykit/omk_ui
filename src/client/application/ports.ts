@@ -45,6 +45,7 @@ export interface GameStatePort {
   isScreenFaded(): boolean
   isNuiFocused(): boolean
   drivenVehicleSpeed(): number | null
+  isOnFoot(): boolean
   gameBuild(): number
   resolution(): ScreenSize
 }

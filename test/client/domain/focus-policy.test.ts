@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Modality } from '../../../src/protocol/intents'
 import { UiMode } from '../../../src/protocol/page-vocabulary'
-import { ALWAYS_BLOCKED_CONTROLS, ControlGroup, decideFocus, PUSH_TO_TALK_CONTROL, PushToTalkPolicy } from '../../../src/client/domain/focus-policy'
+import { ALWAYS_BLOCKED_CONTROLS, ControlGroup, decideFocus, PUSH_TO_TALK_CONTROL, PushToTalkPolicy, WalkPolicy } from '../../../src/client/domain/focus-policy'
 import { GuardedControl, guardedControls, startPadGuard } from '../../../src/client/domain/release-guard'
 import type { FocusContext } from '../../../src/client/domain/focus-policy'
 
@@ -13,6 +13,8 @@ const BASE: FocusContext = {
   releaseGuardControls: [],
   textEntryActive: false,
   pushToTalk: PushToTalkPolicy.Blocked,
+  walk: WalkPolicy.Off,
+  onFoot: true,
 }
 
 const ALL_BLOCKED = ALWAYS_BLOCKED_CONTROLS.flatMap((control) => [ControlGroup.Main, ControlGroup.Frontend].map((group) => ({ group, control })))

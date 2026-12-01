@@ -15,6 +15,7 @@ import { sendIntents } from './send-intents'
 import type { SessionStore } from './session-state'
 import { stepGuardFrame } from './step-guard-frame'
 import { trackPromptFrame } from './track-prompts'
+import { warnOnUnknownWalkValue } from './walk-convar'
 
 function followModality(ports: ClientPorts, store: SessionStore): void {
   const modality = readModality(ports)
@@ -30,6 +31,7 @@ function applyFrameBlocking(ports: ClientPorts, store: SessionStore, blockViewCo
   decision.enabled.forEach(({ group, control }) => ports.controls.enable(group, control))
   if (decision.suppressPauseMenu) ports.controls.suppressPauseMenu()
   if (blockViewControl) ports.controls.disable(ControlGroup.Main, VIEW_CONTROL)
+  warnOnUnknownWalkValue(ports, store)
 }
 
 function sendPadIntents(ports: ClientPorts, store: SessionStore): void {
