@@ -21,7 +21,8 @@ const rowsBefore = computed(() => `calc(${String(view.value?.windowStart ?? NO_R
 const rowsAfter = computed(() => `calc(${String(view.value?.hiddenAfter ?? NO_ROWS)} * var(--row-height))`)
 
 function checkLogoSize(event: Event): void {
-  const image = event.target as HTMLImageElement
+  const image = event.target
+  if (!(image instanceof HTMLImageElement)) return
   const refusal = logoRefusal(image.naturalWidth, image.naturalHeight)
   if (refusal === null) return
   refusedLogo.value = view.value?.brand.logo ?? null

@@ -1,6 +1,7 @@
+import { hasOwnKey } from '@openmemorykit/core/shared'
 import { ContractVersion } from '@openmemorykit/ui/contract'
 import { Modality } from '../../../protocol/intents'
-import { OriginCountField, PAGE_ORIGINS_FIELD } from '../../../protocol/origin-counts'
+import { ORIGIN_COUNTER_PAIRS_MAX, OriginCountField, PAGE_ORIGINS_FIELD } from '../../../protocol/origin-counts'
 import {
   ClientSnapshotField,
   FormField,
@@ -14,6 +15,7 @@ import type { ServerContext } from '../server-context'
 import { UNKNOWN_VALUE, type LogKey } from '../server-log'
 import type { SnapshotPayload } from '../snapshot-requests'
 import { asSection, flagOf, listOf, numberOf, sectionOf, textOf, textsOf, type Section } from './snapshot-reading'
+import { MILLISECONDS_PER_SECOND } from '../time-units'
 
 const MODALITY_KEYS = new Map<string, LogKey>([
   [Modality.KeyboardMouse, 'log.modality.keyboardMouse'],
@@ -24,7 +26,6 @@ const SECTION_SEPARATOR = ' · '
 const LIST_SEPARATOR = ', '
 const SCALE_DIGITS = 2
 const AGO_DIGITS = 1
-const MILLISECONDS_PER_SECOND = 1000
 
 interface Reading {
   readonly context: ServerContext
@@ -140,8 +141,8 @@ function originOthersText(reading: Reading, others: Section): string[] {
 
 function originLines(reading: Reading): string[] {
   const origins = sectionOf(reading.page, PAGE_ORIGINS_FIELD)
-  if (origins === null) return []
-  const pairs = (listOf(origins, OriginCountField.Pairs) ?? []).map((pair) => originPairText(reading, asSection(pair)))
+  if (origins === null) return reading.page !== null && hasOwnKey(reading.page, PAGE_ORIGINS_FIELD) ? [reading.context.log.translate('log.debug.originsOmitted')] : []
+  const pairs = (listOf(origins, OriginCountField.Pairs) ?? []).slice(0, ORIGIN_COUNTER_PAIRS_MAX).map((pair) => originPairText(reading, asSection(pair)))
   const counted = [...pairs, ...originOthersText(reading, sectionOf(origins, OriginCountField.Others))]
   const text = counted.length === 0 ? reading.context.log.translate('log.word.none') : counted.join(SECTION_SEPARATOR)
   return [reading.context.log.translate('log.debug.origins', { pairs: text })]

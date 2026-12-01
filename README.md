@@ -25,7 +25,7 @@ To build the archive yourself, run `npm run release` in Docker: it runs `check`,
 
 The default key of the radial menu is F1. It is a key mapping: each player can change it in the key settings of GTA. The default only applies to players who never had the command (`+omk_ui_radial`): a later change of the default key does not move the key of existing players.
 
-On a gamepad, the radial opens by holding View (control 0). The kit reads this control directly; it is not a key mapping, so it cannot be reassigned in FiveM. The hold lasts `input.padHoldMs` (300 ms by default). View and Back are two different controls for the game (0 and 244): the kit reads only View. Whether they are the same physical button depends on the pad; the View and Back behaviour was verified in game. A View press right after keyboard use is confirmed one frame later, when the pad is read and View is still held.
+On a gamepad, the radial opens by holding View (control 0). The kit reads this control directly; it is not a key mapping, so it cannot be reassigned in FiveM. The hold lasts `input.padHoldMs` (300 ms by default). View and Back are two different controls for the game (0 and 244): the kit reads only View. Whether they are the same physical button depends on the pad; in game, on the pad of the first session, holding Back right after keyboard use opened the wheel; other pads were not tried. A View press right after keyboard use is confirmed one frame later, when the pad is read and View is still held.
 
 Conflicts with other resources:
 
@@ -40,7 +40,7 @@ Voice (provisional limit). While the kit has the focus, a keyboard push-to-talk 
 
 Settings are in `config.lua`, read at start by both scripts. An invalid value falls back to its default, with a warning in the console.
 
-- `theme`: `accent` (`#RRGGBB`), `side` (`left`, `right`), `scale` (0.9 to 1.1), `font` (`sofiaSansSemiCondensed`, `archivoNarrow`), `logo` (a png or webp file name in `branding/`, 256 x 256 at most), `monogram` (1 or 2 characters, shown without a logo)
+- `theme`: `accent` (`#RRGGBB`), `side` (`left`, `right`), `scale` (0.9 to 1.1), `font` (`sofiaSansSemiCondensed`, `archivoNarrow`), `logo` (a png or webp file name in `branding/`, 256 x 256 at most, checked once the image is loaded: a larger one is not shown), `monogram` (1 or 2 characters, shown without a logo)
 - `input`: `padHoldMs` (200 to 800), `padHoldGesture` (`true`, `false`), `vehicleSpeedLimit` (0 to 200 km/h, drivers only; the opening is refused above it), `cameraSkippedModes` (a list among 0, 1, 2 and 4)
 - `trace.onStart`: turns the trace on for everybody at the start, and for each player who joins later, as soon as his client announces itself to the server (see Console commands). `ask` turns the trace on for the targeted player if everyone is traced
 
@@ -195,7 +195,7 @@ Pour construire l'archive toi-même, lance `npm run release` dans Docker : il la
 
 La touche par défaut du menu radial est F1. C'est une liaison de touche : chaque joueur peut la changer dans les réglages de touches de GTA. La valeur par défaut ne s'applique qu'aux joueurs qui n'ont encore jamais eu la commande (`+omk_ui_radial`) : un changement ultérieur de la touche par défaut ne déplace pas la touche des joueurs existants.
 
-À la manette, le radial s'ouvre en maintenant View (contrôle 0). Le kit lit ce contrôle directement ; ce n'est pas une liaison de touche, donc elle ne se réassigne pas dans FiveM. Le maintien dure `input.padHoldMs` (300 ms par défaut). View et Back sont deux contrôles différents pour le jeu (0 et 244) : le kit ne lit que View. Qu'ils soient ou non le même bouton physique dépend de la manette ; le comportement de View et de Back a été vérifié en jeu. Un appui sur View juste après le clavier est confirmé une frame plus tard, quand la manette est lue et View encore tenu.
+À la manette, le radial s'ouvre en maintenant View (contrôle 0). Le kit lit ce contrôle directement ; ce n'est pas une liaison de touche, donc elle ne se réassigne pas dans FiveM. Le maintien dure `input.padHoldMs` (300 ms par défaut). View et Back sont deux contrôles différents pour le jeu (0 et 244) : le kit ne lit que View. Qu'ils soient ou non le même bouton physique dépend de la manette ; en jeu, sur la manette de la première session, maintenir Back juste après le clavier a ouvert la roue ; les autres manettes n'ont pas été essayées. Un appui sur View juste après le clavier est confirmé une frame plus tard, quand la manette est lue et View encore tenu.
 
 Conflits avec d'autres ressources :
 
@@ -210,7 +210,7 @@ Voix (limite provisoire). Tant que le kit a le focus, un push-to-talk au clavier
 
 Les réglages sont dans `config.lua`, lu au démarrage par les deux scripts. Une valeur invalide revient à sa valeur par défaut, avec un avertissement dans la console.
 
-- `theme` : `accent` (`#RRGGBB`), `side` (`left`, `right`), `scale` (0,9 à 1,1), `font` (`sofiaSansSemiCondensed`, `archivoNarrow`), `logo` (un nom de fichier png ou webp dans `branding/`, 256 x 256 au plus), `monogram` (1 ou 2 caractères, affiché sans logo)
+- `theme` : `accent` (`#RRGGBB`), `side` (`left`, `right`), `scale` (0,9 à 1,1), `font` (`sofiaSansSemiCondensed`, `archivoNarrow`), `logo` (un nom de fichier png ou webp dans `branding/`, 256 x 256 au plus, contrôlée une fois l'image chargée : une image plus grande n'est pas affichée), `monogram` (1 ou 2 caractères, affiché sans logo)
 - `input` : `padHoldMs` (200 à 800), `padHoldGesture` (`true`, `false`), `vehicleSpeedLimit` (0 à 200 km/h, conducteurs seulement ; l'ouverture est refusée au-delà), `cameraSkippedModes` (une liste parmi 0, 1, 2 et 4)
 - `trace.onStart` : active le journal de tout le monde au démarrage, et de chaque joueur qui arrive ensuite dès que son client s'annonce au serveur (voir Commandes console). `ask` active le journal du joueur visé si tout le monde est tracé
 

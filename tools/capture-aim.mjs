@@ -12,6 +12,8 @@ const CAPTURE_READY = 'true'
 const READY_LIMIT_MS = 10_000
 const SETTLE_MS = 300
 const HALF = 2
+const SCALE_DIGITS = 3
+const ROOT_FONT_BASE_PX = 16
 const FULL_TURN = 360
 const HALF_TURN = 180
 const RING_INNER_UNITS = 140
@@ -36,16 +38,16 @@ async function main() {
     await page.waitForFunction((ready) => document.documentElement.dataset.captureReady === ready, CAPTURE_READY, { timeout: READY_LIMIT_MS, polling: 'raf' })
     const view = page.viewportSize()
     const center = { x: view.width / HALF, y: view.height / HALF }
-    const { names, scale } = await page.evaluate(() => ({
+    const { names, scale } = await page.evaluate((basePx) => ({
       names: [...document.querySelectorAll('.omk-radial__label')].map((item) => item.textContent.trim()),
-      scale: (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16) * Number(getComputedStyle(document.documentElement).getPropertyValue('--radial-fit') || 1),
-    }))
+      scale: (parseFloat(getComputedStyle(document.documentElement).fontSize) / basePx) * Number(getComputedStyle(document.documentElement).getPropertyValue('--radial-fit') || 1),
+    }), ROOT_FONT_BASE_PX)
     const radius = RING_MIDDLE * scale
     const labels = names.map((text, index) => {
       const angle = (index * FULL_TURN * Math.PI) / (HALF_TURN * names.length)
       return { text, x: center.x + radius * Math.sin(angle), y: center.y - radius * Math.cos(angle) }
     })
-    console.log(`wheel scale ${scale.toFixed(3)}, sectors ${names.join(', ')}`)
+    console.log(`wheel scale ${scale.toFixed(SCALE_DIGITS)}, sectors ${names.join(', ')}`)
     for (const label of labels) {
       const aimed = await aimedAt(page, label.x, label.y)
       console.log(`mouse on ${label.text} (${Math.round(label.x)}, ${Math.round(label.y)}): aimed ${aimed.join(', ') || 'nothing'}`)

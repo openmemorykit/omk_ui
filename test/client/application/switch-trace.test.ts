@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { switchTrace, traceFlushFailedLine as TRACE_FLUSH_FAILED_LINE } from '../../../src/client/application/switch-trace'
+import { OpenBlocker } from '@openmemorykit/ui/contract'
+import { traceOpenRefused } from '../../../src/client/application/open-refusal'
+import { switchTrace, traceFlushFailedLine } from '../../../src/client/application/switch-trace'
 import { PLAYER_REPORT_BUCKET } from '../../../src/shared/report/report-bucket'
 import { traceLine } from '../../../src/client/application/trace'
 import { TRACE_CAPACITY } from '../../../src/client/domain/trace-buffer'
@@ -10,6 +12,7 @@ import { expectKeepInputNeverTurnedOn, storeWith, watchedPorts } from './watched
 const FIRST_LINE = { at: 10, kind: ReportKind.ModeChanged, data: { from: UiMode.Idle, to: UiMode.Radial } }
 const SECOND_LINE = { at: 20, kind: ReportKind.ModeChanged, data: { from: UiMode.Radial, to: UiMode.Idle } }
 const ALTERNATING = 2
+const THREE_REFUSALS = 3
 const LIVE_LINE = { at: 30, kind: ReportKind.PagePaused, data: { paused: true } }
 
 afterEach(expectKeepInputNeverTurnedOn)
@@ -19,6 +22,14 @@ function pausedLine(index: number): typeof LIVE_LINE {
 }
 
 describe('switchTrace', () => {
+  it('sends the held-back count of the last refused series when the journal is turned on', () => {
+    const ports = watchedPorts()
+    const store = storeWith()
+    for (let refused = 0; refused < THREE_REFUSALS; refused += 1) traceOpenRefused(ports, store, { reason: OpenBlocker.Cooldown })
+    switchTrace(ports, store, true)
+    expect(ports.server.reports.map((report) => report.data)).toStrictEqual([{ reason: OpenBlocker.Cooldown }, { reason: OpenBlocker.Cooldown, repeats: THREE_REFUSALS - 1 }])
+  })
+
   it('sends nothing while the trace is off', () => {
     const ports = watchedPorts()
     const store = storeWith()
@@ -84,7 +95,7 @@ describe('switchTrace', () => {
     const flaky = { ...ports, server: { announceReady: (): void => undefined, report: (line: { readonly at: number }): void => { if (line.at === SECOND_LINE.at) throw new Error('offline'); sent.push(line.at) } } }
     switchTrace(flaky, store, true)
     expect(sent).toStrictEqual([FIRST_LINE.at, LIVE_LINE.at])
-    expect(ports.console.printed).toStrictEqual([TRACE_FLUSH_FAILED_LINE(1)])
+    expect(ports.console.printed).toStrictEqual([traceFlushFailedLine(1)])
   })
 
   it('prints nothing when every line is sent', () => {

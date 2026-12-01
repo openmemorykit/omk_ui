@@ -193,6 +193,21 @@ describe('omk_ui debug', () => {
       expect(lineStarting(lines, 'messages reçus')).toBe('messages reçus par la page : ^ 1https://evil .example (self) 1 acceptés / 0 refusés · ? (?) ? acceptés / ? refusés · ? (?) ? acceptés / ? refusés')
     })
 
+    it('says the counters were left out when the client gave them up because the report was too large', () => {
+      const harness = createServerHarness()
+      const lines = debugRun(harness, [String(PLAYER)])
+      answer(harness, SECTION_7_4_CLIENT, { ...SECTION_7_4_PAGE, [PAGE_ORIGINS_FIELD]: null })
+      expect(lineStarting(lines, 'messages reçus')).toBe('messages reçus par la page : compteurs omis (rapport trop gros)')
+    })
+
+    it('reads no more than the pairs the page can send, even when a forged report holds more', () => {
+      const harness = createServerHarness()
+      const lines = debugRun(harness, [String(PLAYER)])
+      const pairs = Array.from({ length: ORIGIN_COUNTER_PAIRS_MAX + 1 }, (_value, position) => originPair(`https://origin-${String(position)}.example`, 'self', 1, 0))
+      answer(harness, SECTION_7_4_CLIENT, { ...SECTION_7_4_PAGE, ...originCounts(pairs) })
+      expect(lineStarting(lines, 'messages reçus')?.match(/\(self\)/g)).toHaveLength(ORIGIN_COUNTER_PAIRS_MAX)
+    })
+
     it('keeps the line to the pairs the page can send, so that the output stays short', () => {
       const harness = createServerHarness()
       const lines = debugRun(harness, [String(PLAYER)])

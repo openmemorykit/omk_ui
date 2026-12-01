@@ -1,5 +1,5 @@
-import { guardedCall } from '../../shared/guarded-call'
 import { KIT_RESOURCE } from '@openmemorykit/ui/contract'
+import { guardedCall } from '../../shared/guarded-call'
 
 const IGNORE_REFUSAL_FAILURE = (): void => undefined
 

@@ -11,6 +11,9 @@ import { AFTER_TIMEOUT_MS, ARTIFACT_CONVAR, collectReplies, KIT_VERSION, PLAYER,
 const MISSING_SUBCOMMAND = 'nothing'
 const BROKEN_FILE = 'locales/de.json'
 const ADMIN_PERMISSION = 'omk_ui.admin'
+const DENIED_ATTEMPTS = 5
+const TWO_LINES = 2
+const ONE_MINUTE_MS = 60_000
 
 function startedPorts(): ServerPortsFake {
   const ports = createServerPortsFake([PLAYER], START)
@@ -48,6 +51,18 @@ describe('createServerKit', () => {
     expect(ports.console.lines).toHaveLength(1)
     expect(ports.console.lines[0]).toContain(`joueur ${PLAYER}`)
     expect(ports.console.lines[0]).toContain(ADMIN_PERMISSION)
+  })
+
+  it('writes the refusal in the console once a minute per player, and answers every attempt', () => {
+    const ports = startedPorts()
+    const kit = createServerKit(ports, KIT_VERSION)
+    const { lines, reply } = collectReplies()
+    for (let attempt = 0; attempt < DENIED_ATTEMPTS; attempt += 1) kit.denied(PLAYER, reply)
+    expect(lines).toHaveLength(DENIED_ATTEMPTS)
+    expect(ports.console.lines).toHaveLength(1)
+    ports.clock.advance(ONE_MINUTE_MS)
+    kit.denied(PLAYER, reply)
+    expect(ports.console.lines).toHaveLength(TWO_LINES)
   })
 
   it('turns the journal on for a player whose client announces itself, once trace on all was asked', () => {

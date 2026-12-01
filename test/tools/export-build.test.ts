@@ -98,6 +98,16 @@ describe('tools/export-build', () => {
     expect(readdirSync(target)).toEqual(['omk_ui'])
   })
 
+  it('refuses to pick between two previous exports left aside with no export in place, and deletes neither', () => {
+    const target = destination()
+    for (const pid of ['9', '10']) {
+      mkdirSync(join(target, `.omk_ui-export-${pid}.previous`))
+      writeFileSync(join(target, `.omk_ui-export-${pid}.previous`, 'old.js'), pid)
+    }
+    expect(() => exportBuild(project(), target)).toThrow('2 previous exports left aside')
+    expect(readdirSync(target).sort()).toEqual(['.omk_ui-export-10.previous', '.omk_ui-export-9.previous'])
+  })
+
   it('keeps what is next to the folder when it is not a leftover of an export', () => {
     const target = destination()
     mkdirSync(join(target, '.omk_ui-export'))
@@ -120,13 +130,13 @@ describe('tools/export-build', () => {
 
   it('refuses a destination inside the delivered folder, and says it is inside', () => {
     const root = project()
-    expect(() => exportBuild(root, join(root, 'omk_ui', 'web'))).toThrow('se trouve dans le dossier livré')
+    expect(() => exportBuild(root, join(root, 'omk_ui', 'web'))).toThrow('it is inside the delivered folder')
   })
 
   it('refuses a destination that contains the project, the project itself included, and says it contains it', () => {
     const root = project()
-    expect(() => exportBuild(root, root)).toThrow('contient le projet')
-    expect(() => exportBuild(root, dirname(root))).toThrow('contient le projet')
+    expect(() => exportBuild(root, root)).toThrow('it contains the delivered project')
+    expect(() => exportBuild(root, dirname(root))).toThrow('it contains the delivered project')
   })
 
   it('exports from the command line to the destination argument', () => {
@@ -134,12 +144,13 @@ describe('tools/export-build', () => {
     const run = spawnSync('node', [join(process.cwd(), 'tools/export-build.mjs'), target], { cwd: project(), encoding: 'utf8' })
     expect(run.status).toBe(0)
     expect(listing(join(target, 'omk_ui'))).toContain('web/index.html')
+    expect(run.stdout).toContain('files exported to')
   })
 
   it('fails from the command line without a destination', () => {
     const run = spawnSync('node', [join(process.cwd(), 'tools/export-build.mjs')], { cwd: project(), encoding: 'utf8' })
     expect(run.status).toBe(1)
-    expect(run.stderr).toContain('destination')
+    expect(run.stderr).toContain('destination missing. usage: node tools/export-build.mjs <destination>')
   })
 
   it('fails from the command line when the page is missing', () => {
@@ -175,7 +186,7 @@ describe('tools/export-build: links and interrupted writes', () => {
   })
 
   it('refuses a destination that is a link, even to a harmless folder', () => {
-    expect(() => exportBuild(project(), linkTo(destination()))).toThrow('lien symbolique')
+    expect(() => exportBuild(project(), linkTo(destination()))).toThrow('is a symbolic link, refused')
   })
 
   it('refuses a destination whose omk_ui is a link, and does not write through it', () => {
@@ -183,7 +194,7 @@ describe('tools/export-build: links and interrupted writes', () => {
     const target = destination()
     const elsewhere = destination()
     symlinkSync(elsewhere, join(target, 'omk_ui'))
-    expect(() => exportBuild(root, target)).toThrow('lien symbolique')
+    expect(() => exportBuild(root, target)).toThrow('is a symbolic link, refused')
     expect(readdirSync(elsewhere)).toEqual([])
   })
 

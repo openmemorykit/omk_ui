@@ -1,9 +1,9 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { isMainModule } from './main-module.mjs'
+import { FIRST_ARGUMENT_INDEX, isMainModule } from './main-module.mjs'
 import { collectDeliveredEntries, FOLDER } from './release.mjs'
 
-const USAGE = 'usage : node tools/export-build.mjs <destination>'
+const USAGE = 'usage: node tools/export-build.mjs <destination>'
 const PARENT = '..'
 const STAGING_PREFIX = `.${FOLDER}-export-`
 const PREVIOUS_SUFFIX = '.previous'
@@ -34,10 +34,10 @@ function checkDestination(root, destination) {
   const realTarget = realPathOf(destination)
   const destinationContainsProject = isInside(realTarget, realPathOf(root))
   const destinationIsInsideDeliveredFolder = isInside(realPathOf(join(root, FOLDER)), realTarget)
-  if (destinationContainsProject) throw new Error(`destination ${target} : elle contient le projet livré`)
-  if (destinationIsInsideDeliveredFolder) throw new Error(`destination ${target} : elle se trouve dans le dossier livré`)
+  if (destinationContainsProject) throw new Error(`destination ${target}: it contains the delivered project`)
+  if (destinationIsInsideDeliveredFolder) throw new Error(`destination ${target}: it is inside the delivered folder`)
   for (const linked of [target, join(target, FOLDER)]) {
-    if (isSymbolicLink(linked)) throw new Error(`destination ${target} : ${linked} est un lien symbolique, refusé`)
+    if (isSymbolicLink(linked)) throw new Error(`destination ${target}: ${linked} is a symbolic link, refused`)
   }
 }
 
@@ -69,8 +69,10 @@ function leftoversOf(target) {
 function recoverInterruptedExport(target) {
   const exported = join(target, FOLDER)
   const leftovers = leftoversOf(target)
-  const lastPrevious = leftovers.filter((path) => path.endsWith(PREVIOUS_SUFFIX)).at(-1)
-  if (!existsSync(exported) && lastPrevious !== undefined) renameSync(lastPrevious, exported)
+  const previous = leftovers.filter((path) => path.endsWith(PREVIOUS_SUFFIX))
+  const mustPutBack = !existsSync(exported) && previous.length > 0
+  if (mustPutBack && previous.length > 1) throw new Error(`${target}: ${previous.length} previous exports left aside (${previous.map((path) => basename(path)).join(', ')}): keep the right one as ${FOLDER} and delete the others`)
+  if (mustPutBack) renameSync(previous[0], exported)
   leftoversOf(target).forEach((path) => rmSync(path, { recursive: true, force: true }))
 }
 
@@ -92,14 +94,14 @@ export function exportBuild(root, destination) {
 }
 
 function main() {
-  const destination = process.argv[2]
-  if (destination === undefined || process.argv.length > 3) {
-    console.error(`destination absente. ${USAGE}`)
+  const destination = process.argv[FIRST_ARGUMENT_INDEX]
+  if (destination === undefined || process.argv.length > FIRST_ARGUMENT_INDEX + 1) {
+    console.error(`destination missing. ${USAGE}`)
     process.exit(1)
   }
   try {
     const files = exportBuild('.', destination)
-    console.log(`${files.length} fichiers exportés dans ${join(resolve(destination), FOLDER)}`)
+    console.log(`${files.length} files exported to ${join(resolve(destination), FOLDER)}`)
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))
     process.exit(1)

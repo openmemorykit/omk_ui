@@ -54,7 +54,7 @@ describe('player dropped', () => {
     for (let sent = 0; sent < FLOOD; sent += 1) receiveReport(context, PLAYER, sampleReport(ReportKind.ModeChanged))
     ports.clock.advance(SECOND)
     playerDropped(context, PLAYER)
-    expect(ports.console.lines.at(-1)).toContain('Comptes rendus ignorés : 19')
+    expect(ports.console.lines.at(-1)).toContain('Comptes rendus ou annonces ignorés : 19')
   })
 
   it('tolerates a player nobody knew', () => {

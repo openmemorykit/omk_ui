@@ -84,9 +84,8 @@ function clientState(context: UseCaseContext, session: ClientSession): Record<Cl
   }
 }
 
-function withoutOriginCounts(page: JsonObject | null): JsonObject | null {
-  if (page === null) return null
-  return Object.fromEntries(Object.entries(page).filter(([field]) => field !== PAGE_ORIGINS_FIELD))
+function withOriginCountsLeftOut(page: JsonObject): JsonObject {
+  return { ...page, [PAGE_ORIGINS_FIELD]: null }
 }
 
 function fits(report: { readonly kind: ReportKind; readonly at: number; readonly data: unknown }): boolean {
@@ -99,7 +98,7 @@ function sendSnapshot(context: UseCaseContext, page: JsonObject | null): void {
   const session = store.read()
   const at = ports.clock.now()
   const complete = { client: clientState(context, session), page, owners: [...ownerUsages(session.registry)] }
-  const candidates = [complete, { ...complete, page: withoutOriginCounts(page) }]
+  const candidates = page !== null && hasOwnKey(page, PAGE_ORIGINS_FIELD) ? [complete, { ...complete, page: withOriginCountsLeftOut(page) }] : [complete]
   const data = candidates.find((candidate) => fits({ kind: ReportKind.Snapshot, at, data: candidate })) ?? { ...complete, page: null }
   ports.server.report({ kind: ReportKind.Snapshot, at, data })
 }

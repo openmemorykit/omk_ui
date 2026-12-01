@@ -28,7 +28,7 @@ function view(item: Item, frame: Frame = menuFrame): ReturnType<typeof rowView> 
 
 describe('rowView states', () => {
   it('renders a plain action with defaults', () => {
-    expect(view(ADD_ACTION)).toMatchObject({ id: 'add', kind: RowKind.Plain, label: 'Add a player', focused: false, disabled: false, disabledFocused: false, pending: false, badge: null, error: null })
+    expect(view(ADD_ACTION)).toMatchObject({ id: 'add', kind: RowKind.Plain, label: 'Add a player', focused: false, disabled: false, pending: false, badge: null, error: null })
   })
 
   it('marks the focused row', () => {
@@ -36,11 +36,12 @@ describe('rowView states', () => {
   })
 
   it('marks a disabled row', () => {
-    expect(view(PURGE_ACTION)).toMatchObject({ disabled: true, disabledFocused: false })
+    expect(view(PURGE_ACTION)).toMatchObject({ disabled: true })
   })
 
   it('marks a disabled focused row for the outline style', () => {
-    expect(view(PURGE_ACTION, { ...menuFrame, focusItemId: 'purge' })).toMatchObject({ disabled: true, focused: true, disabledFocused: true })
+    expect(view(PURGE_ACTION, { ...menuFrame, focusItemId: 'purge' })).toMatchObject({ disabled: true, focused: true })
+    expect(view(PURGE_ACTION, { ...menuFrame, focusItemId: 'purge' })).not.toHaveProperty('disabledFocused')
   })
 
   it('marks the pending item of the frame', () => {

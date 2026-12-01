@@ -21,7 +21,6 @@ export interface RowView {
   readonly icon: IconName | null
   readonly focused: boolean
   readonly disabled: boolean
-  readonly disabledFocused: boolean
   readonly pending: boolean
   readonly variant: RowVariant
   readonly badge: RowBadge | null
@@ -131,7 +130,6 @@ export function rowView(item: Item, frame: Frame, translate: Translate): RowView
     icon: item.kind === ItemKind.Section ? null : item.icon ?? null,
     focused,
     disabled,
-    disabledFocused: disabled && focused,
     pending: isPending(item, frame),
     variant: variantOf(item),
     badge: badgeOf(item),

@@ -21,8 +21,6 @@ const PINNED_RELEASE = 0.4
 const CONTROL_COUNT = 12
 const UNKNOWN_CONTROL = 9999
 
-
-
 describe('PAD_INTENTS', () => {
   it('lists the 12 controls once each with the intents of the table', () => {
     expect(PAD_INTENTS).toHaveLength(CONTROL_COUNT)

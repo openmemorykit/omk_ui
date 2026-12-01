@@ -26,6 +26,7 @@ export interface GestureSettings { readonly holdMs: number; readonly padHoldGest
 export interface GestureStep { readonly state: GestureState; readonly decision: GestureDecision; readonly blockCameraControl: boolean }
 
 export const IDLE_GESTURE: GestureState = Object.freeze({ phase: GesturePhase.Idle })
+export const HELD_UNTIL_RELEASE: GestureState = Object.freeze({ phase: GesturePhase.Held, modality: Modality.Gamepad })
 
 function step(state: GestureState, decision: GestureDecision, blockCameraControl: boolean): GestureStep {
   return { state, decision, blockCameraControl }

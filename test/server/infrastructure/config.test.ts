@@ -1,9 +1,9 @@
 import { createExportsFake, createSerializationFake, EmptyTableShape, type ExportsFake } from '@openmemorykit/core/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { KIT_RESOURCE } from '@openmemorykit/ui/contract'
 import { DEFAULT_CONFIG } from '../../../src/shared/config/config-schema'
 import { ConfigWarningKind } from '../../../src/shared/config/read-config'
 import { CONFIG_EXPORT_NAME, createConfigSource } from '../../../src/server/infrastructure/config'
-import { KIT_RESOURCE } from '@openmemorykit/ui/contract'
 
 const ROOT_KEY = ''
 

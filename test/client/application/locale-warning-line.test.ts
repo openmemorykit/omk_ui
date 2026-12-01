@@ -13,8 +13,8 @@ describe('localeWarningLine', () => {
   })
 
   it('strips control characters and colour codes that come from the language file', () => {
-    const line = localeWarningLine({ file: 'fr\n^1.json', kind: LocaleWarningKind.UnknownKey, key: 'ui‮.^2title' })
-    expect(line).not.toMatch(/[\n‮]/)
+    const line = localeWarningLine({ file: 'fr\n^1.json', kind: LocaleWarningKind.UnknownKey, key: 'ui\u202e.^2title' })
+    expect(line).not.toMatch(/[\n\u202e]/)
     expect(line).not.toMatch(/\^\d/)
   })
 })

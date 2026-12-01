@@ -1,12 +1,13 @@
 import { OpenBlocker } from '@openmemorykit/ui/contract'
 import { afterEach, describe, expect, it } from 'vitest'
-import { traceOpenRefused } from '../../../src/client/application/open-refusal'
+import { endRefusalSeries, traceOpenRefused } from '../../../src/client/application/open-refusal'
 import { ONE_LINE_PER_MINUTE_MS } from '../../../src/client/application/trace'
 import { ReportKind } from '../../../src/shared/report/report-kind'
 import { expectKeepInputNeverTurnedOn, linesOf, storeWith, watchedPorts } from './watched-ports'
 
 const FIVE = 5
 const FOUR_REPEATS = 4
+const TWO_LINES = 2
 const COOLDOWN = { reason: OpenBlocker.Cooldown } as const
 const FADED = { reason: OpenBlocker.ScreenFaded } as const
 
@@ -44,6 +45,15 @@ describe('traceOpenRefused', () => {
     refusedTimes(FIVE, COOLDOWN, ports, store)
     traceOpenRefused(ports, store, FADED)
     expect(ports.server.reports.map((report) => report.data)).toStrictEqual([COOLDOWN, { ...COOLDOWN, repeats: FOUR_REPEATS }, FADED])
+  })
+
+  it('writes the held-back count of the last series when told the refusals have stopped, and starts no series after it', () => {
+    const { ports, store } = refusedTimes(FIVE, COOLDOWN)
+    endRefusalSeries(ports, store)
+    expect(datas(store)).toStrictEqual([COOLDOWN, { ...COOLDOWN, repeats: FOUR_REPEATS }])
+    expect(store.read().trace.refusalSeries).toBeNull()
+    endRefusalSeries(ports, store)
+    expect(datas(store)).toHaveLength(TWO_LINES)
   })
 
   it('traces an alternation A, B, A in full, as it was before the count', () => {
