@@ -1,4 +1,5 @@
 import type { ValueOf } from '@openmemorykit/core/shared'
+import { PageTraceKind } from './page-trace-kind'
 
 export const ReportKind = {
   ConfigApplied: 'configApplied',
@@ -19,9 +20,9 @@ export const ReportKind = {
   CallLimited: 'callLimited',
   ForgedCall: 'forgedCall',
   ReplyUndelivered: 'replyUndelivered',
-  FormTimeout: 'formTimeout',
+  FormTimeout: PageTraceKind.FormTimeout,
   PromptChanged: 'promptChanged',
-  PanelPainted: 'panelPainted',
+  PanelPainted: PageTraceKind.PanelPainted,
   PageError: 'pageError',
   PageUnresponsive: 'pageUnresponsive',
   Snapshot: 'snapshot',

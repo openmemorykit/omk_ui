@@ -1,7 +1,7 @@
 import { hasOwnKey, isRecord } from '@openmemorykit/core/shared'
 import { FromPage, type FromPageMessageOf } from '../../protocol/from-page'
 import { safeParseReportEnvelope } from '../../shared/report/report-envelope'
-import { ReportKind } from '../../shared/report/report-kind'
+import { PageTraceKind } from '../../shared/report/page-trace-kind'
 import { printLimitedLine } from './limited-console'
 import { isAuthenticPageCallback } from './page-token'
 import { ONE_LINE_PER_MINUTE_MS, traceLine } from './trace'
@@ -9,7 +9,7 @@ import type { UseCaseContext } from './use-case-context'
 
 const KIND_FIELD = 'kind' satisfies keyof FromPageMessageOf<typeof FromPage.Trace>
 const DATA_FIELD = 'data' satisfies keyof FromPageMessageOf<typeof FromPage.Trace>
-const KINDS_THE_PAGE_MAY_TRACE: ReadonlySet<unknown> = new Set([ReportKind.PanelPainted, ReportKind.FormTimeout])
+const KINDS_THE_PAGE_MAY_TRACE: ReadonlySet<unknown> = new Set(Object.values(PageTraceKind))
 
 function ownField(body: Readonly<Record<string, unknown>>, field: string): unknown {
   return hasOwnKey(body, field) ? body[field] : undefined
