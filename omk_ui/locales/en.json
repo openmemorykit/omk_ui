@@ -179,7 +179,7 @@
   "log.modality.keyboardMouse": "keyboard and mouse",
   "log.modality.gamepad": "gamepad",
   "log.debug.keyboardPanel": "sub-panel {name} ({layer}, {length}/{max})",
-  "log.debug.pageMissing": "page: no answer (not ready yet)",
+  "log.debug.pageMissing": "page: no answer in time (still loading, or frozen)",
   "log.debug.origins": "messages received by the page: {pairs}",
   "log.debug.originPair": "{origin} ({source}) {accepted} accepted / {refused} refused",
   "log.debug.originOthers": "others {accepted} accepted / {refused} refused",
