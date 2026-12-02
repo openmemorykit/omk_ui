@@ -8,6 +8,7 @@ import { isAuthenticPageCallback, SESSION_TOKEN_FIELD } from '../../../src/clien
 import { ONE_LINE_PER_MINUTE_MS } from '../../../src/client/application/trace'
 import { GlyphSet } from '../../../src/protocol/page-vocabulary'
 import { FromPage } from '../../../src/protocol/from-page'
+import { Modality } from '../../../src/protocol/intents'
 import { ToPage } from '../../../src/protocol/to-page'
 import { DEFAULT_CONFIG } from '../../../src/shared/config/config-schema'
 import { ReportKind } from '../../../src/shared/report/report-kind'
@@ -198,5 +199,19 @@ describe('reloaded page', () => {
       { owner: FixtureOwner.Whitelist, reply: { kind: ReplyKind.PanelClosed, panelId: LIST_PANEL.id, reason: CloseReason.ClosedByOwner } },
     ])
     expect(harness.ports.nui.boots.at(-1)?.message.panels).toStrictEqual([])
+  })
+
+  it('sends the modality and the walking flag again after the Boot, so that the legend keeps "Walk" (t8 M1)', () => {
+    const harness = createReadyHarness()
+    harness.store.write({ ...harness.store.read(), modality: Modality.Gamepad, walking: true })
+    reloadAfter(harness, READY_INTERVAL_MS)
+    expect(harness.ports.nui.calls.map((portCall) => portCall.method).slice(-2)).toStrictEqual(['sendBoot', 'send'])
+    expect(harness.ports.nui.sentOfType(ToPage.Modality)).toStrictEqual([{ type: ToPage.Modality, modality: Modality.Gamepad, walking: true }])
+  })
+
+  it('sends no modality message on the first Ready: the Boot is the page\'s first message', () => {
+    const harness = createHarness()
+    receiveReady(harness.context)
+    expect(harness.ports.nui.sentOfType(ToPage.Modality)).toStrictEqual([])
   })
 })
