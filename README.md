@@ -39,7 +39,7 @@ Voice (provisional limit). While the kit has the focus, a keyboard push-to-talk 
 Walking with a panel open (gamepad only). While a panel is open, a player on a gamepad can walk: the left stick moves the character, the right stick turns the camera, and the d-pad navigates the panel. The legend then shows "Walk" and the d-pad instead of the stick. The kit blocks, button by button, the game actions of the buttons the page reads (sprint, jump, enter a vehicle, reload, phone and so on) and leaves both sticks to the game.
 
 - With the keyboard and mouse, the panel stays still, as before. Walking there would need `keepInput` on, and the keys bound by every resource would then fire while the panel is open. The kit never turns `keepInput` on.
-- On foot only: not in a vehicle, in the water, falling or with a parachute, ragdolled or dead. In `Panels` mode only: the radial and the waiting screen do not walk. Not while a text entry is open or the game is paused. Outside these cases the kit behaves as in 0.4.x.
+- On foot only: not in a vehicle, in the water, falling or with a parachute, ragdolled or dead. Walking only applies with a panel open: not in the radial menu, not on the waiting screen. Not while a text entry is open or the game is paused. Outside these cases the kit behaves as in 0.4.x.
 - On by default. `setr omk_ui_walk off` turns it off (`on` or `off`; any other value counts as `on`, with one line in the console).
 - Seen in game on a preversion (02/12): with a panel open on a gamepad, the character advances at the left stick. The effect of each button is still to be judged in a session.
 
@@ -217,7 +217,7 @@ Voix (limite provisoire). Tant que le kit a le focus, un push-to-talk au clavier
 Marche avec un panneau ouvert (manette seulement). Tant qu'un panneau est ouvert, un joueur à la manette peut marcher : le stick gauche déplace le personnage, le stick droit tourne la caméra et la croix navigue dans le panneau. La légende montre alors « Marcher » et la croix à la place du stick. Le kit bloque, bouton par bouton, les actions de jeu des boutons que la page lit (sprint, saut, entrer dans un véhicule, recharger, téléphone, etc.) et laisse les deux sticks au jeu.
 
 - Au clavier et à la souris, le panneau reste immobile, comme avant. Marcher demanderait `keepInput` à `true`, et les touches liées de toutes les ressources partiraient alors pendant que le panneau est ouvert. Le kit ne met jamais `keepInput` à `true`.
-- À pied seulement : ni en véhicule, ni dans l'eau, ni en chute ou en parachute, ni au sol (ragdoll), ni mort. En mode `Panels` seulement : le radial et l'écran d'attente ne marchent pas. Pas pendant une saisie de texte ni quand le jeu est en pause. Hors de ces cas, le kit se comporte comme en 0.4.x.
+- À pied seulement : ni en véhicule, ni dans l'eau, ni en chute ou en parachute, ni au sol (ragdoll), ni mort. La marche ne vaut qu'avec un panneau ouvert : ni avec le menu radial, ni sur l'écran d'attente. Pas pendant une saisie de texte ni quand le jeu est en pause. Hors de ces cas, le kit se comporte comme en 0.4.x.
 - Active par défaut. `setr omk_ui_walk off` la coupe (`on` ou `off` ; toute autre valeur compte comme `on`, avec une ligne dans la console).
 - Vu en jeu sur une préversion (02/12) : panneau ouvert à la manette, le personnage avance au stick gauche. L'effet de chaque bouton reste à juger en session.
 
