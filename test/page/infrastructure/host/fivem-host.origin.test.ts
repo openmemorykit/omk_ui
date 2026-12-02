@@ -14,6 +14,7 @@ const STRANGER = {} as MessageEventSource
 const LONG_ORIGIN = 1_000
 const LINE_LIMIT = 300
 const EXTRA_ORIGINS = 5
+const BOOT_AND_NEXT_MESSAGES = 2
 
 let harness: Harness
 
@@ -119,7 +120,7 @@ describe('journal of the origin of the incoming messages (D6)', () => {
     bootFromOwnOrigin()
     harness.post.mockClear()
     arrive({ origin: OTHER_ORIGIN, source: window })
-    expect(journal()).toEqual([`message origin: ${OTHER_ORIGIN}, source self, ${String(lost + 1)} reports lost, first ${ToPage.Modality}, rank ${String(ORIGIN_PENDING_MAX + lost + 2)}`])
+    expect(journal()).toEqual([`message origin: ${OTHER_ORIGIN}, source self, ${String(lost + 1)} reports lost, first ${ToPage.Modality}, rank ${String(ORIGIN_PENDING_MAX + lost + BOOT_AND_NEXT_MESSAGES)}`])
   })
 
   it('writes an origin it cannot read as such', () => {

@@ -18,8 +18,7 @@ function lostSuffix(lost: number): string {
   return lost > NONE ? `, ${String(lost)} reports lost` : ''
 }
 
-// Temporary (removed by task 14): tells which message opened each origin line and how late it came, for the survey of the origin line.
-function surveySuffix(readType: ReadType, rank: number): string {
+function temporarySurveySuffix(readType: ReadType, rank: number): string {
   return `, first ${readType ?? REFUSED_TYPE}, rank ${String(rank)}`
 }
 
@@ -32,7 +31,7 @@ export function createOriginJournal(win: Window, report: OriginReport): (event: 
     if (seen.size >= ORIGIN_JOURNAL_MAX) return
     const line = `${ORIGIN_LINE_PREFIX} ${originOf(event)}, source ${sourceOf(win, event)}`
     if (seen.has(line)) return
-    if (report(pageErrorMessage(`${line}${lostSuffix(lost)}${surveySuffix(readType, rank)}`, NO_STACK))) {
+    if (report(pageErrorMessage(`${line}${lostSuffix(lost)}${temporarySurveySuffix(readType, rank)}`, NO_STACK))) {
       seen.add(line)
       lost = NONE
       return

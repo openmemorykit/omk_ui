@@ -21,6 +21,7 @@ import { createHarness, createReadyHarness, tracedOfKind, withToken, type UseCas
 const EXTRA_NOTIFICATIONS = 2
 const FIRST_READY = 1
 const THIRD_READY = 3
+const LAST_TWO_CALLS = -2
 
 const FRENCH = 'fr'
 const HOSTILE_LOCALE = '../../server'
@@ -205,7 +206,7 @@ describe('reloaded page', () => {
     const harness = createReadyHarness()
     harness.store.write({ ...harness.store.read(), modality: Modality.Gamepad, walking: true })
     reloadAfter(harness, READY_INTERVAL_MS)
-    expect(harness.ports.nui.calls.map((portCall) => portCall.method).slice(-2)).toStrictEqual(['sendBoot', 'send'])
+    expect(harness.ports.nui.calls.map((portCall) => portCall.method).slice(LAST_TWO_CALLS)).toStrictEqual(['sendBoot', 'send'])
     expect(harness.ports.nui.sentOfType(ToPage.Modality)).toStrictEqual([{ type: ToPage.Modality, modality: Modality.Gamepad, walking: true }])
   })
 
