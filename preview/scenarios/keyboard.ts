@@ -9,7 +9,7 @@ import { call, client, entry, presses } from './steps'
 const PARTIAL = { identifier: 'license:3fa09c', alias: '' }
 
 const opened = [
-  client({ type: ToPage.Modality, modality: Modality.Gamepad }),
+  client({ type: ToPage.Modality, modality: Modality.Gamepad, walking: false }),
   call(WHITELIST_OWNER, KitExport.OpenPanel, newPlayerForm(PARTIAL)),
   ...presses(Intent.Confirm),
 ]

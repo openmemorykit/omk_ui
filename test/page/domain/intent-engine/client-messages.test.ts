@@ -154,7 +154,7 @@ describe('GlyphSet, Modality and RadialEntries', () => {
   })
 
   it.each([
-    ['the client', { type: ToPage.Modality, modality: Modality.Gamepad } as const, Modality.Gamepad, Modality.KeyboardMouse],
+    ['the client', { type: ToPage.Modality, modality: Modality.Gamepad, walking: false } as const, Modality.Gamepad, Modality.KeyboardMouse],
     ['the page', { type: PageCommandType.LocalModality } as const, Modality.KeyboardMouse, Modality.Gamepad],
   ])('changes the modality from %s and releases every held intent', (_, command, expected, previous) => {
     const held = { ...withPanels([OWNED_LIST_PANEL]), modality: previous, held: pressHeld([], Intent.Down, NOW), backHold: pressBack(NOW), backFromEscape: true }
@@ -165,7 +165,25 @@ describe('GlyphSet, Modality and RadialEntries', () => {
   it('ignores a modality that does not change or is unknown', () => {
     const state = initial()
     expect(transition(state, { type: PageCommandType.LocalModality }, NOW).state).toBe(state)
-    expect(transition(state, { type: ToPage.Modality, modality: 'joystick' as Modality }, NOW).state).toBe(state)
+    expect(transition(state, { type: ToPage.Modality, modality: 'joystick' as Modality, walking: true }, NOW).state).toBe(state)
+    expect(transition(state, { type: ToPage.Modality, modality: Modality.KeyboardMouse, walking: false }, NOW).state).toBe(state)
+  })
+
+  it('follows walking from the client without releasing the held intents', () => {
+    const held = { ...withPanels([OWNED_LIST_PANEL]), modality: Modality.Gamepad, held: pressHeld([], Intent.Down, NOW) }
+    const walking = transition(held, { type: ToPage.Modality, modality: Modality.Gamepad, walking: true }, NOW).state
+    expect(walking).toMatchObject({ modality: Modality.Gamepad, walking: true, held: held.held })
+    expect(transition(walking, { type: ToPage.Modality, modality: Modality.Gamepad, walking: false }, NOW).state.walking).toBe(false)
+  })
+
+  it('takes anything but true as not walking', () => {
+    const state = { ...initial(), modality: Modality.Gamepad, walking: true }
+    expect(transition(state, { type: ToPage.Modality, modality: Modality.Gamepad, walking: 'yes' as unknown as boolean }, NOW).state.walking).toBe(false)
+  })
+
+  it('stops walking when the page itself switches to keyboard and mouse', () => {
+    const state = { ...initial(), modality: Modality.Gamepad, walking: true }
+    expect(transition(state, { type: PageCommandType.LocalModality }, NOW).state).toMatchObject({ modality: Modality.KeyboardMouse, walking: false })
   })
 
   it('follows the aimed entry when entries before it change, and leaves the sub-ring of a removed entry', () => {

@@ -6,7 +6,7 @@ import { CONSOLE_FIRST_SEQ, numberConsoleMessages, withGamepadModality } from '.
 
 const padIntent: UiCommand = { type: PageCommandType.LocalIntent, intent: Intent.Down, phase: IntentPhase.Press, fromEscape: false }
 const stick: UiCommand = { type: ToPage.Stick, x: 0.5, y: 0 }
-const SWITCH: UiCommand = { type: ToPage.Modality, modality: Modality.Gamepad }
+const SWITCH: UiCommand = { type: ToPage.Modality, modality: Modality.Gamepad, walking: false }
 
 function recorded(): { commands: UiCommand[]; dispatch: (command: UiCommand) => void } {
   const commands: UiCommand[] = []

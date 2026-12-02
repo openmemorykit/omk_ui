@@ -21,7 +21,7 @@ const ALL_BLOCKED = ALWAYS_BLOCKED_CONTROLS.flatMap((control) => [ControlGroup.M
 
 describe('decideFocus', () => {
   it('releases everything when idle', () => {
-    expect(decideFocus(BASE)).toEqual({ focus: false, cursor: false, keepInput: false, disableAllControls: false, blocked: [], enabled: [], suppressPauseMenu: false })
+    expect(decideFocus(BASE)).toEqual({ focus: false, cursor: false, keepInput: false, disableAllControls: false, blocked: [], enabled: [], suppressPauseMenu: false, walking: false })
   })
 
   it.each([UiMode.Radial, UiMode.Panels])('holds focus with a cursor for %s on keyboard', (mode) => {
@@ -43,7 +43,7 @@ describe('decideFocus', () => {
   })
 
   it('gives focus back while paused, even when active', () => {
-    expect(decideFocus({ ...BASE, mode: UiMode.Panels, paused: true })).toEqual({ focus: false, cursor: false, keepInput: null, disableAllControls: false, blocked: [], enabled: [], suppressPauseMenu: false })
+    expect(decideFocus({ ...BASE, mode: UiMode.Panels, paused: true })).toEqual({ focus: false, cursor: false, keepInput: null, disableAllControls: false, blocked: [], enabled: [], suppressPauseMenu: false, walking: false })
   })
 
   it('gives focus back while paused and awaiting escape release', () => {

@@ -4,9 +4,10 @@ import { comparePadSnapshot, primePadSnapshot } from '../../../src/client/domain
 import type { PadContext, PadControl, PadReading, PadSnapshotState } from '../../../src/client/domain/pad-snapshot'
 
 export const NEUTRAL: StickEvent = { x: 0, y: 0 }
-export const GAMEPAD_CLOSED: PadContext = { modality: Modality.Gamepad, radialOpen: false }
-export const GAMEPAD_RADIAL: PadContext = { modality: Modality.Gamepad, radialOpen: true }
-export const KEYBOARD: PadContext = { modality: Modality.KeyboardMouse, radialOpen: true }
+export const GAMEPAD_CLOSED: PadContext = { modality: Modality.Gamepad, radialOpen: false, walking: false }
+export const GAMEPAD_RADIAL: PadContext = { modality: Modality.Gamepad, radialOpen: true, walking: false }
+export const GAMEPAD_WALKING: PadContext = { modality: Modality.Gamepad, radialOpen: false, walking: true }
+export const KEYBOARD: PadContext = { modality: Modality.KeyboardMouse, radialOpen: true, walking: false }
 
 export function reading(held: readonly PadControl[], stick: StickEvent = NEUTRAL): PadReading {
   return { held: new Set(held), stick }

@@ -1,21 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { Modality } from '../../../src/protocol/intents'
-import { UiMode } from '../../../src/protocol/page-vocabulary'
-import { ControlGroup, decideFocus, PushToTalkPolicy, WalkPolicy, type FocusContext } from '../../../src/client/domain/focus-policy'
+import { ALWAYS_BLOCKED_CONTROLS, ControlGroup, decideFocus } from '../../../src/client/domain/focus-policy'
 import { PadControl } from '../../../src/client/domain/pad-snapshot'
 import { PadButton, WALK_BLOCKED_CONTROLS } from '../../../src/client/domain/walk-controls'
-
-const WALKING: FocusContext = {
-  mode: UiMode.Panels,
-  modality: Modality.Gamepad,
-  paused: false,
-  awaitingEscapeRelease: false,
-  releaseGuardControls: [],
-  textEntryActive: false,
-  pushToTalk: PushToTalkPolicy.Blocked,
-  walk: WalkPolicy.On,
-  onFoot: true,
-}
+import { WALKING } from './walk-helpers'
 
 const MOVE_LEFT_RIGHT = 30
 const MOVE_UP_DOWN = 31
@@ -67,10 +54,19 @@ describe('WALK_BLOCKED_CONTROLS', () => {
     expect(Object.values(PadControl).map((control) => [control, rowsReading(control).length])).toStrictEqual(Object.values(PadControl).map((control) => [control, 1]))
   })
 
-  it.each([ControlGroup.Main, ControlGroup.Frontend])('blocks every control of every button on group %s in walk mode', (group) => {
-    const blocked = new Set(blockedOnGroup(group))
+  it('blocks every control of every button on group 0, as DisableAllControlActions(0) did in milestone 5', () => {
+    const blocked = new Set(blockedOnGroup(ControlGroup.Main))
     const missing = Object.values(PadButton).flatMap((button) => WALK_BLOCKED_CONTROLS[button].blocks.filter((control) => !blocked.has(control)).map((control) => [button, control]))
     expect(missing).toStrictEqual([])
+  })
+
+  it('blocks on group 2 only the pause and escape controls, as in milestone 5', () => {
+    expect(blockedOnGroup(ControlGroup.Frontend)).toStrictEqual(ALWAYS_BLOCKED_CONTROLS)
+  })
+
+  it('blocks on each button the controls the pad snapshot reads on it, the stick axes aside', () => {
+    const unblockedReads = Object.values(PadButton).filter((button) => button !== PadButton.LeftStick).flatMap((button) => WALK_BLOCKED_CONTROLS[button].readAs.filter((control) => !WALK_BLOCKED_CONTROLS[button].blocks.includes(control)))
+    expect(unblockedReads).toStrictEqual([])
   })
 
   it('never blocks walking or the camera', () => {

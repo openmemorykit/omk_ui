@@ -41,6 +41,7 @@ export interface FocusDecision {
   readonly blocked: readonly ControlRef[]
   readonly enabled: readonly ControlRef[]
   readonly suppressPauseMenu: boolean
+  readonly walking: boolean
 }
 
 const GROUPS: readonly ControlGroup[] = Object.freeze([ControlGroup.Main, ControlGroup.Frontend])
@@ -51,7 +52,9 @@ function everyGroup(controls: readonly number[]): readonly ControlRef[] {
 }
 
 const ALWAYS_BLOCKED_REFS = everyGroup(ALWAYS_BLOCKED_CONTROLS)
-const WALK_BLOCKED_REFS = everyGroup([...new Set([...ALWAYS_BLOCKED_CONTROLS, ...WALK_TABLED_CONTROLS])])
+const ALWAYS_BLOCKED_SET: ReadonlySet<number> = new Set(ALWAYS_BLOCKED_CONTROLS)
+const WALK_TABLE_REFS_ON_MAIN_GROUP: readonly ControlRef[] = WALK_TABLED_CONTROLS.filter((control) => !ALWAYS_BLOCKED_SET.has(control)).map((control) => Object.freeze({ group: ControlGroup.Main, control }))
+const WALK_BLOCKED_REFS: readonly ControlRef[] = Object.freeze([...ALWAYS_BLOCKED_REFS, ...WALK_TABLE_REFS_ON_MAIN_GROUP])
 
 const PAUSED_DECISION: FocusDecision = Object.freeze({
   focus: false,
@@ -61,6 +64,7 @@ const PAUSED_DECISION: FocusDecision = Object.freeze({
   blocked: NO_REFS,
   enabled: NO_REFS,
   suppressPauseMenu: false,
+  walking: false,
 })
 
 function isActiveMode(mode: UiMode): boolean {
@@ -85,6 +89,7 @@ function holdingDecision(cursor: boolean, context: FocusContext): FocusDecision 
     blocked: ALWAYS_BLOCKED_REFS,
     enabled: pushToTalkRefs(context),
     suppressPauseMenu: true,
+    walking: false,
   })
 }
 
@@ -97,6 +102,7 @@ function walkingDecision(context: FocusContext): FocusDecision {
     blocked: WALK_BLOCKED_REFS,
     enabled: pushToTalkRefs(context),
     suppressPauseMenu: true,
+    walking: true,
   })
 }
 
@@ -109,6 +115,7 @@ function idleDecision(guardControls: readonly number[]): FocusDecision {
     blocked: everyGroup(Array.isArray(guardControls) ? guardControls : []),
     enabled: NO_REFS,
     suppressPauseMenu: false,
+    walking: false,
   })
 }
 

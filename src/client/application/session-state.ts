@@ -59,6 +59,7 @@ export interface ClientSession {
   readonly link: PageLink
   readonly prompt: PromptHold
   readonly textEntry: boolean
+  readonly walking: boolean
   readonly trace: TraceState
 }
 
@@ -94,6 +95,7 @@ export const INITIAL_CLIENT_SESSION: ClientSession = Object.freeze({
   link: EMPTY_PAGE_LINK,
   prompt: SHOWN_PROMPT,
   textEntry: false,
+  walking: false,
   trace: INACTIVE_TRACE,
 })
 

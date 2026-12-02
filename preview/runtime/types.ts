@@ -9,6 +9,7 @@ export const ScenarioId = {
   Radial: 'radial',
   RadialChildren: 'radial-children',
   WhitelistList: 'whitelist-list',
+  WalkingList: 'walking-list',
   Whitelist: 'whitelist',
   LongList: 'long-list',
   DisabledFocused: 'disabled-focused',

@@ -2,24 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { Modality } from '../../../src/protocol/intents'
 import { UiMode } from '../../../src/protocol/page-vocabulary'
 import { ALWAYS_BLOCKED_CONTROLS, ControlGroup, decideFocus, PUSH_TO_TALK_CONTROL, PushToTalkPolicy, WalkPolicy, type FocusContext } from '../../../src/client/domain/focus-policy'
-
-const WALKING: FocusContext = {
-  mode: UiMode.Panels,
-  modality: Modality.Gamepad,
-  paused: false,
-  awaitingEscapeRelease: false,
-  releaseGuardControls: [],
-  textEntryActive: false,
-  pushToTalk: PushToTalkPolicy.Blocked,
-  walk: WalkPolicy.On,
-  onFoot: true,
-}
+import { WALKING } from './walk-helpers'
 
 const MILESTONE_5 = (context: FocusContext): ReturnType<typeof decideFocus> => decideFocus({ ...context, walk: WalkPolicy.Off })
 
 describe('decideFocus in walk mode', () => {
   it('leaves the controls enabled on a gamepad, in Panels, on foot, with walking on', () => {
-    expect(decideFocus(WALKING)).toMatchObject({ focus: true, cursor: false, keepInput: false, disableAllControls: false, enabled: [], suppressPauseMenu: true })
+    expect(decideFocus(WALKING)).toMatchObject({ focus: true, cursor: false, keepInput: false, disableAllControls: false, enabled: [], suppressPauseMenu: true, walking: true })
   })
 
   it('still blocks the pause and escape controls on both groups', () => {
@@ -51,8 +40,8 @@ describe('decideFocus in walk mode', () => {
     expect(decideFocus(context)).toStrictEqual(MILESTONE_5(context))
   })
 
-  it('blocks everything on a gamepad off foot, as in milestone 5', () => {
-    expect(decideFocus({ ...WALKING, onFoot: false }).disableAllControls).toBe(true)
+  it('blocks everything on a gamepad off foot, as in milestone 5, and says it is not walking', () => {
+    expect(decideFocus({ ...WALKING, onFoot: false })).toMatchObject({ disableAllControls: true, walking: false })
   })
 
   it('does nothing when idle, walking on or not', () => {

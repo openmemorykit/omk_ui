@@ -138,3 +138,24 @@ describe('legendView entries', () => {
     expect(legendView({ ...radial, glyphSet }, translate)?.glyphSet).toBe(glyphSet)
   })
 })
+
+describe('legendView while walking', () => {
+  const walking = (state: ReturnType<typeof panelsState>): ReturnType<typeof panelsState> => ({ ...withModality(state, Modality.Gamepad), walking: true })
+
+  it('puts walk on the left stick first, and navigates with the directional pad', () => {
+    const view = legendView(walking(listState(ItemKind.Action)), translate)
+    expect(view?.entries.map((entry) => entry.action)).toEqual([LegendAction.Walk, LegendAction.Navigate, LegendAction.Select, LegendAction.Back])
+    expect(view?.entries[0]).toMatchObject({ label: 't:ui.legend.walk', keys: [], pad: [{ glyph: PadGlyph.LeftStick, label: 't:ui.glyph.pad.leftStick', muted: false }] })
+    expect(view?.entries[1]?.pad.map((pad) => pad.glyph)).toEqual([PadGlyph.DpadVertical])
+  })
+
+  it('shows the left stick nowhere else while walking', () => {
+    const view = legendView(walking(listState(ItemKind.Cycle)), translate)
+    const stickEntries = view?.entries.filter((entry) => entry.pad.some((pad) => pad.glyph === PadGlyph.LeftStick)).map((entry) => entry.action)
+    expect(stickEntries).toEqual([LegendAction.Walk])
+  })
+
+  it('says nothing about walking when the client does not walk', () => {
+    expect(actionsOf(withModality(listState(ItemKind.Action), Modality.Gamepad))).toEqual([LegendAction.Navigate, LegendAction.Select, LegendAction.Back])
+  })
+})

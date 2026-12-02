@@ -21,7 +21,7 @@ const registrations = [
   call(WHITELIST_OWNER, KitExport.AddRadialEntry, WHITELIST_RADIAL_ENTRY),
 ]
 
-const opening = [client({ type: ToPage.Modality, modality: Modality.Gamepad }), client({ type: ToPage.OpenRadial })]
+const opening = [client({ type: ToPage.Modality, modality: Modality.Gamepad, walking: false }), client({ type: ToPage.OpenRadial })]
 const resources = (): ReadonlyMap<string, ReturnType<typeof createFakeWhitelist>> => new Map([[WHITELIST_OWNER, createFakeWhitelist()]])
 
 export const RADIAL_SCENARIOS: readonly ScenarioEntry[] = [

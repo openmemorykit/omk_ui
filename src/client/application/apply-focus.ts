@@ -5,7 +5,7 @@ import { GuardKind, guardedControls } from '../domain/release-guard'
 import type { ClientPorts } from './ports'
 import type { ClientSession, SessionStore } from './session-state'
 import { traceLine } from './trace'
-import { readWalkConvar } from './walk-convar'
+import { readWalkConvar, warnOnUnknownWalkValue } from './walk-convar'
 
 export const PUSH_TO_TALK_CONVAR = 'omk_ui_ptt'
 
@@ -35,5 +35,6 @@ export function applyFocus(ports: ClientPorts, store: SessionStore, reason: Focu
   if (!decision.focus) return
   ports.nui.setFocus(true, decision.cursor)
   ports.nui.setKeepInput(false)
-  traceLine(ports, store, { at: ports.clock.now(), kind: ReportKind.FocusApplied, data: { focus: true, cursor: decision.cursor, keepInput: false, reason } })
+  traceLine(ports, store, { at: ports.clock.now(), kind: ReportKind.FocusApplied, data: { focus: true, cursor: decision.cursor, keepInput: false, reason, walking: decision.walking } })
+  warnOnUnknownWalkValue(ports, store)
 }

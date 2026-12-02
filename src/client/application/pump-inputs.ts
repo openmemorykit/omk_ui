@@ -15,7 +15,7 @@ import { sendIntents } from './send-intents'
 import type { SessionStore } from './session-state'
 import { stepGuardFrame } from './step-guard-frame'
 import { trackPromptFrame } from './track-prompts'
-import { warnOnUnknownWalkValue } from './walk-convar'
+import { followWalking } from './follow-walking'
 
 function followModality(ports: ClientPorts, store: SessionStore): void {
   const modality = readModality(ports)
@@ -24,14 +24,14 @@ function followModality(ports: ClientPorts, store: SessionStore): void {
   if (!talkingOnKeyboard) changeModality(ports, store, modality)
 }
 
-function applyFrameBlocking(ports: ClientPorts, store: SessionStore, blockViewControl: boolean): void {
+function applyFrameBlocking(ports: ClientPorts, store: SessionStore, blockViewControl: boolean): boolean {
   const decision = decideSessionFocus(ports, store.read())
   if (decision.disableAllControls) ports.controls.disableAll()
   decision.blocked.forEach(({ group, control }) => ports.controls.disable(group, control))
   decision.enabled.forEach(({ group, control }) => ports.controls.enable(group, control))
   if (decision.suppressPauseMenu) ports.controls.suppressPauseMenu()
   if (blockViewControl) ports.controls.disable(ControlGroup.Main, VIEW_CONTROL)
-  warnOnUnknownWalkValue(ports, store)
+  return decision.walking
 }
 
 function sendPadIntents(ports: ClientPorts, store: SessionStore): void {
@@ -42,7 +42,7 @@ function sendPadIntents(ports: ClientPorts, store: SessionStore): void {
     store.write({ ...session, pad: primePadSnapshot(reading) })
     return
   }
-  const comparison = comparePadSnapshot(session.pad, reading, { modality: session.modality, radialOpen: session.mode === UiMode.Radial })
+  const comparison = comparePadSnapshot(session.pad, reading, { modality: session.modality, radialOpen: session.mode === UiMode.Radial, walking: session.walking })
   store.write({ ...session, pad: comparison.state })
   sendIntents(ports, store, comparison.intents)
   if (comparison.stick !== null) ports.nui.send({ type: ToPage.Stick, ...comparison.stick })
@@ -52,7 +52,8 @@ export function pumpFrame(ports: ClientPorts, store: SessionStore, input: InputC
   const padGestureHeld = isPadGesture(store.read().gesture)
   runGuardedStep(ports, store, FrameStep.Modality, () => followModality(ports, store), undefined)
   const blockViewControl = runGuardedStep(ports, store, FrameStep.Gesture, () => stepPadGestureFrame(ports, store, input), padGestureHeld)
-  runGuardedStep(ports, store, FrameStep.Blocking, () => applyFrameBlocking(ports, store, blockViewControl), undefined)
+  const walking = runGuardedStep(ports, store, FrameStep.Blocking, () => applyFrameBlocking(ports, store, blockViewControl), store.read().walking)
+  runGuardedStep(ports, store, FrameStep.Walking, () => followWalking(ports, store, walking), undefined)
   runGuardedStep(ports, store, FrameStep.Pad, () => sendPadIntents(ports, store), undefined)
   runGuardedStep(ports, store, FrameStep.Guard, () => stepGuardFrame(ports, store), undefined)
   runGuardedStep(ports, store, FrameStep.Prompt, () => trackPromptFrame(ports, store), undefined)

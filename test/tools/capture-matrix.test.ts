@@ -4,7 +4,7 @@ import { buildMatrix, captureUrl, SCENARIO_IDS } from '../../tools/capture/matri
 const FULL_HD = '1920x1080'
 const HD = '1280x720'
 const QHD = '2560x1440'
-const SCENARIO_COUNT = 14
+const SCENARIO_COUNT = 15
 const FULL_HD_VARIANTS = ['base', 'day', 'right', 'accent-light', 'scale-0.9', 'scale-1.1']
 const WIDE_SCENARIOS = ['radial', 'radial-children', 'whitelist-list', 'long-list', 'keyboard-letters', 'keyboard-accents', 'keyboard-symbols']
 const GLYPH_SCENARIOS = ['radial', 'whitelist-list', 'keyboard-letters']
@@ -16,10 +16,10 @@ const names = matrix.map((spec) => spec.name)
 const find = (name: string) => matrix.find((spec) => spec.name === name)
 
 describe('capture matrix', () => {
-  it('lists the fourteen scenario identifiers of the preview', () => {
+  it('lists the fifteen scenario identifiers of the preview', () => {
     expect([...SCENARIO_IDS].sort()).toEqual([
       'confirm-danger', 'disabled-focused', 'form-errors', 'form-pending', 'keyboard-accents', 'keyboard-letters',
-      'keyboard-symbols', 'long-list', 'prompt-hold', 'radial', 'radial-children', 'toasts', 'whitelist', 'whitelist-list',
+      'keyboard-symbols', 'long-list', 'prompt-hold', 'radial', 'radial-children', 'toasts', 'walking-list', 'whitelist', 'whitelist-list',
     ])
   })
 
