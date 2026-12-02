@@ -14,6 +14,7 @@ const STRANGER = {} as MessageEventSource
 const LONG_ORIGIN = 1_000
 const LINE_LIMIT = 300
 const EXTRA_ORIGINS = 5
+const BOOT_AND_NEXT_MESSAGES = 2
 
 let harness: Harness
 
@@ -44,7 +45,7 @@ describe('journal of the origin of the incoming messages (D6)', () => {
     arrive({ origin: OWN_ORIGIN, source: window })
     expect(harness.post).not.toHaveBeenCalled()
     bootFromOwnOrigin()
-    expect(journal()).toEqual([`message origin: ${OWN_ORIGIN}, source self`])
+    expect(journal()).toEqual([`message origin: ${OWN_ORIGIN}, source self, first ${ToPage.Modality}, rank 1`])
     expect(harness.calls().find((call) => call.url === PAGE_ERROR_URL)?.body).toMatchObject({ type: FromPage.PageError, stack: '', [SESSION_TOKEN_KEY]: TOKEN })
   })
 
@@ -57,9 +58,9 @@ describe('journal of the origin of the incoming messages (D6)', () => {
     arrive({ origin: OWN_ORIGIN, source: null })
     arrive({ origin: OWN_ORIGIN, source: STRANGER })
     expect(journal()).toEqual([
-      `message origin: ${OTHER_ORIGIN}, source self`,
-      `message origin: ${OWN_ORIGIN}, source none`,
-      `message origin: ${OWN_ORIGIN}, source other`,
+      `message origin: ${OTHER_ORIGIN}, source self, first ${ToPage.Modality}, rank 3`,
+      `message origin: ${OWN_ORIGIN}, source none, first ${ToPage.Modality}, rank 5`,
+      `message origin: ${OWN_ORIGIN}, source other, first ${ToPage.Modality}, rank 6`,
     ])
   })
 
@@ -72,7 +73,7 @@ describe('journal of the origin of the incoming messages (D6)', () => {
     bootFromOwnOrigin()
     harness.post.mockClear()
     arrive({ origin: OTHER_ORIGIN, source: STRANGER }, 'not an object')
-    expect(journal()).toEqual([`message origin: ${OTHER_ORIGIN}, source other`])
+    expect(journal()).toEqual([`message origin: ${OTHER_ORIGIN}, source other, first refused, rank 2`])
   })
 
   it('writes a missing origin as unknown and cuts a long one', () => {
@@ -80,7 +81,7 @@ describe('journal of the origin of the incoming messages (D6)', () => {
     harness.post.mockClear()
     arrive({ origin: '', source: window })
     arrive({ origin: `https://${'a'.repeat(LONG_ORIGIN)}`, source: window })
-    expect(journal()[0]).toBe('message origin: unknown, source self')
+    expect(journal()[0]).toBe(`message origin: unknown, source self, first ${ToPage.Modality}, rank 2`)
     expect(journal()[1]?.length).toBeLessThan(LINE_LIMIT)
   })
 
@@ -119,7 +120,7 @@ describe('journal of the origin of the incoming messages (D6)', () => {
     bootFromOwnOrigin()
     harness.post.mockClear()
     arrive({ origin: OTHER_ORIGIN, source: window })
-    expect(journal()).toEqual([`message origin: ${OTHER_ORIGIN}, source self, ${String(lost + 1)} reports lost`])
+    expect(journal()).toEqual([`message origin: ${OTHER_ORIGIN}, source self, ${String(lost + 1)} reports lost, first ${ToPage.Modality}, rank ${String(ORIGIN_PENDING_MAX + lost + BOOT_AND_NEXT_MESSAGES)}`])
   })
 
   it('writes an origin it cannot read as such', () => {
@@ -128,7 +129,36 @@ describe('journal of the origin of the incoming messages (D6)', () => {
     const hostile = new MessageEvent('message', { data: {}, source: window })
     Object.defineProperty(hostile, 'origin', { get: () => { throw new Error('denied') } })
     window.dispatchEvent(hostile)
-    expect(journal()).toEqual([`message origin: ${UNREADABLE_ORIGIN}, source self`])
+    expect(journal()).toEqual([`message origin: ${UNREADABLE_ORIGIN}, source self, first refused, rank 2`])
+  })
+
+  it('names the type of the first message when it is accepted, and its rank since the page loaded (temporary survey fields)', () => {
+    bootFromOwnOrigin()
+    expect(journal()).toEqual([`message origin: ${OWN_ORIGIN}, source self, first ${ToPage.Boot}, rank 1`])
+  })
+
+  it('writes "refused" and never the content of a message the page cannot read', () => {
+    arrive({ origin: OTHER_ORIGIN, source: STRANGER }, { type: 'secret-content' })
+    bootFromOwnOrigin()
+    expect(journal()).toEqual([
+      `message origin: ${OTHER_ORIGIN}, source other, first refused, rank 1`,
+      `message origin: ${OWN_ORIGIN}, source self, first ${ToPage.Boot}, rank 2`,
+    ])
+  })
+
+  it('keeps counting the rank past the lines already written, so that a late first message shows its true rank', () => {
+    bootFromOwnOrigin()
+    harness.post.mockClear()
+    for (let position = 1; position < ORIGIN_JOURNAL_MAX; position += 1) arrive({ origin: OWN_ORIGIN, source: window })
+    arrive({ origin: OTHER_ORIGIN, source: window })
+    expect(journal()).toEqual([`message origin: ${OTHER_ORIGIN}, source self, first ${ToPage.Modality}, rank ${String(ORIGIN_JOURNAL_MAX + 1)}`])
+  })
+
+  it('still reads the message when the journal throws', () => {
+    const hostile = new MessageEvent('message', { data: TO_PAGE_SAMPLES[ToPage.Modality] })
+    Object.defineProperty(hostile, 'source', { get: () => { throw new Error('denied') } })
+    window.dispatchEvent(hostile)
+    expect(harness.received).toEqual([TO_PAGE_SAMPLES[ToPage.Modality]])
   })
 
   it('warns when the journal itself fails, instead of losing the line without a trace', () => {
