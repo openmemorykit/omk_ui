@@ -73,4 +73,14 @@ describe('KeyLegend', () => {
     expect(holds[0]?.findAll('[role="img"]')).toHaveLength(BACK_GLYPHS)
     expect(wrapper.findAll('[data-hold="false"] .omk-legend__hold')).toHaveLength(0)
   })
+
+  it('says walk on the left stick and navigate on the directional pad while walking', () => {
+    const item = { ...itemOf(ItemKind.Action), id: 'focused' }
+    const wrapper = render({ ...panelsState([item], 'focused'), modality: Modality.Gamepad, walking: true })
+    const entries = wrapper.findAll('.omk-legend__entry')
+    expect(entries[0]?.text()).toContain(`t:ui.legend.${LegendAction.Walk}`)
+    expect(entries[0]?.findAll('[role="img"]').map((glyph) => glyph.attributes('aria-label'))).toEqual(['t:ui.glyph.pad.leftStick'])
+    expect(entries[1]?.text()).toContain(`t:ui.legend.${LegendAction.Navigate}`)
+    expect(entries[1]?.findAll('.omk-pad').map((glyph) => glyph.attributes('aria-label'))).toEqual(['t:ui.glyph.pad.dpadVertical'])
+  })
 })

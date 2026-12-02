@@ -92,6 +92,7 @@ describe('pumpFrame at rest', () => {
 describe('pumpFrame when a domain throws', () => {
   it('prints the failing step, still blocks the controls and keeps the pump running', () => {
     const ports = padPorts()
+    ports.game.setSituation({ onFoot: false })
     ports.pump.start()
     const store = openWithPad()
     const failingPad = { ...ports, controls: { ...ports.controls, readPad: (): never => { throw new Error('pad exploded') } } }

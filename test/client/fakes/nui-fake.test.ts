@@ -10,9 +10,9 @@ describe('NuiPort fake', () => {
   it('records every message sent, and filters them by type', () => {
     const nui = createNuiFake()
     nui.send(TO_PAGE_SAMPLES[ToPage.OpenRadial])
-    nui.send({ type: ToPage.Modality, modality: Modality.Gamepad })
-    expect(nui.sent).toStrictEqual([TO_PAGE_SAMPLES[ToPage.OpenRadial], { type: ToPage.Modality, modality: Modality.Gamepad }])
-    expect(nui.sentOfType(ToPage.Modality)).toStrictEqual([{ type: ToPage.Modality, modality: Modality.Gamepad }])
+    nui.send({ type: ToPage.Modality, modality: Modality.Gamepad, walking: false })
+    expect(nui.sent).toStrictEqual([TO_PAGE_SAMPLES[ToPage.OpenRadial], { type: ToPage.Modality, modality: Modality.Gamepad, walking: false }])
+    expect(nui.sentOfType(ToPage.Modality)).toStrictEqual([{ type: ToPage.Modality, modality: Modality.Gamepad, walking: false }])
   })
 
   it('records the boot with its session token apart from the other messages', () => {

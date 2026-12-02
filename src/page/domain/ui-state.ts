@@ -69,6 +69,7 @@ export interface UiState {
   readonly mode: UiMode
   readonly paused: boolean
   readonly modality: Modality
+  readonly walking: boolean
   readonly stack: readonly Frame[]
   readonly appliedCommandSeq: number
   readonly radial: RadialState
@@ -98,6 +99,7 @@ export function createInitialState(): UiState {
     mode: UiMode.Idle,
     paused: false,
     modality: Modality.KeyboardMouse,
+    walking: false,
     stack: [],
     appliedCommandSeq: INITIAL_COMMAND_SEQ,
     radial: { entries: [], level: RadialLevel.Sectors, sectorIndex: FIRST_SECTOR, childIndex: null },

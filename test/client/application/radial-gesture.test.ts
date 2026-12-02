@@ -38,7 +38,7 @@ describe('radialPress, the keyboard command', () => {
     const store = readyStore()
     ports.controls.setUsingKeyboard(false)
     radialPress(ports, store, INPUT)
-    expect(ports.nui.sent).toStrictEqual([{ type: ToPage.Modality, modality: Modality.Gamepad }, { type: ToPage.OpenRadial }])
+    expect(ports.nui.sent).toStrictEqual([{ type: ToPage.Modality, modality: Modality.Gamepad, walking: false }, { type: ToPage.OpenRadial }])
     expect(store.read().modality).toBe(Modality.Gamepad)
     expect(linesOf(store, ReportKind.ModalityChanged)).toHaveLength(1)
   })
@@ -154,7 +154,7 @@ describe('idleFrame and the pad gesture on control 0', () => {
     expect(store.read().gesture.phase).toBe(GesturePhase.Pressed)
     expect(ports.controls.disabledThisFrame).toStrictEqual([{ group: ControlGroup.Main, control: VIEW_CONTROL }])
     expect(ports.pump.isRunning()).toBe(true)
-    expect(ports.nui.sent).toStrictEqual([{ type: ToPage.Modality, modality: Modality.Gamepad }])
+    expect(ports.nui.sent).toStrictEqual([{ type: ToPage.Modality, modality: Modality.Gamepad, walking: false }])
   })
 
   it('ignores control 0 in keyboard modality, where it is V', () => {

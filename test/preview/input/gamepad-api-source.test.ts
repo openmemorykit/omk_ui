@@ -25,7 +25,7 @@ interface Rig {
 
 function rig(): Rig {
   const commands: UiCommand[] = []
-  const context = { value: { modality: Modality.Gamepad, radialOpen: false } as PadContext }
+  const context = { value: { modality: Modality.Gamepad, radialOpen: false, walking: false } as PadContext }
   const pad = { buttons: new Set<number>(), axes: [0, 0, 0, 0], connected: true }
   const frames: (() => void)[] = []
   const nav = {
@@ -75,7 +75,7 @@ describe('gamepad api source', () => {
 
   it('uses the pad-snapshot dead zone for the stick while the radial is open', () => {
     const harness = rig()
-    harness.context.value = { modality: Modality.Gamepad, radialOpen: true }
+    harness.context.value = { modality: Modality.Gamepad, radialOpen: true, walking: false }
     harness.attach()
     harness.pad.axes = [SMALL_DRIFT, SMALL_DRIFT, 0, 0]
     harness.tick()
@@ -87,7 +87,7 @@ describe('gamepad api source', () => {
 
   it('sends the vector only when it changed, at most once per frame', () => {
     const harness = rig()
-    harness.context.value = { modality: Modality.Gamepad, radialOpen: true }
+    harness.context.value = { modality: Modality.Gamepad, radialOpen: true, walking: false }
     harness.attach()
     harness.pad.axes = [FULL_RIGHT, 0, 0, 0]
     harness.tick()
@@ -103,7 +103,7 @@ describe('gamepad api source', () => {
 
   it('sends nothing outside the gamepad modality', () => {
     const harness = rig()
-    harness.context.value = { modality: Modality.KeyboardMouse, radialOpen: false }
+    harness.context.value = { modality: Modality.KeyboardMouse, radialOpen: false, walking: false }
     harness.attach()
     harness.pad.buttons.add(BUTTON.A)
     harness.tick()

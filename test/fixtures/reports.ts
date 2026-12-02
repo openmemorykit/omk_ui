@@ -14,7 +14,7 @@ export const PAYLOAD_SAMPLES = deepFrozen({
   [ReportKind.PageReloaded]: { readyCount: 2 },
   [ReportKind.StackChanged]: { appliedCommandSeq: 3, panels: ['whitelist:list'] },
   [ReportKind.FocusApplied]: { focus: false, cursor: false, keepInput: false, reason: 'closed' },
-  [ReportKind.ModalityChanged]: { modality: Modality.Gamepad },
+  [ReportKind.ModalityChanged]: { modality: Modality.Gamepad, walking: false },
   [ReportKind.BindingRead]: { radial: 'F1', interact: 'E', pushToTalk: 'N' },
   [ReportKind.CameraReplayed]: { context: 0, before: 1, expected: 4, actual: 4 },
   [ReportKind.LongPressView]: { context: 0, before: 1, actual: 1 },

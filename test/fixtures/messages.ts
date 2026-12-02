@@ -42,7 +42,7 @@ export const TO_PAGE_SAMPLES: Readonly<{ [Type in ToPage]: ToPageMessageOf<Type>
   },
   [ToPage.Intent]: { type: ToPage.Intent, seq: FIRST_INTENT_SEQ, intent: Intent.Down, phase: IntentPhase.Press, source: InputSource.Pad },
   [ToPage.Stick]: { type: ToPage.Stick, x: STICK_HALF, y: -STICK_HALF },
-  [ToPage.Modality]: { type: ToPage.Modality, modality: Modality.Gamepad },
+  [ToPage.Modality]: { type: ToPage.Modality, modality: Modality.Gamepad, walking: false },
   [ToPage.OpenRadial]: { type: ToPage.OpenRadial },
   [ToPage.RadialEntries]: { type: ToPage.RadialEntries, entries: [OWNED_GARAGE_RADIAL_ENTRY, OWNED_WHITELIST_RADIAL_ENTRY] },
   [ToPage.OpenPanel]: { type: ToPage.OpenPanel, commandSeq: SHARED_STACK_SEQ.Open, panel: SHARED_STACK_OWNED[0] },

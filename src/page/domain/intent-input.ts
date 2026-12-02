@@ -67,7 +67,7 @@ export const handleWindowFocused: CommandHandler<CommandOf<typeof PageCommandTyp
   return withEffects(resumed, [sendToHost({ type: FromPage.Paused, paused: false })].concat(textEntryResumed(resumed)))
 }
 
-export const handleLocalModality: CommandHandler<CommandOf<typeof PageCommandType.LocalModality>> = (state) => changeModality(state, Modality.KeyboardMouse)
+export const handleLocalModality: CommandHandler<CommandOf<typeof PageCommandType.LocalModality>> = (state) => changeModality(state, Modality.KeyboardMouse, false)
 
 export const handleEscapeKeyUp: CommandHandler<CommandOf<typeof PageCommandType.EscapeKeyUp>> = (state) => {
   if (!state.escapeHeld) return unchanged(state)

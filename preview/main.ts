@@ -32,7 +32,7 @@ export function mountPreview(element: Element): void {
     attachInputs: ({ dispatch, state }) => {
       const padFrames = createFrameRequester((callback) => window.requestAnimationFrame(callback))
       const gesture = withGamepadModality(dispatch, () => state().modality)
-      const stopPad = createGamepadApiSource(window.navigator, padFrames, gesture, () => ({ modality: Modality.Gamepad, radialOpen: state().mode === UiMode.Radial }))
+      const stopPad = createGamepadApiSource(window.navigator, padFrames, gesture, () => ({ modality: Modality.Gamepad, radialOpen: state().mode === UiMode.Radial, walking: state().walking }))
       const number = numberConsoleMessages()
       const stopConsole = installConsoleApi(window, (message) => dispatch(number(message)))
       return () => {

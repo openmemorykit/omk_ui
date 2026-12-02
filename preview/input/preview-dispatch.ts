@@ -7,7 +7,7 @@ export const CONSOLE_FIRST_SEQ = 10_000
 
 export function withGamepadModality(dispatch: Dispatch, modality: () => Modality): Dispatch {
   return (command) => {
-    if (modality() !== Modality.Gamepad) dispatch({ type: ToPage.Modality, modality: Modality.Gamepad })
+    if (modality() !== Modality.Gamepad) dispatch({ type: ToPage.Modality, modality: Modality.Gamepad, walking: false })
     dispatch(command)
   }
 }

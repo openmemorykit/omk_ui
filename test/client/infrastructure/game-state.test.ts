@@ -81,3 +81,46 @@ describe('game state port', () => {
     expect(onFailure).toHaveBeenCalledTimes(FAILING_PORT_CALLS)
   })
 })
+
+const NO_PARACHUTE = -1
+const PARACHUTE_ON_BACK = 0
+const PARACHUTE_OPEN = 2
+
+const STANDING = {
+  PlayerPedId: () => PED,
+  IsPedInAnyVehicle: () => false,
+  IsPedSwimming: () => false,
+  IsPedFalling: () => false,
+  GetPedParachuteState: () => NO_PARACHUTE,
+  IsPedRagdoll: () => false,
+  IsEntityDead: () => false,
+}
+
+describe('game state port, on foot', () => {
+  it('says on foot for a player standing on the ground, reading the player ped', () => {
+    natives = installNatives(STANDING)
+    expect(createGameStatePort(vi.fn()).isOnFoot()).toBe(true)
+    expect(natives.callsOf('IsPedInAnyVehicle')).toEqual([[PED, true]])
+    expect(natives.callsOf('IsEntityDead')).toEqual([[PED]])
+  })
+
+  it.each<[string, Partial<typeof STANDING>]>([
+    ['in a vehicle', { IsPedInAnyVehicle: () => true }],
+    ['swimming', { IsPedSwimming: () => true }],
+    ['falling', { IsPedFalling: () => true }],
+    ['with a parachute on the back', { GetPedParachuteState: () => PARACHUTE_ON_BACK }],
+    ['under an open parachute', { GetPedParachuteState: () => PARACHUTE_OPEN }],
+    ['in ragdoll', { IsPedRagdoll: () => true }],
+    ['dead', { IsEntityDead: () => true }],
+  ])('says not on foot %s', (_situation, change) => {
+    natives = installNatives({ ...STANDING, ...change })
+    expect(createGameStatePort(vi.fn()).isOnFoot()).toBe(false)
+  })
+
+  it('says not on foot when a native fails, and reports it', () => {
+    natives = installNatives({ ...STANDING, IsPedRagdoll: () => { throw new Error('native failed') } })
+    const onFailure = vi.fn<FailureHandler>()
+    expect(createGameStatePort(onFailure).isOnFoot()).toBe(false)
+    expect(onFailure).toHaveBeenCalledTimes(1)
+  })
+})

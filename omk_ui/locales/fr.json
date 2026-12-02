@@ -14,6 +14,7 @@
   "ui.legend.submit": "Valider",
   "ui.legend.choose": "Choisir",
   "ui.legend.answer": "Répondre",
+  "ui.legend.walk": "Marcher",
   "ui.rule.required": "Ce champ est obligatoire",
   "ui.rule.minLength": "Minimum {min} caractères",
   "ui.rule.format": "Format invalide",
