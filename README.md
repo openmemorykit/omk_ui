@@ -143,7 +143,7 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 - scripts: `dist/client.js` 141 Ko and `dist/server.js` 76 Ko at most (the size measured on 29/11 plus 20 %)
 - no file containing `data-omk-preview` (the preview code never ships), no file of `assets/` containing `~standard` (valibot is not in the delivered page)
 
-Measured on the 0.5.0 build: page JS 166.6 / 170 Ko, page JS gzip 58.8 / 60 Ko, `dist/client.js` 125.8 / 141 Ko, `dist/server.js` 64.3 / 76 Ko.
+Measured on the 0.5.0 build: page JS 166.5 / 170 Ko, page JS gzip 58.7 / 60 Ko, `dist/client.js` 126.0 / 141 Ko, `dist/server.js` 64.5 / 76 Ko.
 
 `node tools/css-guard.mjs omk_ui/web/assets` rejects what Chromium 103 lacks (`:has(`, `color-mix(`, `@container`, `dvh`/`svh`/`lvh`, lone `translate`/`rotate`/`scale`, trigonometric functions, `linear(`, `oklch(`/`oklab(`, `@starting-style`, `:modal`, native nesting, `text-wrap: balance`) and what the visual rule forbids (`backdrop-filter`, `blur(`, gradients).
 
@@ -321,7 +321,7 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 - scripts : `dist/client.js` 141 Ko et `dist/server.js` 76 Ko au plus (la taille mesurée le 29/11 plus 20 %)
 - aucun fichier contenant `data-omk-preview` (le code d'aperçu n'est jamais livré), aucun fichier de `assets/` contenant `~standard` (valibot n'est pas dans la page livrée)
 
-Relevé du build 0.5.0 : JS de la page 166,6 / 170 Ko, JS de la page gzip 58,8 / 60 Ko, `dist/client.js` 125,8 / 141 Ko, `dist/server.js` 64,3 / 76 Ko.
+Relevé du build 0.5.0 : JS de la page 166,5 / 170 Ko, JS de la page gzip 58,7 / 60 Ko, `dist/client.js` 126,0 / 141 Ko, `dist/server.js` 64,5 / 76 Ko.
 
 `node tools/css-guard.mjs omk_ui/web/assets` refuse ce qui manque à Chromium 103 (`:has(`, `color-mix(`, `@container`, `dvh`/`svh`/`lvh`, `translate`/`rotate`/`scale` seuls, fonctions trigonométriques, `linear(`, `oklch(`/`oklab(`, `@starting-style`, `:modal`, imbrication native, `text-wrap: balance`) et ce que la règle visuelle interdit (`backdrop-filter`, `blur(`, dégradés).
 

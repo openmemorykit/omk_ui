@@ -51,6 +51,14 @@ describe('locale keys of the client and server scripts', () => {
     })
   })
 
+  it('present the origin of a message the page received as a trace, without the word error', () => {
+    const key = `log.report.${ReportKind.MessageOrigin}`
+    expect(enMessages[key], key).toBeTypeOf('string')
+    expect(enMessages[key], key).not.toMatch(/error/i)
+    expect(frMessages[key], key).toBeTypeOf('string')
+    expect(frMessages[key], key).not.toMatch(/erreur/i)
+  })
+
   it('give every locale warning the file, and the key when the warning is about a key', () => {
     Object.values(LocaleWarningKind).forEach((kind) => {
       const key = `log.locale.${kind}`

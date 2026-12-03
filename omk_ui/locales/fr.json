@@ -129,6 +129,7 @@
   "log.report.confirmAsked": "Réponse à la question : {details}",
   "log.report.demoReply": "Réponse de démo : {details}",
   "log.report.intent": "Intention envoyée à la page : {details}",
+  "log.report.messageOrigin": "Origine d'un message reçu par la page : {details}",
   "log.intake.invalid": "Compte rendu de joueur {player} refusé : forme invalide",
   "log.intake.tooLarge": "Compte rendu de joueur {player} refusé : trop gros",
   "log.intake.dropped": "Comptes rendus ou annonces ignorés : {count}",

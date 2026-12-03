@@ -206,3 +206,28 @@ describe('receive report: text coming from a client', () => {
     expect(ports.console.lines[0]?.length).toBeLessThan(PRINTABLE_MAX_LENGTH * TWO_REPORTS + MAX_FRAME)
   })
 })
+
+describe('receive report: origin of the messages the page received', () => {
+  const ORIGIN_LINE = `${LOG_PREFIX} 01:00.000 · joueur ${PLAYER} · Origine d'un message reçu par la page : origin=nui://game, source=parent, lost=0`
+  const FORGED_ORIGIN = 'nui://game\n[omk_ui] 00:00.000 · joueur 9 · ^1faux'
+
+  it('writes the origin under its own key, as a trace and not as a page error', () => {
+    const { ports, context } = tracedHarness()
+    receiveReport(context, PLAYER, sampleReport(ReportKind.MessageOrigin))
+    expect(ports.console.lines).toStrictEqual([ORIGIN_LINE])
+    expect(ports.console.lines.join('\n')).not.toMatch(/erreur|error/i)
+  })
+
+  it('writes nothing while the journal of the player is cut', () => {
+    const { ports, context } = createServerHarness()
+    receiveReport(context, PLAYER, sampleReport(ReportKind.MessageOrigin))
+    expect(ports.console.lines).toStrictEqual([])
+  })
+
+  it('neutralises a line break and a colour code in the origin before printing it', () => {
+    const { ports, context } = tracedHarness()
+    receiveReport(context, PLAYER, { ...sampleReport(ReportKind.MessageOrigin), data: { ...sampleReport(ReportKind.MessageOrigin).data, origin: FORGED_ORIGIN } })
+    expect(ports.console.lines).toHaveLength(1)
+    expect(ports.console.lines[0]).not.toMatch(/[\n\r\t]|\^\d/)
+  })
+})
