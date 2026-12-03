@@ -13,6 +13,7 @@ import {
 } from '@openmemorykit/ui/contract'
 import { PAGE_ERROR_STACK_MAX_BYTES } from '../../protocol/from-page'
 import { InputSource, Intent, Modality } from '../../protocol/intents'
+import { MESSAGE_ORIGIN_MAX_LENGTH, MessageSource } from '../../protocol/message-source'
 import { NAMESPACED_ID_MAX_LENGTH, OWNER_MAX_LENGTH } from '../../protocol/namespaced-id'
 import { PromptState, UiMode } from '../../protocol/page-vocabulary'
 import { JsonObjectSchema } from './json-value'
@@ -90,4 +91,5 @@ export const ReportPayloadSchema = {
   [ReportKind.ConfirmAsked]: ownStrictObject({ askId: RequestIdentifierSchema, outcome: oneOf(AskOutcome), reason: v.exactOptional(v.picklist([...Object.values(OpenBlocker), ...Object.values(ContractErrorCode)])) }),
   [ReportKind.DemoReply]: ownStrictObject({ owner: Owner, reply: oneOf(ReplyKind) }),
   [ReportKind.Intent]: ownStrictObject({ intent: oneOf(Intent), source: oneOf(InputSource), seq: Count }),
+  [ReportKind.MessageOrigin]: ownStrictObject({ origin: boundedText(MESSAGE_ORIGIN_MAX_LENGTH), source: oneOf(MessageSource), lost: Count }),
 } as const satisfies Readonly<Record<ReportKind, v.GenericSchema>>

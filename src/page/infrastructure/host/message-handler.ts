@@ -1,7 +1,6 @@
 import { ToPage, type ToPageMessage } from '../../../protocol/to-page'
 import { describeError, HostWarning, type Warn } from './host-warning'
 import { MessageDecision, type OriginCounters } from './origin-counters'
-import type { ReadType } from './origin-journal'
 
 export const SESSION_TOKEN_KEY = 'sessionToken'
 export const SESSION_TOKEN_MAX_LENGTH = 128
@@ -72,10 +71,10 @@ function readOrRefuse(event: MessageEvent<unknown>, warn: Warn): ReadMessage | n
   }
 }
 
-export function createMessageHandler(journal: (event: MessageEvent<unknown>, readType: ReadType) => void, counters: OriginCounters, adoptToken: (token: string) => void, registrations: ReadonlySet<Registration>, warn: Warn): (event: MessageEvent<unknown>) => void {
+export function createMessageHandler(journal: (event: MessageEvent<unknown>) => void, counters: OriginCounters, adoptToken: (token: string) => void, registrations: ReadonlySet<Registration>, warn: Warn): (event: MessageEvent<unknown>) => void {
   return (event) => {
+    attempt(warn, HostWarning.OriginJournalFailed, () => journal(event))
     const read = readOrRefuse(event, warn)
-    attempt(warn, HostWarning.OriginJournalFailed, () => journal(event, read?.message.type ?? null))
     attempt(warn, HostWarning.OriginCountFailed, () => counters.count(event, read === null ? MessageDecision.Refused : MessageDecision.Accepted))
     if (read === null) return
     attempt(warn, HostWarning.MessageUnreadable, () => {

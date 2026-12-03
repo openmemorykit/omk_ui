@@ -29,5 +29,6 @@ export const ReportKind = {
   ConfirmAsked: 'confirmAsked',
   DemoReply: 'demoReply',
   Intent: 'intent',
+  MessageOrigin: PageTraceKind.MessageOrigin,
 } as const
 export type ReportKind = ValueOf<typeof ReportKind>
