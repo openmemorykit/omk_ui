@@ -177,7 +177,7 @@ describe('the idle tick reads as few natives as the verdict allows', () => {
     [false, true].flatMap((justPressed) => [false, true].flatMap((held) => [false, true].map((keyboardReadingLastFrame) => ({ modality, justPressed, held, keyboardReadingLastFrame })))),
   )
 
-  it.each(everyReading)('gives the verdict of verdictOfViewPress for %o', (reading) => {
+  function arrangedAndFramed(reading: (typeof everyReading)[number]): { readonly ports: ReturnType<typeof watchedPorts>; readonly store: ReturnType<typeof readyStore> } {
     const ports = watchedPorts()
     const store = readyStore()
     ports.controls.setUsingKeyboard(reading.modality === Modality.KeyboardMouse)
@@ -189,23 +189,18 @@ describe('the idle tick reads as few natives as the verdict allows', () => {
     }
     store.write({ ...store.read(), viewPressUnconfirmed: reading.keyboardReadingLastFrame })
     idleFrame(ports, store, INPUT)
+    return { ports, store }
+  }
+
+  it.each(everyReading)('gives the verdict of verdictOfViewPress for %o', (reading) => {
+    const { store } = arrangedAndFramed(reading)
     const verdict = verdictOfViewPress(reading)
     expect(store.read().gesture.phase === GesturePhase.Pressed).toBe(verdict === ViewPressVerdict.PadPress)
     expect(store.read().viewPressUnconfirmed).toBe(verdict === ViewPressVerdict.ToConfirmNextFrame)
   })
 
   it.each(everyReading)('reads only the natives that the verdict needs for %o', (reading) => {
-    const ports = watchedPorts()
-    const store = readyStore()
-    ports.controls.setUsingKeyboard(reading.modality === Modality.KeyboardMouse)
-    if (reading.held) ports.controls.pressControl(VIEW_CONTROL)
-    if (!reading.justPressed) ports.controls.endFrame()
-    if (reading.justPressed && !reading.held) {
-      ports.controls.pressControl(VIEW_CONTROL)
-      ports.controls.releaseControl(VIEW_CONTROL)
-    }
-    store.write({ ...store.read(), viewPressUnconfirmed: reading.keyboardReadingLastFrame })
-    idleFrame(ports, store, INPUT)
+    const { ports } = arrangedAndFramed(reading)
     const modalityNeeded = reading.justPressed || reading.keyboardReadingLastFrame
     expect(methodsRead(ports)).toStrictEqual(['isJustPressed', ...(modalityNeeded ? ['isUsingKeyboard'] : []), ...(reading.keyboardReadingLastFrame ? ['isDisabledPressed'] : [])])
   })

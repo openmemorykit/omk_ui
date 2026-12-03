@@ -1,6 +1,7 @@
 import { hasOwnKey } from '@openmemorykit/core/shared'
 import type french from '../../../omk_ui/locales/fr.json'
 import type { ServerPorts } from './ports'
+import { MILLISECONDS_PER_SECOND } from './time-units'
 
 export const LOG_PREFIX = '[omk_ui]'
 const LOCALE_CONVAR = 'omk_ui_locale'
@@ -9,7 +10,6 @@ export const UNKNOWN_VALUE = '?'
 export const NOT_SET = '-'
 const FALLBACK_LOCALE = 'en'
 const PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9]*)\}/g
-const MILLISECONDS_PER_SECOND = 1000
 const SECONDS_PER_MINUTE = 60
 const MINUTE_DIGITS = 2
 const SECOND_DIGITS = 2

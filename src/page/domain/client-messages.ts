@@ -78,12 +78,14 @@ export const handleHidePrompt: CommandHandler<UiCommandOf<typeof ToPage.HideProm
 export const handleGlyphSet: CommandHandler<UiCommandOf<typeof ToPage.GlyphSet>> = (state, message) =>
   unchanged(isGlyphSet(message.glyphSet) && message.glyphSet !== state.glyphSet ? { ...state, glyphSet: message.glyphSet } : state)
 
-export function changeModality(state: UiState, modality: Modality): Transition {
-  if (!MODALITIES.has(modality) || modality === state.modality) return unchanged(state)
-  return unchanged({ ...releaseAllIntents(state), modality })
+export function changeModality(state: UiState, modality: Modality, walkingSent: boolean): Transition {
+  const walking = walkingSent === true
+  if (!MODALITIES.has(modality)) return unchanged(state)
+  if (modality !== state.modality) return unchanged({ ...releaseAllIntents(state), modality, walking })
+  return unchanged(walking === state.walking ? state : { ...state, walking })
 }
 
-export const handleModality: CommandHandler<UiCommandOf<typeof ToPage.Modality>> = (state, message) => changeModality(state, message.modality)
+export const handleModality: CommandHandler<UiCommandOf<typeof ToPage.Modality>> = (state, message) => changeModality(state, message.modality, message.walking)
 
 const hasPendingLink = (state: UiState): boolean => state.stack.some((frame) => frame.pendingItemId !== null)
 

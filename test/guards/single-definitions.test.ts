@@ -3,14 +3,17 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const SOURCE_FOLDER = 'src'
+const HOST_MAX_LINES = 200
 const PAGE_FOLDER = 'src/page'
 const SLICE_START_DECLARATION = /^(export )?const (SLICE_)?START = 0$/m
+const SLICE_START_USE = /\bSLICE_START\b/
 const REPORT_LIMIT_LITERALS = /\b(2048|8192)\b/
 const STACK_CLOSE_COMMAND_DECLARATION = /^export (type|interface) StackCloseCommand\b/m
 const BARE_CLOSE_COMMAND_DECLARATION = /^export (type|interface) CloseCommand\b/m
 const LOCALE_NAME_PATTERN_COPY = /\[a-z\]\{2\}/
 const PLACEHOLDER_PATTERN_COPY = /\\\{\(\[A-Za-z\]/
 const UTF8_COUNTER = /utf8ByteLength/
+const UTF8_LOOP_COPY = /charCodeAt|0xd800/i
 const OWN_TRY_BLOCK = /\btry\b/
 const PRINTABLE_CONTROL_CLASS_COPY = /\\p\{Cf\}/
 const RESERVED_KEY_LIST_COPY = /getOwnPropertyNames\(Object\.prototype\)/
@@ -18,6 +21,7 @@ const KIT_LINK_LITERALS = /'omk_ui_reply'|'omk_ui:ready'/
 const KIT_RESOURCE_LITERAL = "'omk_ui'"
 const COMMAND_REPLY_DECLARATION = /^export type CommandReply\b/m
 const FORGED_CALL_LINE = /kind: ReportKind\.ForgedCall\b/
+const MILLISECONDS_PER_SECOND_DECLARATION = /^(export )?const MILLISECONDS_PER_SECOND = /m
 const EVERY_KEY_DECLARATION = /^(export )?function everyKey\b/m
 
 function sourceFiles(folder: string): string[] {
@@ -37,8 +41,20 @@ describe('definitions that live in one place', () => {
     expect(filesMatching(BARE_CLOSE_COMMAND_DECLARATION)).toStrictEqual([])
   })
 
-  it('writes the start of a slice, zero, once for the whole page', () => {
-    expect(filesMatching(SLICE_START_DECLARATION).filter((path) => path.startsWith(PAGE_FOLDER))).toStrictEqual(['src/page/application/page-errors.ts'])
+  it('names no constant for the start of a slice or for an empty length: zero is written as it is', () => {
+    expect(filesMatching(SLICE_START_DECLARATION).filter((path) => path.startsWith(PAGE_FOLDER))).toStrictEqual([])
+    expect(filesMatching(SLICE_START_USE).filter((path) => path.startsWith(PAGE_FOLDER))).toStrictEqual([])
+  })
+
+  it('gives the component tests the types of Node, so that no stub of node:fs stands in a fixture', () => {
+    expect(existsSync('test/page/components/fixtures/node-fs.d.ts')).toBe(false)
+    expect(readFileSync('tsconfig.test.page.json', 'utf8')).toContain('"node"')
+  })
+
+  it('keeps the host of FiveM short, with the reading of messages in its own module', () => {
+    const lines = readFileSync('src/page/infrastructure/host/fivem-host.ts', 'utf8').split('\n').filter((line) => line.trim().length > 0)
+    expect(lines.length).toBeLessThanOrEqual(HOST_MAX_LINES)
+    expect(existsSync('src/page/infrastructure/host/message-handler.ts')).toBe(true)
   })
 
   it('lists the reserved object keys once, in reserved-keys.ts', () => {
@@ -76,11 +92,16 @@ describe('definitions that live in one place', () => {
   })
 
   it('writes the walk over the keys of a locale once, in shared/locales', () => {
-    expect(filesMatching(EVERY_KEY_DECLARATION)).toHaveLength(1)
+    expect(filesMatching(EVERY_KEY_DECLARATION)).toStrictEqual(['src/shared/locales/merge-locale.ts'])
+  })
+
+  it('writes the number of milliseconds in a second once for the server', () => {
+    expect(filesMatching(MILLISECONDS_PER_SECOND_DECLARATION).filter((path) => path.startsWith('src/server'))).toStrictEqual(['src/server/application/time-units.ts'])
   })
 
   it('counts the UTF-8 bytes of a trace line with shared/utf8-byte-length, not a loop of its own', () => {
     expect(readFileSync('src/client/domain/trace-buffer.ts', 'utf8')).toMatch(UTF8_COUNTER)
+    expect(readFileSync('src/client/domain/trace-buffer.ts', 'utf8')).not.toMatch(UTF8_LOOP_COPY)
   })
 
   it('fills the placeholders of the client messages with shared/locales, not a pattern of its own', () => {

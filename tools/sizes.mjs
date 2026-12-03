@@ -1,18 +1,25 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { isMainModule } from './main-module.mjs'
+import { firstArgument, isMainModule } from './main-module.mjs'
 
 const KILO = 1000
 const GZIP_LEVEL = 9
+const JS_KILOBYTES = 170
+const JS_GZIP_KILOBYTES = 60
+const CSS_KILOBYTES = 30
+const FONT_KILOBYTES = 150
+const FONT_FAMILIES = 2
+const CLIENT_SCRIPT_KILOBYTES = 141
+const SERVER_SCRIPT_KILOBYTES = 76
 export const BUDGETS = {
-  jsBytes: 170 * KILO,
-  jsGzipBytes: 60 * KILO,
-  cssBytes: 30 * KILO,
-  fontBytes: 150 * KILO,
-  fontFamilies: 2,
-  clientScriptBytes: 141 * KILO,
-  serverScriptBytes: 76 * KILO,
+  jsBytes: JS_KILOBYTES * KILO,
+  jsGzipBytes: JS_GZIP_KILOBYTES * KILO,
+  cssBytes: CSS_KILOBYTES * KILO,
+  fontBytes: FONT_KILOBYTES * KILO,
+  fontFamilies: FONT_FAMILIES,
+  clientScriptBytes: CLIENT_SCRIPT_KILOBYTES * KILO,
+  serverScriptBytes: SERVER_SCRIPT_KILOBYTES * KILO,
 }
 const SCRIPT_CAPS = [
   ['client.js', BUDGETS.clientScriptBytes],
@@ -105,4 +112,4 @@ function main(dir) {
   }
 }
 
-if (isMainModule(import.meta.url)) main(process.argv[2] ?? '')
+if (isMainModule(import.meta.url)) main(firstArgument())

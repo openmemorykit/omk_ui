@@ -1,8 +1,9 @@
 import { CloseReason, KitExport, OpenBlocker, ReplyKind } from '@openmemorykit/ui/contract'
 import { describe, expect, it } from 'vitest'
 import { closeEverything } from '../../../src/client/application/close-everything'
+import { traceOpenRefused } from '../../../src/client/application/open-refusal'
 import { handleContractCall } from '../../../src/client/application/contract-call'
-import { applyPageEvent, takeAdministrationClose } from '../../../src/client/application/page-event'
+import { applyPageEvent, isAdministrationClose } from '../../../src/client/application/page-event'
 import { receivePageMessage } from '../../../src/client/application/page-messages'
 import { FromPage } from '../../../src/protocol/from-page'
 import { READY_INTERVAL_MS, receiveReady } from '../../../src/client/application/boot-page'
@@ -24,6 +25,7 @@ const FORCED_BOOT_INTERVAL_MS = 1000
 
 const LIST_ENTRY: StackEntry = { panelId: OWNED_LIST_PANEL.panel.id, owner: FixtureOwner.Whitelist }
 const FUTURE_SEQ = 99
+const THREE_REFUSALS = 3
 
 function sendEvent(harness: UseCaseHarness, appliedCommandSeq: number | null, entries: readonly StackEntry[], replies: readonly OwnedReply[]): void {
   const stack = appliedCommandSeq === null ? null : { appliedCommandSeq, entries }
@@ -202,14 +204,25 @@ describe('gate transitions from the page', () => {
     expect(blockerFor(harness, FixtureOwner.Garage)).toBe(OpenBlocker.Cooldown)
   })
 
-  it('takes the administration close once: the answer disarms it, a second read finds nothing', () => {
+  it('reads the administration close without disarming it: only the event that answers it does', () => {
     const harness = withListOpen()
     harness.store.write({ ...harness.store.read(), mode: UiMode.Panels })
     closeEverything(harness.context)
     const answer = { appliedCommandSeq: harness.store.read().registry.commandSeq, entries: [] }
-    expect(takeAdministrationClose(harness.context, answer)).toBe(true)
+    expect(isAdministrationClose(harness.context, answer)).toBe(true)
+    expect(isAdministrationClose(harness.context, answer)).toBe(true)
+    expect(harness.context.bookkeeping.read().administrationCloseSeq).not.toBeNull()
+    sendEvent(harness, answer.appliedCommandSeq, [], [{ owner: FixtureOwner.Whitelist, reply: PAGE_CLOSED_BY_CLOSE_ALL }])
     expect(harness.context.bookkeeping.read().administrationCloseSeq).toBeNull()
-    expect(takeAdministrationClose(harness.context, answer)).toBe(false)
+    expect(isAdministrationClose(harness.context, answer)).toBe(false)
+  })
+
+  it('writes the held-back count of the last refused series when a surface opens, so that it is not lost', () => {
+    const harness = createReadyHarness()
+    Array.from({ length: THREE_REFUSALS }).forEach(() => traceOpenRefused(harness.ports, harness.store, { reason: OpenBlocker.Cooldown }))
+    receivePageMessage(harness.context, FromPage.ModeChanged, withToken(harness, { mode: UiMode.Panels }))
+    expect(tracedOfKind(harness, ReportKind.OpenRefused).map((line) => line.data)).toStrictEqual([{ reason: OpenBlocker.Cooldown }, { reason: OpenBlocker.Cooldown, repeats: THREE_REFUSALS - 1 }])
+    expect(harness.store.read().trace.refusalSeries).toBeNull()
   })
 
   it('disarms an administration close the page never answered with a stack, when the next surface opens', () => {

@@ -47,6 +47,14 @@ describe('page driven by the fake client', () => {
     expect(runtime.settled()).toBe(true)
   })
 
+  it('shows walk on the left stick first in the legend of a walking pad', async () => {
+    played(ScenarioId.WalkingList)
+    await settle()
+    const first = page.container.querySelector('[data-surface="legend"] .omk-legend__entry')
+    expect(first?.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Stick gauche')
+    expect(first?.textContent).toContain('Marcher')
+  })
+
   it('shows the radial menu with the legend inside it and no second legend', async () => {
     played(ScenarioId.Radial)
     await settle()

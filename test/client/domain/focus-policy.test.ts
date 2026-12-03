@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Modality } from '../../../src/protocol/intents'
 import { UiMode } from '../../../src/protocol/page-vocabulary'
-import { ALWAYS_BLOCKED_CONTROLS, ControlGroup, decideFocus, PUSH_TO_TALK_CONTROL, PushToTalkPolicy } from '../../../src/client/domain/focus-policy'
+import { ALWAYS_BLOCKED_CONTROLS, ControlGroup, decideFocus, PUSH_TO_TALK_CONTROL, PushToTalkPolicy, WalkPolicy } from '../../../src/client/domain/focus-policy'
 import { GuardedControl, guardedControls, startPadGuard } from '../../../src/client/domain/release-guard'
 import type { FocusContext } from '../../../src/client/domain/focus-policy'
 
@@ -13,13 +13,15 @@ const BASE: FocusContext = {
   releaseGuardControls: [],
   textEntryActive: false,
   pushToTalk: PushToTalkPolicy.Blocked,
+  walk: WalkPolicy.Off,
+  onFoot: true,
 }
 
 const ALL_BLOCKED = ALWAYS_BLOCKED_CONTROLS.flatMap((control) => [ControlGroup.Main, ControlGroup.Frontend].map((group) => ({ group, control })))
 
 describe('decideFocus', () => {
   it('releases everything when idle', () => {
-    expect(decideFocus(BASE)).toEqual({ focus: false, cursor: false, keepInput: false, disableAllControls: false, blocked: [], enabled: [], suppressPauseMenu: false })
+    expect(decideFocus(BASE)).toEqual({ focus: false, cursor: false, keepInput: false, disableAllControls: false, blocked: [], enabled: [], suppressPauseMenu: false, walking: false })
   })
 
   it.each([UiMode.Radial, UiMode.Panels])('holds focus with a cursor for %s on keyboard', (mode) => {
@@ -41,7 +43,7 @@ describe('decideFocus', () => {
   })
 
   it('gives focus back while paused, even when active', () => {
-    expect(decideFocus({ ...BASE, mode: UiMode.Panels, paused: true })).toEqual({ focus: false, cursor: false, keepInput: null, disableAllControls: false, blocked: [], enabled: [], suppressPauseMenu: false })
+    expect(decideFocus({ ...BASE, mode: UiMode.Panels, paused: true })).toEqual({ focus: false, cursor: false, keepInput: null, disableAllControls: false, blocked: [], enabled: [], suppressPauseMenu: false, walking: false })
   })
 
   it('gives focus back while paused and awaiting escape release', () => {

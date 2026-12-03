@@ -31,7 +31,7 @@ describe('applyModeChanged when a menu opens', () => {
     expect(ports.nui.focusChanges).toStrictEqual([{ focus: true, cursor: true }])
     expect(ports.nui.keepInputChanges).toStrictEqual([false])
     expect(linesOf(store, ReportKind.ModeChanged).map((line) => line.data)).toStrictEqual([{ from: UiMode.Idle, to: UiMode.Radial }])
-    expect(linesOf(store, ReportKind.FocusApplied).map((line) => line.data)).toStrictEqual([{ focus: true, cursor: true, keepInput: false, reason: FocusApplyReason.ModeChanged }])
+    expect(linesOf(store, ReportKind.FocusApplied).map((line) => line.data)).toStrictEqual([{ focus: true, cursor: true, keepInput: false, reason: FocusApplyReason.ModeChanged, walking: false }])
     expect(ports.pump.isRunning()).toBe(true)
   })
 
@@ -198,13 +198,14 @@ describe('applyTextEntry and push-to-talk', () => {
   it('ignores the switch to keyboard and mouse while 249 is held, then follows it', () => {
     const ports = watchedPorts(NOW)
     const store = storeWith({ mode: UiMode.Panels, modality: Modality.Gamepad })
+    ports.game.setSituation({ onFoot: false })
     ports.controls.pressControl(PUSH_TO_TALK_CONTROL)
     pumpFrame(ports, store, INPUT_DEFAULTS)
     expect(store.read().modality).toBe(Modality.Gamepad)
     ports.controls.releaseControl(PUSH_TO_TALK_CONTROL)
     pumpFrame(ports, store, INPUT_DEFAULTS)
     expect(store.read().modality).toBe(Modality.KeyboardMouse)
-    expect(ports.nui.sentOfType(ToPage.Modality)).toStrictEqual([{ type: ToPage.Modality, modality: Modality.KeyboardMouse }])
+    expect(ports.nui.sentOfType(ToPage.Modality)).toStrictEqual([{ type: ToPage.Modality, modality: Modality.KeyboardMouse, walking: false }])
     expect(ports.nui.focusChanges).toStrictEqual([{ focus: true, cursor: true }])
   })
 

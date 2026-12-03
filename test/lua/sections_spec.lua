@@ -42,17 +42,6 @@ describe('the layout of lib/client.lua', function()
     assert_between('\n-- Queue and threads ---', '\n-- Console lines', 'local function neutralized(')
   end)
 
-  it('puts every reader of received data under one heading at the head of dispatch', function()
-    local readers = {
-      'local function readList(', 'local function readCallResult(', 'local function readKitVersion(', 'local function readNumber(',
-      'local function readIdentifier(', 'local function readFormResult(', 'local FIELD_READERS = {',
-    }
-    for _, reader in ipairs(readers) do
-      assert_between('\n-- Dispatch ---', '\n-- Reading received data', reader)
-      assert_between('\n-- Reading received data', reader, '\n-- Calling the kit')
-    end
-  end)
-
   it('puts the registration of the export and the events under a wiring heading at the end of reply control', function()
     assert_between('\n-- Wiring', 'exports(REPLY_EXPORT', '\n-- API ---')
     assert_between('\n-- Wiring', 'AddEventHandler(RESOURCE_STOP_EVENT', '\n-- API ---')

@@ -18,7 +18,7 @@ export const BACK_HOLD_SCHEDULE: UiEffect = schedule(TimerKind.BackHold, BACK_HO
 export const TEXT_ENTRY_ON: UiEffect = sendToHost({ type: FromPage.TextEntry, active: true })
 export const TEXT_ENTRY_OFF: UiEffect = sendToHost({ type: FromPage.TextEntry, active: false })
 export const VALID_IDENTIFIER = 'license:0123abcd'
-export const GAMEPAD: UiCommand = { type: ToPage.Modality, modality: Modality.Gamepad }
+export const GAMEPAD: UiCommand = { type: ToPage.Modality, modality: Modality.Gamepad, walking: false }
 
 export function replyEvent(owner: string, reply: Reply): UiEffect {
   return sendToHost({ type: FromPage.Event, event: { stack: null, replies: [{ owner, reply }] } })

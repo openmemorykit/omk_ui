@@ -5,7 +5,7 @@ export class ReadyClients {
     return this.announced.size
   }
 
-  announce(player: number): boolean {
+  markAnnounced(player: number): boolean {
     if (this.announced.has(player)) return false
     this.announced.add(player)
     return true

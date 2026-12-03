@@ -104,14 +104,13 @@ describe('Snapshot', () => {
       expect(snapshots(harness)).toMatchObject([{ page: { ...PAGE_STATE, [PAGE_ORIGINS_FIELD]: COUNTS } }])
     })
 
-    it('gives them up before the page state when the report would be too large', () => {
+    it('gives them up before the page state when the report would be too large, and says so with a null in their place', () => {
       const harness = createReadyHarness()
       requestPageSnapshot(harness.context, SAMPLE_REQUEST_ID)
       const filler = 'x'.repeat(SNAPSHOT_REPORT_MAX_BYTES - ROOM_FOR_COUNTS)
       const crowded = { ...PAGE_STATE, filler, [PAGE_ORIGINS_FIELD]: { ...COUNTS, filler: 'y'.repeat(ROOM_FOR_COUNTS) } }
       pageAnswers(harness, SAMPLE_REQUEST_ID, crowded)
-      expect(snapshots(harness)).toMatchObject([{ page: { ...PAGE_STATE, filler } }])
-      expect(JSON.stringify(snapshots(harness))).not.toContain(PAGE_ORIGINS_FIELD)
+      expect(snapshots(harness)).toMatchObject([{ page: { ...PAGE_STATE, filler, [PAGE_ORIGINS_FIELD]: null } }])
     })
   })
 

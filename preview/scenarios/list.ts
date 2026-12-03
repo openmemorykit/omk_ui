@@ -40,8 +40,13 @@ const registrations = [
 export const LIST_SCENARIOS: readonly ScenarioEntry[] = [
   entry(ScenarioId.WhitelistList, [call(WHITELIST_OWNER, KitExport.OpenPanel, listPanel(createPlayers(DEFAULT_PLAYER_COUNT), true, FIRST_PAGE))], whitelistResources()),
   entry(
+    ScenarioId.WalkingList,
+    [client({ type: ToPage.Modality, modality: Modality.Gamepad, walking: true }), call(WHITELIST_OWNER, KitExport.OpenPanel, listPanel(createPlayers(DEFAULT_PLAYER_COUNT), true, FIRST_PAGE))],
+    whitelistResources(),
+  ),
+  entry(
     ScenarioId.Whitelist,
-    [registrations, client({ type: ToPage.Modality, modality: Modality.Gamepad }), client({ type: ToPage.OpenRadial })],
+    [registrations, client({ type: ToPage.Modality, modality: Modality.Gamepad, walking: false }), client({ type: ToPage.OpenRadial })],
     whitelistResources(),
   ),
   entry(ScenarioId.LongList, [call(WHITELIST_OWNER, KitExport.OpenPanel, longList)]),

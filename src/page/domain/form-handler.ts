@@ -2,7 +2,7 @@ import { PanelKind, ReplyKind } from '@openmemorykit/ui/contract'
 import { FromPage } from '../../protocol/from-page'
 import type { OwnedPanel } from '../../protocol/owned'
 import type { OwnedReply } from '../../protocol/stack'
-import { ReportKind } from '../../shared/report/report-kind'
+import { PageTraceKind } from '../../shared/report/page-trace-kind'
 import { expireForm, FORM_TIMEOUT_MS, FormStatus, submitForm, type FormState, type SubmitOutcome } from './form'
 import { replyEvent, topFrameOf, withTopFrame } from './frame-updates'
 import { TimerKind } from './page-commands'
@@ -57,7 +57,7 @@ function expiredFrame(frame: Frame, now: number): ExpiredFrame {
   const expired = expireForm(form, now)
   if (expired === form) return kept
   const data = { owner: panel.owner, panelId: panel.panel.id, submissionId: expired.submissionId }
-  return { frame: { ...frame, form: expired }, traces: [sendToHost({ type: FromPage.Trace, kind: ReportKind.FormTimeout, data })] }
+  return { frame: { ...frame, form: expired }, traces: [sendToHost({ type: FromPage.Trace, kind: PageTraceKind.FormTimeout, data })] }
 }
 
 export function expireForms(state: UiState, now: number): Transition {

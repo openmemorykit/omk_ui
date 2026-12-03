@@ -6,7 +6,7 @@ const SPEED_METERS_PER_SECOND = 12
 describe('GameStatePort fake', () => {
   it('starts calm: no pause menu, no fade, no other focus, on foot, full HD', () => {
     const game = createGameStateFake()
-    expect([game.isPauseMenuActive(), game.isScreenFaded(), game.isNuiFocused(), game.drivenVehicleSpeed()]).toStrictEqual([false, false, false, null])
+    expect([game.isPauseMenuActive(), game.isScreenFaded(), game.isNuiFocused(), game.drivenVehicleSpeed(), game.isOnFoot()]).toStrictEqual([false, false, false, null, true])
     expect(game.gameBuild()).toBe(DEFAULT_GAME_BUILD)
     expect(game.resolution()).toBe(FULL_HD)
   })

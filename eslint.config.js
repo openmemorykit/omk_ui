@@ -17,6 +17,8 @@ const noComments = {
   },
 }
 
+const NODE_GLOBALS = ['console', 'process', 'Buffer', 'URL']
+const PAGE_GLOBALS = ['document', 'getComputedStyle']
 const stringComparison = 'BinaryExpression[operator=/^[=!]==?$/]:not([left.operator="typeof"]) > Literal[raw=/^[\'"]/]'
 const stringComparisonMessage = 'Compare avec un membre de vocabulaire, pas une chaîne.'
 const restrictedImports = (groups, message) => ['error', { patterns: [{ group: groups, message }] }]
@@ -47,6 +49,7 @@ const valibotEncoderActions = [...valibotByteActions, ...valibotSegmenterActions
 
 const styleRules = {
   'local/no-comments': 'error',
+  'no-multiple-empty-lines': ['error', { max: 1 }],
   'no-magic-numbers': 'off',
   '@typescript-eslint/no-magic-numbers': ['error', { ignore: [0, 1, -1], ignoreEnums: true, ignoreReadonlyClassProperties: true, ignoreTypeIndexes: true, detectObjects: false }],
   'no-restricted-syntax': ['error',
@@ -88,7 +91,16 @@ export default defineConfig(
   {
     files: ['tools/**/*.mjs'],
     extends: [tseslint.configs.disableTypeChecked],
-    rules: { ...styleRules, '@typescript-eslint/no-magic-numbers': 'off', 'no-undef': 'off' },
+    languageOptions: { globals: Object.fromEntries(NODE_GLOBALS.map((name) => [name, 'readonly'])) },
+    rules: styleRules,
+  },
+  {
+    files: ['tools/zip.mjs'],
+    rules: { '@typescript-eslint/no-magic-numbers': 'off' },
+  },
+  {
+    files: ['tools/capture-aim.mjs'],
+    languageOptions: { globals: Object.fromEntries(PAGE_GLOBALS.map((name) => [name, 'readonly'])) },
   },
   {
     files: ['**/*.vue'],

@@ -23,6 +23,7 @@ describe('createInitialState', () => {
       mode: UiMode.Idle,
       paused: false,
       modality: Modality.KeyboardMouse,
+      walking: false,
       stack: [],
       appliedCommandSeq: INITIAL_COMMAND_SEQ,
       radial: { entries: [], level: RadialLevel.Sectors, sectorIndex: 0, childIndex: null },

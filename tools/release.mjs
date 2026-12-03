@@ -53,7 +53,7 @@ function missingFromArchive(entry, onDisk) {
 function checkManifestFiles(manifest, onDisk) {
   const missing = manifestFileEntries(manifest).flatMap((entry) => missingFromArchive(entry, onDisk).map((path) => ({ path, entry })))
   const [first] = missing
-  if (first !== undefined) throw new Error(`${FOLDER}/${first.path} : nommé par le manifeste (${first.entry}), absent de l'archive : lance npm run build ou ajoute-le à DELIVERED`)
+  if (first !== undefined) throw new Error(`${FOLDER}/${first.path}: named by the manifest (${first.entry}), missing from the archive: run npm run build or add it to DELIVERED`)
 }
 
 export function archiveName(version) {
@@ -64,7 +64,7 @@ export function collectDeliveredEntries(root) {
   const onDisk = collectFiles(join(root, FOLDER))
   const delivered = onDisk.filter((file) => isDelivered(file.path))
   for (const required of REQUIRED) {
-    if (!delivered.some((file) => file.path === required)) throw new Error(`${FOLDER}/${required} absent : lance npm run build`)
+    if (!delivered.some((file) => file.path === required)) throw new Error(`${FOLDER}/${required} missing: run npm run build`)
   }
   checkManifestFiles(delivered.find((file) => file.path === MANIFEST).data.toString('utf8'), onDisk)
   const copied = ROOT_FILES.map((name) => ({ path: name, data: readFileSync(join(root, name)) }))
@@ -81,7 +81,7 @@ function main() {
     const archive = buildArchive('.')
     mkdirSync(OUTPUT, { recursive: true })
     writeFileSync(join(OUTPUT, archiveName(version)), archive)
-    console.log(`${OUTPUT}/${archiveName(version)} : ${archive.length} octets`)
+    console.log(`${OUTPUT}/${archiveName(version)}: ${archive.length} bytes`)
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))
     process.exit(1)

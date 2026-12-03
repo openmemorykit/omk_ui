@@ -20,7 +20,6 @@ export interface KeyboardView {
   readonly rows: readonly (readonly KeyView[])[]
   readonly shift: boolean
   readonly value: string
-  readonly cursor: number
   readonly length: number
   readonly maxLength: number
   readonly counterText: string
@@ -105,7 +104,6 @@ export function keyboardView(layer: VirtualKeyboardLayer, language: KeyboardLang
     rows: Object.freeze(rows),
     shift: keyboard.shift,
     value: keyboard.value,
-    cursor: length,
     length,
     maxLength: keyboard.maxLength,
     counterText: translate('ui.keyboard.counter', { count: length, max: keyboard.maxLength }),

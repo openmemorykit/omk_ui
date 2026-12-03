@@ -1,5 +1,6 @@
 import { CallStatus, ContractErrorCode, ContractVersion, LABEL_MAX_LENGTH, NotificationTone, type ContractError } from '@openmemorykit/ui/contract'
 import { ALL_CLIENTS } from '../ports'
+import { MILLISECONDS_PER_SECOND } from '../time-units'
 import { OmkSubcommand } from '../omk-subcommand'
 import { relayNotification } from '../server-notify'
 import type { ServerContext } from '../server-context'
@@ -11,7 +12,6 @@ const MIN_ARGUMENTS = 3
 const TITLE_PATH = 'title'
 const DURATION_OPTION_PREFIX = '--duree='
 const DURATION_SECONDS_PATTERN = /^\d{1,2}$/
-const MILLISECONDS_PER_SECOND = 1000
 const TONES = new Set<string>(Object.values(NotificationTone))
 
 interface NotifyWords {
@@ -30,7 +30,7 @@ function durationOf(option: string): number | null {
   return isAllowed ? seconds * MILLISECONDS_PER_SECOND : null
 }
 
-function readWords(afterTone: readonly string[]): NotifyWords | null {
+function splitDurationAndText(afterTone: readonly string[]): NotifyWords | null {
   const [first = '', ...others] = afterTone
   if (!first.startsWith(DURATION_OPTION_PREFIX)) return { durationMs: null, words: afterTone }
   const durationMs = durationOf(first)
@@ -45,7 +45,7 @@ function describeError(context: ServerContext, error: ContractError, title: stri
 export const notifyCommand: SubcommandHandler = (context, args) => {
   const [rawTarget = '', tone = '', ...afterTone] = args
   const isEverybody = rawTarget === EVERYBODY
-  const message = readWords(afterTone)
+  const message = splitDurationAndText(afterTone)
   if (args.length < MIN_ARGUMENTS || message === null || !isTone(tone) || (!isEverybody && !isPlayerId(rawTarget))) return usageLines(context, OmkSubcommand.Notify)
   const target = isEverybody ? { player: ALL_CLIENTS } : resolvePlayer(context, OmkSubcommand.Notify, rawTarget)
   if (target.player === undefined) return target.refusal

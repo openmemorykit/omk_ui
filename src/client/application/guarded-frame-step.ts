@@ -9,6 +9,7 @@ export const FrameStep = {
   Modality: 'modality',
   Gesture: 'gesture',
   Blocking: 'blocking',
+  Walking: 'walking',
   Pad: 'pad',
   Guard: 'guard',
   Prompt: 'prompt',

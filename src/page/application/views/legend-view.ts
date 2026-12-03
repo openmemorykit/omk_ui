@@ -6,6 +6,7 @@ import { topFrameOf, topLayerOf } from '../../domain/frame-updates'
 import {
   KeyGlyph,
   legendEntries,
+  withWalking,
   LegendContextKind,
   type LegendAction,
   type LegendContext,
@@ -80,7 +81,7 @@ export function legendView(state: UiState, translate: Translate): LegendView | n
     glyphSet: state.glyphSet,
     modality: state.modality,
     holdWord: translate('ui.prompt.hold'),
-    entries: legendEntries(context).map((entry) => ({
+    entries: withWalking(legendEntries(context), state.walking && gamepad).map((entry) => ({
       action: entry.action,
       label: translate(`ui.legend.${entry.action}`),
       holdLabel: entry.holdAction === null ? null : translate(`ui.legend.${entry.holdAction}`),

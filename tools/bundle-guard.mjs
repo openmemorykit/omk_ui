@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { isMainModule } from './main-module.mjs'
+import { firstArgument, isMainModule } from './main-module.mjs'
 
 export const REAL_BUNDLE_MIN_CHARS = 20_000
 
@@ -44,4 +44,4 @@ function main(folder) {
   process.exit(1)
 }
 
-if (isMainModule(import.meta.url)) main(process.argv[2] ?? '')
+if (isMainModule(import.meta.url)) main(firstArgument())

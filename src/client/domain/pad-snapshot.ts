@@ -59,6 +59,7 @@ export interface PadSnapshotState {
 export interface PadContext {
   readonly modality: Modality
   readonly radialOpen: boolean
+  readonly walking: boolean
 }
 
 export interface PadComparison {
@@ -136,21 +137,32 @@ export function primePadSnapshot(reading: PadReading): PadSnapshotState {
   }
 }
 
+function navigateWithStick(state: PadSnapshotState, held: ReadonlySet<PadControl>, deflected: ReadonlySet<Intent>): PadComparison {
+  const stickDirections = withoutSuppressed(deflected, state.suppressedDirections)
+  const suppressedDirections = new Set([...deflected].filter((intent) => state.suppressedDirections.has(intent)))
+  return {
+    state: { held, lastSentStick: NEUTRAL_STICK, stickDirections, suppressedDirections },
+    intents: transitions(heldIntents(state.held, state.stickDirections), heldIntents(held, stickDirections)),
+    stick: null,
+  }
+}
+
+function navigateWithDpadOnly(state: PadSnapshotState, held: ReadonlySet<PadControl>, deflected: ReadonlySet<Intent>): PadComparison {
+  return {
+    state: { held, lastSentStick: NEUTRAL_STICK, stickDirections: new Set(), suppressedDirections: deflected },
+    intents: transitions(heldIntents(state.held, state.stickDirections), heldIntents(held, new Set())),
+    stick: null,
+  }
+}
+
 export function comparePadSnapshot(state: PadSnapshotState, reading: PadReading, context: PadContext): PadComparison {
   if (context.modality !== Modality.Gamepad) return { state: primePadSnapshot(reading), intents: [], stick: null }
   const stick = sanitizeStick(reading.stick)
   const held = readHeld(reading.held)
   const deflected = stickCross(stick, new Set([...state.stickDirections, ...state.suppressedDirections]))
+  if (context.walking) return navigateWithDpadOnly(state, held, deflected)
+  if (!context.radialOpen) return navigateWithStick(state, held, deflected)
   const before = heldIntents(state.held, state.stickDirections)
-  if (!context.radialOpen) {
-    const stickDirections = withoutSuppressed(deflected, state.suppressedDirections)
-    const suppressedDirections = new Set([...deflected].filter((intent) => state.suppressedDirections.has(intent)))
-    return {
-      state: { held, lastSentStick: NEUTRAL_STICK, stickDirections, suppressedDirections },
-      intents: transitions(before, heldIntents(held, stickDirections)),
-      stick: null,
-    }
-  }
   const aim = aimVector(stick)
   const sent = vectorChanged(aim, state.lastSentStick)
   return {

@@ -6,6 +6,7 @@ import { SCENARIO_CATALOG } from '../../../preview/scenarios'
 import { FormStatus } from '../../../src/page/domain/form'
 import { KeyboardLayer } from '../../../src/page/domain/keyboard-layouts'
 import { ConfirmOrigin, LayerKind, RadialLevel } from '../../../src/page/domain/ui-state'
+import { Modality } from '../../../src/protocol/intents'
 import { PromptState, UiMode } from '../../../src/protocol/page-vocabulary'
 import { play, topFrame } from './scenario-harness'
 
@@ -21,7 +22,7 @@ const PROMPT_HOLD_MS = 1200
 const BEYOND_VISIBLE = 2
 
 describe('scenario catalog', () => {
-  it('holds the fourteen scenarios of the page, each under its own identifier', () => {
+  it('holds the fifteen scenarios of the page, each under its own identifier', () => {
     expect([...SCENARIO_CATALOG.keys()].sort()).toEqual([...ALL_IDS].sort())
     SCENARIO_CATALOG.forEach((entry, id) => expect(entry.scenario.id).toBe(id))
   })
@@ -62,6 +63,12 @@ describe('scenario target states', () => {
     expect(panel?.id).toBe('whitelist/list')
     expect(panel?.items).toHaveLength(LIST_ROWS)
     expect(panel?.subtitle).toBe(`Page 1 sur ${PAGE_COUNT} · ${PLAYERS} joueurs`)
+  })
+
+  it('walking-list: the whitelist list on a pad, walking, so the legend says walk', () => {
+    const { page } = play(ScenarioId.WalkingList)
+    expect(topFrame(page.state())?.panel?.panel.id).toBe('whitelist/list')
+    expect(page.state()).toMatchObject({ mode: UiMode.Panels, modality: Modality.Gamepad, walking: true })
   })
 
   it('whitelist: the radial is open with the whitelist among its sectors', () => {

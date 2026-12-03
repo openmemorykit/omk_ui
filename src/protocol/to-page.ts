@@ -62,7 +62,7 @@ interface StickMessage extends StickEvent {
   readonly type: typeof ToPage.Stick
 }
 
-interface ModalityMessage { readonly type: typeof ToPage.Modality; readonly modality: Modality }
+interface ModalityMessage { readonly type: typeof ToPage.Modality; readonly modality: Modality; readonly walking: boolean }
 interface OpenRadialMessage { readonly type: typeof ToPage.OpenRadial }
 interface RadialEntriesMessage { readonly type: typeof ToPage.RadialEntries; readonly entries: readonly OwnedRadialEntry[] }
 interface OpenPanelMessage { readonly type: typeof ToPage.OpenPanel; readonly commandSeq: number; readonly panel: OwnedPanel }

@@ -4,13 +4,13 @@ import french from '../../../omk_ui/locales/fr.json'
 
 const PAGE_MISSING = 'log.debug.pageMissing'
 const languages = [
-  { name: 'en', messages: english as Readonly<Record<string, string>>, notReadyAlone: /not ready yet/, frozen: /frozen/ },
-  { name: 'fr', messages: french as Readonly<Record<string, string>>, notReadyAlone: /pas encore prête/, frozen: /gelée/ },
+  { name: 'en', messages: english as Readonly<Record<string, string>>, oldWording: /not ready yet/, frozen: /frozen/ },
+  { name: 'fr', messages: french as Readonly<Record<string, string>>, oldWording: /pas encore prête/, frozen: /gelée/ },
 ]
 
 describe('the debug line for a page that did not answer', () => {
-  it.each(languages)('does not blame a page that is still loading alone ($name)', ({ messages, notReadyAlone }) => {
-    expect(messages[PAGE_MISSING]).not.toMatch(notReadyAlone)
+  it.each(languages)('no longer says the page is not ready yet ($name)', ({ messages, oldWording }) => {
+    expect(messages[PAGE_MISSING]).not.toMatch(oldWording)
   })
 
   it.each(languages)('also names a frozen page ($name)', ({ messages, frozen }) => {

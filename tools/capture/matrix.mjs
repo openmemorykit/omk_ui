@@ -2,6 +2,7 @@ export const SCENARIO_IDS = [
   'radial',
   'radial-children',
   'whitelist-list',
+  'walking-list',
   'whitelist',
   'long-list',
   'disabled-focused',

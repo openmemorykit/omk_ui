@@ -33,7 +33,6 @@ export interface ColumnView {
   readonly crumbs: readonly CrumbView[]
   readonly rows: readonly ColumnRow[]
   readonly windowStart: number
-  readonly rowCount: number
   readonly hiddenAfter: number
   readonly counter: CounterView | null
   readonly canScrollUp: boolean
@@ -125,7 +124,6 @@ export function columnView(state: UiState, translate: Translate): ColumnView | n
     crumbs: Object.freeze(levels.length > FIRST_LEVEL_ONLY ? levels : []),
     rows: Object.freeze(rows),
     windowStart: start,
-    rowCount: total,
     hiddenAfter: total - start - rows.length,
     counter: counterOf(panel, frame, translate),
     canScrollUp: first > NONE,

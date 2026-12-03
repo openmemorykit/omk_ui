@@ -26,6 +26,7 @@ describe('initial client session', () => {
       link: EMPTY_PAGE_LINK,
       prompt: SHOWN_PROMPT,
       textEntry: false,
+      walking: false,
       trace: INACTIVE_TRACE,
     })
   })

@@ -5,6 +5,7 @@ export interface GameSituation {
   readonly screenFaded: boolean
   readonly nuiFocused: boolean
   readonly drivenVehicleSpeed: number | null
+  readonly onFoot: boolean
   readonly gameBuild: number
   readonly resolution: ScreenSize
 }
@@ -17,6 +18,7 @@ export const CALM_SITUATION: GameSituation = Object.freeze({
   screenFaded: false,
   nuiFocused: false,
   drivenVehicleSpeed: null,
+  onFoot: true,
   gameBuild: DEFAULT_GAME_BUILD,
   resolution: FULL_HD,
 })
@@ -33,6 +35,7 @@ export function createGameStateFake(initial: GameSituation = CALM_SITUATION): Ga
     isScreenFaded: () => situation.screenFaded,
     isNuiFocused: () => situation.nuiFocused,
     drivenVehicleSpeed: () => situation.drivenVehicleSpeed,
+    isOnFoot: () => situation.onFoot,
     gameBuild: () => situation.gameBuild,
     resolution: () => situation.resolution,
     setSituation(change) {

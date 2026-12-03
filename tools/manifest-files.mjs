@@ -1,12 +1,12 @@
 const FILE_DIRECTIVES = ['shared_script', 'shared_scripts', 'client_script', 'client_scripts', 'server_script', 'server_scripts', 'ui_page', 'file', 'files']
 const LINE_COMMENT = /--.*$/gm
 const DIRECTIVE = new RegExp(`^[ \\t]*(?:${FILE_DIRECTIVES.join('|')})[ \\t]*\\(?[ \\t]*(\\{[^}]*\\}|'[^']*'|"[^"]*")`, 'gm')
-const QUOTED = /'([^']*)'|"([^"]*)"/g
+const QUOTED = /'(?<single>[^']*)'|"(?<double>[^"]*)"/g
 const OTHER_RESOURCE_PREFIX = '@'
 const NEGATION_PREFIX = '!'
 
 function namesIn(argument) {
-  return [...argument.matchAll(QUOTED)].map((match) => match[1] ?? match[2] ?? '')
+  return [...argument.matchAll(QUOTED)].map((match) => match.groups?.single ?? match.groups?.double ?? '')
 }
 
 function isOwnFile(name) {

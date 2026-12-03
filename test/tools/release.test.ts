@@ -77,13 +77,15 @@ describe('tools/release', () => {
   })
 
   it.each(['web/index.html', 'dist/client.js', 'dist/server.js', 'config.lua', 'client/config_export.lua', 'server/config_export.lua', 'fxmanifest.lua', 'lib/client.lua'])('refuses a delivered folder without %s', (path) => {
-    expect(() => buildArchive(project(path))).toThrow(path)
+    expect(() => buildArchive(project(path))).toThrow(`omk_ui/${path} missing: run npm run build`)
   })
 
   it('writes release/omk_ui-<version>.zip from the command line', () => {
     const root = project()
     const run = spawnSync('node', [join(process.cwd(), 'tools/release.mjs')], { cwd: root, encoding: 'utf8' })
     expect(run.status).toBe(0)
+    expect(run.stdout).toContain('release/omk_ui-0.1.0.zip: ')
+    expect(run.stdout).toMatch(/ bytes\n$/)
     const archive = readFileSync(join(root, 'release', 'omk_ui-0.1.0.zip'))
     expect(names(archive)).toContain('omk_ui/web/index.html')
   })
@@ -108,7 +110,7 @@ describe('tools/release: the files the manifest names', () => {
 
   it('refuses a file the manifest names that exists on disk but that the archive would not carry', () => {
     const manifest = `${VERSION_LINE}client_scripts { 'lib/extra.lua' }\n`
-    expect(() => buildArchive(project('', manifest, ['lib/extra.lua']))).toThrow('lib/extra.lua')
+    expect(() => buildArchive(project('', manifest, ['lib/extra.lua']))).toThrow('omk_ui/lib/extra.lua: named by the manifest (lib/extra.lua), missing from the archive: run npm run build or add it to DELIVERED')
   })
 
   it('refuses a pattern of the manifest that matches a file the archive would not carry', () => {

@@ -81,7 +81,7 @@ describe('ItemRow states', () => {
   })
 
   it('combines disabled and focused classes for the outlined look', () => {
-    const { wrapper } = render(rowOf({ disabled: true, focused: true, disabledFocused: true }))
+    const { wrapper } = render(rowOf({ disabled: true, focused: true }))
     expect(wrapper.find('.omk-row').classes()).toEqual(expect.arrayContaining(['is-disabled', 'is-focused']))
   })
 

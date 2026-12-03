@@ -1,7 +1,8 @@
 import type { ValueOf } from '@openmemorykit/core/shared'
+import type { MessageSource } from '../../../protocol/message-source'
 import { ORIGIN_COUNTER_PAIRS_MAX, OriginCountField } from '../../../protocol/origin-counts'
 import type { JsonObject } from '../../../shared/report/json-value'
-import { originOf, sourceOf, type MessageSource } from './message-origin'
+import { originOf, sourceOf } from './message-origin'
 
 export const MessageDecision = { Accepted: 'accepted', Refused: 'refused' } as const
 export type MessageDecision = ValueOf<typeof MessageDecision>

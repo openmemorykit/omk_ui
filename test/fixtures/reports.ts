@@ -1,5 +1,6 @@
 import { ContractErrorCode, OpenBlocker, ReplyKind } from '@openmemorykit/ui/contract'
 import { InputSource, Intent, Modality } from '../../src/protocol/intents'
+import { MessageSource } from '../../src/protocol/message-source'
 import { PromptState, UiMode } from '../../src/protocol/page-vocabulary'
 import { ReportKind } from '../../src/shared/report/report-kind'
 import { AskOutcome } from '../../src/shared/report/report-payloads'
@@ -14,7 +15,7 @@ export const PAYLOAD_SAMPLES = deepFrozen({
   [ReportKind.PageReloaded]: { readyCount: 2 },
   [ReportKind.StackChanged]: { appliedCommandSeq: 3, panels: ['whitelist:list'] },
   [ReportKind.FocusApplied]: { focus: false, cursor: false, keepInput: false, reason: 'closed' },
-  [ReportKind.ModalityChanged]: { modality: Modality.Gamepad },
+  [ReportKind.ModalityChanged]: { modality: Modality.Gamepad, walking: false },
   [ReportKind.BindingRead]: { radial: 'F1', interact: 'E', pushToTalk: 'N' },
   [ReportKind.CameraReplayed]: { context: 0, before: 1, expected: 4, actual: 4 },
   [ReportKind.LongPressView]: { context: 0, before: 1, actual: 1 },
@@ -35,6 +36,7 @@ export const PAYLOAD_SAMPLES = deepFrozen({
   [ReportKind.ConfirmAsked]: { askId: 3, outcome: AskOutcome.Confirmed },
   [ReportKind.DemoReply]: { owner: 'omk_ui_demo_whitelist', reply: ReplyKind.RadialSelected },
   [ReportKind.Intent]: { intent: Intent.Confirm, source: InputSource.Pad, seq: 7 },
+  [ReportKind.MessageOrigin]: { origin: 'nui://game', source: MessageSource.Parent, lost: 0 },
 }) satisfies Readonly<Record<ReportKind, object>>
 
 export interface SampleReport { readonly kind: ReportKind; readonly at: number; readonly data: object }

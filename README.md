@@ -4,7 +4,7 @@ The `omk_ui` FiveM resource of OMK, an open source FiveM suite written in TypeSc
 
 ## Status
 
-Version 0.4.1: it brings the corrections of milestone 5, a wheel reduced alone at low window height, and a lower cost at rest (both verified in game on 30/11 with `omk_access`). The client and server scripts are in the repository, with the pure logic of the three sides (protocol, shared code, domain of the page, the client and the server), the page (Vue 3, built for the Chromium 103 of FiveM) and their tests. The kit was verified in game on a development server (artifact 38435), and the Lua SDK with the examples on 29/11: see the limits below. The TypeScript SDK (`@openmemorykit/ui/sdk`, `createUiClient()`) drives the kit from a TypeScript resource. The Lua SDK (`@omk_ui/lib/client.lua`, see "Lua SDK" below) does the same from a Lua resource. The demos of the `omk_ui demo` command show what the kit does.
+Version 0.5.0: it adds walking with a gamepad while a panel is open (see "In game"). It keeps the corrections of milestone 5, a wheel reduced alone at low window height, and a lower cost at rest (both verified in game on 30/11 with `omk_access`). The client and server scripts are in the repository, with the pure logic of the three sides (protocol, shared code, domain of the page, the client and the server), the page (Vue 3, built for the Chromium 103 of FiveM) and their tests. The kit was verified in game on a development server (artifact 38435), and the Lua SDK with the examples on 29/11: see the limits below. The TypeScript SDK (`@openmemorykit/ui/sdk`, `createUiClient()`) drives the kit from a TypeScript resource. The Lua SDK (`@omk_ui/lib/client.lua`, see "Lua SDK" below) does the same from a Lua resource. The demos of the `omk_ui demo` command show what the kit does.
 
 ## Server installation
 
@@ -25,7 +25,7 @@ To build the archive yourself, run `npm run release` in Docker: it runs `check`,
 
 The default key of the radial menu is F1. It is a key mapping: each player can change it in the key settings of GTA. The default only applies to players who never had the command (`+omk_ui_radial`): a later change of the default key does not move the key of existing players.
 
-On a gamepad, the radial opens by holding View (control 0). The kit reads this control directly; it is not a key mapping, so it cannot be reassigned in FiveM. The hold lasts `input.padHoldMs` (300 ms by default). View and Back are two different controls for the game (0 and 244): the kit reads only View. Whether they are the same physical button depends on the pad; the View and Back behaviour was verified in game. A View press right after keyboard use is confirmed one frame later, when the pad is read and View is still held.
+On a gamepad, the radial opens by holding View (control 0). The kit reads this control directly; it is not a key mapping, so it cannot be reassigned in FiveM. The hold lasts `input.padHoldMs` (300 ms by default). View and Back are two different controls for the game (0 and 244): the kit reads only View. Whether they are the same physical button depends on the pad; in game, on the pad of the first session, holding Back right after keyboard use opened the wheel; other pads were not tried. A View press right after keyboard use is confirmed one frame later, when the pad is read and View is still held.
 
 Conflicts with other resources:
 
@@ -36,11 +36,18 @@ Conflicts with other resources:
 
 Voice (provisional limit). While the kit has the focus, a keyboard push-to-talk bound by a command (pma-voice and similar) does not fire. The test of the game's own push-to-talk was inconclusive, so by default the kit keeps it blocked (`omk_ui_ptt blocked`). The convar `omk_ui_ptt` is for development: `setr omk_ui_ptt reenabled` re-enables it, to try the voice. The first session in game could not judge the voice: a second player is needed to hear it. The limit stays in place until the session that judges it.
 
+Walking with a panel open (gamepad only). While a panel is open, a player on a gamepad can walk: the left stick moves the character, the right stick turns the camera, and the d-pad navigates the panel. The legend then shows "Walk" and the d-pad instead of the stick. The kit blocks, button by button, the game actions of the buttons the page reads (sprint, jump, enter a vehicle, reload, phone and so on) and leaves both sticks to the game.
+
+- With the keyboard and mouse, the panel stays still, as before. Walking there would need `keepInput` on, and the keys bound by every resource would then fire while the panel is open. The kit never turns `keepInput` on.
+- On foot only: not in a vehicle, in the water, falling or with a parachute, ragdolled or dead. Walking only applies with a panel open: not in the radial menu, not on the waiting screen. Not while a text entry is open or the game is paused. Outside these cases the kit behaves as in 0.4.x.
+- On by default. `setr omk_ui_walk off` turns it off (`on` or `off`; any other value counts as `on`, with one line in the console).
+- Seen in game on a preversion (02/12): with a panel open on a gamepad, the character advances at the left stick. The effect of each button is still to be judged in a session.
+
 ## Configuration
 
 Settings are in `config.lua`, read at start by both scripts. An invalid value falls back to its default, with a warning in the console.
 
-- `theme`: `accent` (`#RRGGBB`), `side` (`left`, `right`), `scale` (0.9 to 1.1), `font` (`sofiaSansSemiCondensed`, `archivoNarrow`), `logo` (a png or webp file name in `branding/`, 256 x 256 at most), `monogram` (1 or 2 characters, shown without a logo)
+- `theme`: `accent` (`#RRGGBB`), `side` (`left`, `right`), `scale` (0.9 to 1.1), `font` (`sofiaSansSemiCondensed`, `archivoNarrow`), `logo` (a png or webp file name in `branding/`, 256 x 256 at most, checked once the image is loaded: a larger one is not shown), `monogram` (1 or 2 characters, shown without a logo)
 - `input`: `padHoldMs` (200 to 800), `padHoldGesture` (`true`, `false`), `vehicleSpeedLimit` (0 to 200 km/h, drivers only; the opening is refused above it), `cameraSkippedModes` (a list among 0, 1, 2 and 4)
 - `trace.onStart`: turns the trace on for everybody at the start, and for each player who joins later, as soon as his client announces itself to the server (see Console commands). `ask` turns the trace on for the targeted player if everyone is traced
 
@@ -48,6 +55,7 @@ Convars, in `server.cfg`:
 
 - `setr omk_ui_locale fr`: language of the page and of the console (`fr` or `en`; `en` if the language does not exist). Without the convar, the server console is in French, while the page and the key labels are in English: set it if you want both in the same language.
 - `setr omk_ui_ptt blocked|reenabled`: development, see Voice. `blocked` by default.
+- `setr omk_ui_walk on|off`: walking with the gamepad while a panel is open, see Walking with a panel open. `on` by default.
 
 Languages: to add one, drop `locales/<code>.json` next to `fr.json` and `en.json`. To change a few texts, put them in `locales/overrides/<code>.json`: they are merged over the language file. Keep `locales/overrides/` when you update.
 
@@ -135,7 +143,7 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 - scripts: `dist/client.js` 141 Ko and `dist/server.js` 76 Ko at most (the size measured on 29/11 plus 20 %)
 - no file containing `data-omk-preview` (the preview code never ships), no file of `assets/` containing `~standard` (valibot is not in the delivered page)
 
-Measured on the 0.4.1 build: page JS 167.0 / 170 Ko, page JS gzip 58.9 / 60 Ko, `dist/client.js` 120.0 / 141 Ko, `dist/server.js` 64.0 / 76 Ko.
+Measured on the 0.5.0 build: page JS 166.5 / 170 Ko, page JS gzip 58.7 / 60 Ko, `dist/client.js` 126.0 / 141 Ko, `dist/server.js` 64.5 / 76 Ko.
 
 `node tools/css-guard.mjs omk_ui/web/assets` rejects what Chromium 103 lacks (`:has(`, `color-mix(`, `@container`, `dvh`/`svh`/`lvh`, lone `translate`/`rotate`/`scale`, trigonometric functions, `linear(`, `oklch(`/`oklab(`, `@starting-style`, `:modal`, native nesting, `text-wrap: balance`) and what the visual rule forbids (`backdrop-filter`, `blur(`, gradients).
 
@@ -159,8 +167,8 @@ The same Docker command with `node tools/capture-aim.mjs` (`npm run capture:aim`
 
 ## Dependencies on other OMK repositories
 
-- `omk-core`, pinned to the `v0.2.0` tag (`@openmemorykit/core`).
-- `omk-ui-sdk`, pinned to the `v0.3.1` tag (`@openmemorykit/ui`).
+- `omk-core`, pinned to the `v0.4.0` tag (`@openmemorykit/core`).
+- `omk-ui-sdk`, pinned to the `v0.4.0` tag (`@openmemorykit/ui`).
 
 ## License
 
@@ -174,7 +182,7 @@ La ressource FiveM `omk_ui` d'OMK, une suite FiveM open source écrite en TypeSc
 
 ## État
 
-Version 0.4.1 : elle apporte les corrections du jalon 5, une roue réduite seule en faible hauteur et un coût moindre au repos (les deux vérifiés en jeu le 30/11 avec `omk_access`). Les scripts client et serveur sont dans le dépôt, avec la logique pure des trois côtés (protocole, code partagé, domaine de la page, du client et du serveur), la page (Vue 3, construite pour le Chromium 103 de FiveM) et leurs tests. Le kit a été vérifié en jeu sur un serveur de développement (artifact 38435), puis le SDK Lua et les exemples le 29/11 : voir les limites plus bas. Le SDK TypeScript (`@openmemorykit/ui/sdk`, `createUiClient()`) pilote le kit depuis une ressource TypeScript. Le SDK Lua (`@omk_ui/lib/client.lua`, voir « SDK Lua » plus bas) fait de même depuis une ressource Lua. Les démos de la commande `omk_ui demo` montrent ce que fait le kit.
+Version 0.5.0 : elle ajoute la marche à la manette avec un panneau ouvert (voir « En jeu »). Elle garde les corrections du jalon 5, une roue réduite seule en faible hauteur et un coût moindre au repos (les deux vérifiés en jeu le 30/11 avec `omk_access`). Les scripts client et serveur sont dans le dépôt, avec la logique pure des trois côtés (protocole, code partagé, domaine de la page, du client et du serveur), la page (Vue 3, construite pour le Chromium 103 de FiveM) et leurs tests. Le kit a été vérifié en jeu sur un serveur de développement (artifact 38435), puis le SDK Lua et les exemples le 29/11 : voir les limites plus bas. Le SDK TypeScript (`@openmemorykit/ui/sdk`, `createUiClient()`) pilote le kit depuis une ressource TypeScript. Le SDK Lua (`@omk_ui/lib/client.lua`, voir « SDK Lua » plus bas) fait de même depuis une ressource Lua. Les démos de la commande `omk_ui demo` montrent ce que fait le kit.
 
 ## Installation sur un serveur
 
@@ -195,7 +203,7 @@ Pour construire l'archive toi-même, lance `npm run release` dans Docker : il la
 
 La touche par défaut du menu radial est F1. C'est une liaison de touche : chaque joueur peut la changer dans les réglages de touches de GTA. La valeur par défaut ne s'applique qu'aux joueurs qui n'ont encore jamais eu la commande (`+omk_ui_radial`) : un changement ultérieur de la touche par défaut ne déplace pas la touche des joueurs existants.
 
-À la manette, le radial s'ouvre en maintenant View (contrôle 0). Le kit lit ce contrôle directement ; ce n'est pas une liaison de touche, donc elle ne se réassigne pas dans FiveM. Le maintien dure `input.padHoldMs` (300 ms par défaut). View et Back sont deux contrôles différents pour le jeu (0 et 244) : le kit ne lit que View. Qu'ils soient ou non le même bouton physique dépend de la manette ; le comportement de View et de Back a été vérifié en jeu. Un appui sur View juste après le clavier est confirmé une frame plus tard, quand la manette est lue et View encore tenu.
+À la manette, le radial s'ouvre en maintenant View (contrôle 0). Le kit lit ce contrôle directement ; ce n'est pas une liaison de touche, donc elle ne se réassigne pas dans FiveM. Le maintien dure `input.padHoldMs` (300 ms par défaut). View et Back sont deux contrôles différents pour le jeu (0 et 244) : le kit ne lit que View. Qu'ils soient ou non le même bouton physique dépend de la manette ; en jeu, sur la manette de la première session, maintenir Back juste après le clavier a ouvert la roue ; les autres manettes n'ont pas été essayées. Un appui sur View juste après le clavier est confirmé une frame plus tard, quand la manette est lue et View encore tenu.
 
 Conflits avec d'autres ressources :
 
@@ -206,11 +214,18 @@ Conflits avec d'autres ressources :
 
 Voix (limite provisoire). Tant que le kit a le focus, un push-to-talk au clavier lié par une commande (pma-voice et semblables) ne part pas. L'essai du push-to-talk du jeu lui-même n'a pas été concluant : par défaut, le kit le garde bloqué (`omk_ui_ptt blocked`). La convar `omk_ui_ptt` sert au développement : `setr omk_ui_ptt reenabled` le réactive, pour essayer la voix. La première session en jeu n'a pas pu juger la voix : il faut un second joueur pour l'entendre. La limite reste en place jusqu'à la session qui la jugera.
 
+Marche avec un panneau ouvert (manette seulement). Tant qu'un panneau est ouvert, un joueur à la manette peut marcher : le stick gauche déplace le personnage, le stick droit tourne la caméra et la croix navigue dans le panneau. La légende montre alors « Marcher » et la croix à la place du stick. Le kit bloque, bouton par bouton, les actions de jeu des boutons que la page lit (sprint, saut, entrer dans un véhicule, recharger, téléphone, etc.) et laisse les deux sticks au jeu.
+
+- Au clavier et à la souris, le panneau reste immobile, comme avant. Marcher demanderait `keepInput` à `true`, et les touches liées de toutes les ressources partiraient alors pendant que le panneau est ouvert. Le kit ne met jamais `keepInput` à `true`.
+- À pied seulement : ni en véhicule, ni dans l'eau, ni en chute ou en parachute, ni au sol (ragdoll), ni mort. La marche ne vaut qu'avec un panneau ouvert : ni avec le menu radial, ni sur l'écran d'attente. Pas pendant une saisie de texte ni quand le jeu est en pause. Hors de ces cas, le kit se comporte comme en 0.4.x.
+- Active par défaut. `setr omk_ui_walk off` la coupe (`on` ou `off` ; toute autre valeur compte comme `on`, avec une ligne dans la console).
+- Vu en jeu sur une préversion (02/12) : panneau ouvert à la manette, le personnage avance au stick gauche. L'effet de chaque bouton reste à juger en session.
+
 ## Configuration
 
 Les réglages sont dans `config.lua`, lu au démarrage par les deux scripts. Une valeur invalide revient à sa valeur par défaut, avec un avertissement dans la console.
 
-- `theme` : `accent` (`#RRGGBB`), `side` (`left`, `right`), `scale` (0,9 à 1,1), `font` (`sofiaSansSemiCondensed`, `archivoNarrow`), `logo` (un nom de fichier png ou webp dans `branding/`, 256 x 256 au plus), `monogram` (1 ou 2 caractères, affiché sans logo)
+- `theme` : `accent` (`#RRGGBB`), `side` (`left`, `right`), `scale` (0,9 à 1,1), `font` (`sofiaSansSemiCondensed`, `archivoNarrow`), `logo` (un nom de fichier png ou webp dans `branding/`, 256 x 256 au plus, contrôlée une fois l'image chargée : une image plus grande n'est pas affichée), `monogram` (1 ou 2 caractères, affiché sans logo)
 - `input` : `padHoldMs` (200 à 800), `padHoldGesture` (`true`, `false`), `vehicleSpeedLimit` (0 à 200 km/h, conducteurs seulement ; l'ouverture est refusée au-delà), `cameraSkippedModes` (une liste parmi 0, 1, 2 et 4)
 - `trace.onStart` : active le journal de tout le monde au démarrage, et de chaque joueur qui arrive ensuite dès que son client s'annonce au serveur (voir Commandes console). `ask` active le journal du joueur visé si tout le monde est tracé
 
@@ -218,6 +233,7 @@ Convars, dans `server.cfg` :
 
 - `setr omk_ui_locale fr` : langue de la page et de la console (`fr` ou `en` ; `en` si la langue n'existe pas). Sans la convar, la console du serveur est en français, alors que la page et les libellés de touches sont en anglais : pose-la si tu veux la même langue partout.
 - `setr omk_ui_ptt blocked|reenabled` : développement, voir Voix. `blocked` par défaut.
+- `setr omk_ui_walk on|off` : marche à la manette avec un panneau ouvert, voir Marche avec un panneau ouvert. `on` par défaut.
 
 Langues : pour en ajouter une, dépose `locales/<code>.json` à côté de `fr.json` et `en.json`. Pour changer quelques textes, mets-les dans `locales/overrides/<code>.json` : ils sont fusionnés par-dessus le fichier de langue. Conserve `locales/overrides/` à chaque mise à jour.
 
@@ -305,7 +321,7 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 - scripts : `dist/client.js` 141 Ko et `dist/server.js` 76 Ko au plus (la taille mesurée le 29/11 plus 20 %)
 - aucun fichier contenant `data-omk-preview` (le code d'aperçu n'est jamais livré), aucun fichier de `assets/` contenant `~standard` (valibot n'est pas dans la page livrée)
 
-Relevé du build 0.4.1 : JS de la page 167,0 / 170 Ko, JS de la page gzip 58,9 / 60 Ko, `dist/client.js` 120,0 / 141 Ko, `dist/server.js` 64,0 / 76 Ko.
+Relevé du build 0.5.0 : JS de la page 166,5 / 170 Ko, JS de la page gzip 58,7 / 60 Ko, `dist/client.js` 126,0 / 141 Ko, `dist/server.js` 64,5 / 76 Ko.
 
 `node tools/css-guard.mjs omk_ui/web/assets` refuse ce qui manque à Chromium 103 (`:has(`, `color-mix(`, `@container`, `dvh`/`svh`/`lvh`, `translate`/`rotate`/`scale` seuls, fonctions trigonométriques, `linear(`, `oklch(`/`oklab(`, `@starting-style`, `:modal`, imbrication native, `text-wrap: balance`) et ce que la règle visuelle interdit (`backdrop-filter`, `blur(`, dégradés).
 
@@ -329,8 +345,8 @@ La même commande Docker avec `node tools/capture-aim.mjs` (`npm run capture:aim
 
 ## Dépendances vers les autres dépôts OMK
 
-- `omk-core`, figé sur l'étiquette `v0.2.0` (`@openmemorykit/core`).
-- `omk-ui-sdk`, figé sur l'étiquette `v0.3.1` (`@openmemorykit/ui`).
+- `omk-core`, figé sur l'étiquette `v0.4.0` (`@openmemorykit/core`).
+- `omk-ui-sdk`, figé sur l'étiquette `v0.4.0` (`@openmemorykit/ui`).
 
 ## Licence
 

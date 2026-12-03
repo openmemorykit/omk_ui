@@ -1,5 +1,4 @@
 import type { FromPageMessage } from '../../../protocol/from-page'
-import { SLICE_START } from '../../application/page-errors'
 
 export interface PendingErrors {
   readonly add: (message: FromPageMessage) => boolean
@@ -14,6 +13,6 @@ export function createPendingErrors(post: (message: FromPageMessage) => void, ca
       pending.push(message)
       return true
     },
-    flush: () => pending.splice(SLICE_START).forEach(post),
+    flush: () => pending.splice(0).forEach(post),
   }
 }

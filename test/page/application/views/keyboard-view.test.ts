@@ -112,7 +112,8 @@ describe('keyboardView focus and shift', () => {
 
 describe('keyboardView text field', () => {
   it('renders the whole value with the cursor at its end', () => {
-    expect(view({ value: TWELVE })).toMatchObject({ itemId: 'identifier', value: TWELVE, cursor: TWELVE.length })
+    expect(view({ value: TWELVE })).toMatchObject({ itemId: 'identifier', value: TWELVE, length: TWELVE.length })
+    expect(view({ value: TWELVE })).not.toHaveProperty('cursor')
   })
 
   it('shows the counter', () => {

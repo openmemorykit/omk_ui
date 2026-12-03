@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createSerializationFake, EmptyTableShape } from '@openmemorykit/core/testing'
 import { CONFIRMS_PER_OWNER, ContractErrorCode, MAX_REPORTED_ERRORS, OpenBlocker, STACK_MAX_DEPTH } from '@openmemorykit/ui/contract'
 import { PAGE_ERROR_STACK_MAX_BYTES } from '../../../src/protocol/from-page'
+import { MESSAGE_ORIGIN_MAX_LENGTH, MessageSource } from '../../../src/protocol/message-source'
 import { safeParseReportEnvelope } from '../../../src/shared/report/report-envelope'
 import { ReportKind } from '../../../src/shared/report/report-kind'
 import { AskOutcome, SNAPSHOT_MAX_OWNERS } from '../../../src/shared/report/report-payloads'
@@ -81,6 +82,12 @@ describe('report payloads: fields', () => {
     ['more owners than a snapshot lists', ReportKind.Snapshot, { owners: Array.from({ length: SNAPSHOT_MAX_OWNERS + 1 }, () => OWNER_USAGE) }],
     ['an owner over its confirm quota', ReportKind.Snapshot, { owners: [{ ...OWNER_USAGE, confirms: CONFIRMS_PER_OWNER + 1 }] }],
     ['an owner usage with an unknown key', ReportKind.Snapshot, { owners: [{ ...OWNER_USAGE, extra: 1 }] }],
+    ['a message origin longer than its bound', ReportKind.MessageOrigin, { origin: PADDING.repeat(MESSAGE_ORIGIN_MAX_LENGTH + 1) }],
+    ['an empty message origin', ReportKind.MessageOrigin, { origin: '' }],
+    ['a message origin that is not text', ReportKind.MessageOrigin, { origin: 1 }],
+    ['a message source outside the vocabulary', ReportKind.MessageOrigin, { source: UNKNOWN_VALUE }],
+    ['a negative count of lost origin entries', ReportKind.MessageOrigin, { lost: -1 }],
+    ['a fractional count of lost origin entries', ReportKind.MessageOrigin, { lost: FRACTION }],
   ])('refuses %s', (_name, kind, change) => {
     expect(accepts(kind, withData(kind, change))).toBe(false)
   })
@@ -100,6 +107,10 @@ describe('report payloads: fields', () => {
   it('refuses an oversized page error stack with the byte message of valibot', () => {
     const result = safeParseReportEnvelope({ kind: ReportKind.PageError, at: REPORT_AT, data: withData(ReportKind.PageError, { stack: PADDING.repeat(PAGE_ERROR_STACK_MAX_BYTES + 1) }) })
     expect(result.issues?.map((issue) => issue.message)).toStrictEqual([`Invalid bytes: Expected <=${PAGE_ERROR_STACK_MAX_BYTES} but received ${PAGE_ERROR_STACK_MAX_BYTES + 1}`])
+  })
+
+  it.each(Object.values(MessageSource))('accepts a message origin of exactly its bound, from the source %s', (source) => {
+    expect(accepts(ReportKind.MessageOrigin, { origin: PADDING.repeat(MESSAGE_ORIGIN_MAX_LENGTH), source, lost: 0 })).toBe(true)
   })
 
   it('accepts an opening refusal with the count of the identical ones that followed', () => {

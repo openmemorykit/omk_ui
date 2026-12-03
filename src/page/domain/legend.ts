@@ -17,6 +17,7 @@ export const LegendAction = {
   Submit: 'submit',
   Choose: 'choose',
   Answer: 'answer',
+  Walk: 'walk',
 } as const
 
 export const LegendContextKind = { Radial: 'radial', List: 'list', Keyboard: 'keyboard', Confirm: 'confirm' } as const
@@ -112,6 +113,12 @@ function listEntries(context: LegendContext): readonly LegendEntry[] {
     default:
       return [NAVIGATE, BACK_OR_CLOSE_ALL]
   }
+}
+
+const WALK = entry(LegendAction.Walk, [], [PadGlyph.LeftStick])
+
+export function withWalking(entries: readonly LegendEntry[], walking: boolean): readonly LegendEntry[] {
+  return walking ? [WALK, ...entries] : entries
 }
 
 export function legendEntries(context: LegendContext): readonly LegendEntry[] {

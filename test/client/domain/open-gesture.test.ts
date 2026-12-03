@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  GestureDecision, GesturePhase, GestureSignal, IDLE_GESTURE, stepGesture,
+  GestureDecision, GesturePhase, GestureSignal, HELD_UNTIL_RELEASE, IDLE_GESTURE, stepGesture,
   type GestureInput, type GestureSettings, type GestureState,
 } from '../../../src/client/domain/open-gesture'
 import { Modality } from '../../../src/protocol/intents'
@@ -61,5 +61,13 @@ describe('stepGesture', () => {
     const snapshot = JSON.stringify([pressed, input, settings])
     stepGesture(pressed, input, settings)
     expect(JSON.stringify([pressed, input, settings])).toBe(snapshot)
+  })
+})
+
+describe('HELD_UNTIL_RELEASE', () => {
+  it('is a pad hold that only a release ends, and that never opens by itself', () => {
+    const frame = stepGesture(HELD_UNTIL_RELEASE, { signal: GestureSignal.Frame, at: START + LONG_HOLD_MS }, settings)
+    expect(frame).toMatchObject({ state: HELD_UNTIL_RELEASE, decision: GestureDecision.Ignore })
+    expect(stepGesture(HELD_UNTIL_RELEASE, { signal: GestureSignal.Release, at: START + LONG_HOLD_MS }, settings)).toMatchObject({ state: IDLE_GESTURE, decision: GestureDecision.Ignore })
   })
 })

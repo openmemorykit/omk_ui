@@ -1,5 +1,5 @@
 import { FromPage } from '../../protocol/from-page'
-import { ReportKind } from '../../shared/report/report-kind'
+import { PageTraceKind } from '../../shared/report/page-trace-kind'
 import { PageCommandType } from '../domain/page-commands'
 import { UiEffectType, type UiEffect } from '../domain/ui-effects'
 import { announcementKey, announcementUrgency } from './announcements'
@@ -29,7 +29,7 @@ function runEffect(ports: UiPorts, dispatch: Dispatch, effect: UiEffect, receive
     case UiEffectType.MeasurePaint: {
       const { panelId } = effect
       ports.paint.afterPaint((paintedAt) =>
-        ports.host.send({ type: FromPage.Trace, kind: ReportKind.PanelPainted, data: { panelId, durationMs: paintedAt - receivedAt } }),
+        ports.host.send({ type: FromPage.Trace, kind: PageTraceKind.PanelPainted, data: { panelId, durationMs: paintedAt - receivedAt } }),
       )
       return
     }
