@@ -59,9 +59,11 @@ export function receiveReady(context: UseCaseContext): void {
   if (isTooSoon(link, now)) return
   const readyCount = context.bookkeeping.read().readyCount + 1
   updateBookkeeping(context, { readyCount })
-  if (readyCount > FIRST_READY) traceLine(ports, store, { at: now, kind: ReportKind.PageReloaded, data: { readyCount } })
   closeLostPanelsThenBoot(context, freshToken(ports.random, readyCount), now)
-  if (readyCount > FIRST_READY) sendModalityAgain(context)
+  if (readyCount > FIRST_READY) {
+    traceLine(ports, store, { at: now, kind: ReportKind.PageReloaded, data: { readyCount } })
+    sendModalityAgain(context)
+  }
   if (readyCount === FIRST_READY) ports.events.emitReady()
 }
 
