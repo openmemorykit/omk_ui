@@ -4,7 +4,9 @@ import { randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BUDGETS, checkScriptSizes, checkSizes, collectFiles } from '../../tools/sizes.mjs'
+import { BUDGETS, checkScriptSizes, checkSizes, collectFiles, REPORT_VOCABULARY_MARKER } from '../../tools/sizes.mjs'
+import { PageTraceKind } from '../../src/shared/report/page-trace-kind'
+import { ReportKind } from '../../src/shared/report/report-kind'
 
 interface Entry { readonly path: string; readonly data: Buffer }
 
@@ -163,6 +165,16 @@ describe('tools/sizes', () => {
   it('refuses ~standard in assets', () => {
     const errors = errorsOf([...baseline(), text('assets/valibot.js', 'schema["~standard"]')])
     expect(errors.join('\n')).toContain('~standard')
+  })
+
+  it('refuses the whole report vocabulary in the page, found by a kind the page never traces (t3 M2)', () => {
+    const errors = errorsOf([...baseline(), text('assets/index-2.js', `{ConfigApplied:"${REPORT_VOCABULARY_MARKER}"}`)])
+    expect(errors).toEqual([`assets/index-2.js contains ${REPORT_VOCABULARY_MARKER} (the whole report vocabulary is in the delivered page)`])
+  })
+
+  it('looks for a kind of the report that the page does not trace', () => {
+    expect(REPORT_VOCABULARY_MARKER).toBe(ReportKind.ConfigApplied)
+    expect(Object.values(PageTraceKind)).not.toContain(REPORT_VOCABULARY_MARKER)
   })
 
   it('does not look for ~standard outside assets', () => {

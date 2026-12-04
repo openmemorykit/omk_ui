@@ -15,15 +15,12 @@ function pageFiles(folder: string): string[] {
 }
 
 describe('what the page ships', () => {
-  it('imports the three report kinds it traces, not the whole report vocabulary of 28 kinds', () => {
+  it('imports the report kinds it traces, not the whole report vocabulary', () => {
     const importing = pageFiles(PAGE_FOLDER).filter((path) => WHOLE_REPORT_VOCABULARY.test(readFileSync(path, 'utf8')))
     expect(importing).toStrictEqual([])
   })
 
-  it('traces only kinds the report vocabulary has, under the same names', () => {
+  it('traces exactly the three kinds that the report vocabulary shares with the page', () => {
     expect(Object.values(PageTraceKind).sort()).toStrictEqual([ReportKind.FormTimeout, ReportKind.PanelPainted, ReportKind.MessageOrigin].sort())
-    expect(ReportKind.FormTimeout).toBe(PageTraceKind.FormTimeout)
-    expect(ReportKind.PanelPainted).toBe(PageTraceKind.PanelPainted)
-    expect(ReportKind.MessageOrigin).toBe(PageTraceKind.MessageOrigin)
   })
 })

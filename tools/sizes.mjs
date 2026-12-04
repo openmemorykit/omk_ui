@@ -28,6 +28,7 @@ const SCRIPT_CAPS = [
 const SCRIPTS_FOLDER = 'dist'
 const PREVIEW_MARKER = 'data-omk-preview'
 const VALIBOT_MARKER = '~standard'
+export const REPORT_VOCABULARY_MARKER = 'configApplied'
 const ASSETS = 'assets/'
 const FONTS = 'fonts/'
 const FONT_FAMILY_SUFFIX = /-latin-.*$/
@@ -69,7 +70,8 @@ export function checkScriptSizes(files) {
 function leaks(files) {
   const preview = files.filter((file) => file.data.includes(PREVIEW_MARKER)).map((file) => `${file.path} contains ${PREVIEW_MARKER}`)
   const valibot = files.filter((file) => file.path.startsWith(ASSETS) && file.data.includes(VALIBOT_MARKER)).map((file) => `${file.path} contains ${VALIBOT_MARKER} (valibot in the delivered build)`)
-  return [...preview, ...valibot]
+  const vocabulary = files.filter((file) => file.path.startsWith(ASSETS) && file.data.includes(REPORT_VOCABULARY_MARKER)).map((file) => `${file.path} contains ${REPORT_VOCABULARY_MARKER} (the whole report vocabulary is in the delivered page)`)
+  return [...preview, ...valibot, ...vocabulary]
 }
 
 export function checkSizes(files) {
