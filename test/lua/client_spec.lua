@@ -245,6 +245,16 @@ describe('OmkUi with a kit', function()
       assert.same({ 'select ' .. string.rep('a', 64) }, events)
     end)
 
+    it('names a text that is not valid UTF-8 as a wrong type, not as too long, in the printed line', function()
+      OmkUi.openForm(form_panel(), { onSubmit = function() return { outcome = 'accepted' } end })
+      world:reply({ kind = 'formSubmitted', panelId = 'notes.add', submissionId = 1, values = { title = 'a\255b' } })
+      world:run_threads()
+      assert.equal('[omk_ui sdk] invalidReply: values: wrongType', world.lines[1])
+      world:reply({ kind = 'formSubmitted', panelId = 'notes.add', submissionId = 2, values = { title = string.rep('a', 1001) } })
+      world:run_threads()
+      assert.equal('[omk_ui sdk] invalidReply: values: tooLong', world.lines[2])
+    end)
+
     it('refuses a formSubmitted of 1001 values and never calls onSubmit', function()
       local submitted = false
       OmkUi.openForm(form_panel(), { onSubmit = function() submitted = true return { outcome = 'accepted' } end })

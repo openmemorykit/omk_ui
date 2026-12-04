@@ -432,7 +432,8 @@ local function textReader(maxLength)
     if type(value) ~= LuaType.String then return nil, ContractErrorCode.WrongType end
     if #value > maxLength * UTF8_MAX_BYTES then return nil, ContractErrorCode.TooLong end
     local length = utf8.len(value)
-    if length == nil or length > maxLength then return nil, ContractErrorCode.TooLong end
+    if length == nil then return nil, ContractErrorCode.WrongType end
+    if length > maxLength then return nil, ContractErrorCode.TooLong end
     return value
   end
 end
