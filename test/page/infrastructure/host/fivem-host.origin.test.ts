@@ -3,7 +3,7 @@ import { HostWarning, PENDING_PAGE_ERRORS_MAX, SESSION_TOKEN_KEY } from '../../.
 import { UNREADABLE_ORIGIN } from '../../../../src/page/infrastructure/host/message-origin'
 import { ORIGIN_JOURNAL_MAX, ORIGIN_PENDING_MAX } from '../../../../src/page/infrastructure/host/origin-journal'
 import { FromPage, type FromPageMessage } from '../../../../src/protocol/from-page'
-import { MESSAGE_ORIGIN_MAX_LENGTH, MessageSource } from '../../../../src/protocol/message-source'
+import { MESSAGE_ORIGIN_MAX_LENGTH, MessageSource } from '../../../../src/protocol/message-origin-vocabulary'
 import { OriginCountField, PAGE_ORIGINS_FIELD } from '../../../../src/protocol/origin-counts'
 import { ToPage } from '../../../../src/protocol/to-page'
 import { PageTraceKind } from '../../../../src/shared/report/page-trace-kind'
@@ -157,7 +157,7 @@ describe('journal of the origin of the incoming messages: bounds', () => {
     arriveFromOrigins('early', ORIGIN_PENDING_MAX + EXTRA_ORIGINS)
     const warned = harness.warnings.filter((line) => line.includes(HostWarning.OriginPendingDropped))
     expect(warned).toHaveLength(1)
-    expect(warned[0]).toContain(`queue of ${String(ORIGIN_PENDING_MAX)} origin lines is full`)
+    expect(warned[0]).toContain(`queue of ${String(ORIGIN_PENDING_MAX)} origin entries is full`)
   })
 
   it('still reads the message when the journal throws', () => {

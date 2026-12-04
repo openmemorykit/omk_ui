@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 const SOURCE_FOLDER = 'src'
 const PAGE_FOLDER = 'src/page'
 const MESSAGE_READING_DECLARATION = /^(export )?function (readMessage|createMessageHandler)\b/m
+const MESSAGE_ORIGIN_BOUND_DECLARATION = /^export const MESSAGE_ORIGIN_MAX_LENGTH = /m
 const SLICE_START_DECLARATION = /^(export )?const (SLICE_)?START = 0$/m
 const SLICE_START_USE = /\bSLICE_START\b/
 const REPORT_LIMIT_LITERALS = /\b(2048|8192)\b/
@@ -48,6 +49,10 @@ describe('definitions that live in one place', () => {
 
   it('writes the reading of the messages of the page once, in message-handler.ts and not in the host (t3 M3)', () => {
     expect(filesMatching(MESSAGE_READING_DECLARATION)).toStrictEqual(['src/page/infrastructure/host/message-handler.ts'])
+  })
+
+  it('writes the bound of a message origin once, in the file that names the vocabulary of origins (t14 Nit 1)', () => {
+    expect(filesMatching(MESSAGE_ORIGIN_BOUND_DECLARATION)).toStrictEqual(['src/protocol/message-origin-vocabulary.ts'])
   })
 
   it('lists the reserved object keys once, in reserved-keys.ts', () => {

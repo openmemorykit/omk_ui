@@ -1,6 +1,6 @@
 import { ContractErrorCode, OpenBlocker, ReplyKind } from '@openmemorykit/ui/contract'
 import { InputSource, Intent, Modality } from '../../src/protocol/intents'
-import { MessageSource } from '../../src/protocol/message-source'
+import { MessageSource } from '../../src/protocol/message-origin-vocabulary'
 import { PromptState, UiMode } from '../../src/protocol/page-vocabulary'
 import { ReportKind } from '../../src/shared/report/report-kind'
 import { AskOutcome } from '../../src/shared/report/report-payloads'

@@ -3,7 +3,7 @@ import { SESSION_TOKEN_FIELD } from '../../../src/client/application/page-token'
 import { receivePageTrace } from '../../../src/client/application/receive-page-trace'
 import { ONE_LINE_PER_MINUTE_MS } from '../../../src/client/application/trace'
 import { FromPage } from '../../../src/protocol/from-page'
-import { MESSAGE_ORIGIN_MAX_LENGTH, MessageSource } from '../../../src/protocol/message-source'
+import { MESSAGE_ORIGIN_MAX_LENGTH, MessageSource } from '../../../src/protocol/message-origin-vocabulary'
 import { ReportKind } from '../../../src/shared/report/report-kind'
 import { createReadyHarness, tracedOfKind, withToken } from './use-case-harness'
 
