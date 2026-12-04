@@ -1,5 +1,5 @@
 import { CloseReason, KitExport, NOTIFICATION_QUEUE_LENGTH, NOTIFICATIONS_PER_SECOND, ReplyKind } from '@openmemorykit/ui/contract'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { handleContractCall } from '../../../src/client/application/contract-call'
 import { DEFAULT_GLYPH_SET } from '../../../src/client/application/boot-message'
 import { FALLBACK_LOCALE, LOCALE_CONVAR } from '../../../src/client/application/requested-locale'
@@ -164,6 +164,15 @@ describe('session token', () => {
   it('logs each Ready after the first one', () => {
     const harness = createReadyHarness()
     reloadAfter(harness, READY_INTERVAL_MS)
+    expect(tracedOfKind(harness, ReportKind.PageReloaded).map((line) => line.data)).toStrictEqual([{ readyCount: 2 }])
+  })
+
+  it('traces the reload before sending the Boot, so that a Boot that throws leaves the line (fin-ui-ex M1)', () => {
+    const harness = createReadyHarness()
+    vi.spyOn(harness.ports.nui, 'sendBoot').mockImplementation(() => {
+      throw new Error('the page is gone')
+    })
+    expect(() => reloadAfter(harness, READY_INTERVAL_MS)).toThrow('the page is gone')
     expect(tracedOfKind(harness, ReportKind.PageReloaded).map((line) => line.data)).toStrictEqual([{ readyCount: 2 }])
   })
 
