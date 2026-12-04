@@ -6,6 +6,7 @@ import { pumpFrame } from '../../../src/client/application/pump-inputs'
 import { WALK_CONVAR } from '../../../src/client/application/walk-convar'
 import { ControlGroup, PUSH_TO_TALK_CONTROL, PushToTalkPolicy, WalkPolicy } from '../../../src/client/domain/focus-policy'
 import { PadControl, primePadSnapshot } from '../../../src/client/domain/pad-snapshot'
+import { WALK_OPEN_CONTROLS } from '../../../src/client/domain/walk-controls'
 import { Intent, Modality } from '../../../src/protocol/intents'
 import { UiMode } from '../../../src/protocol/page-vocabulary'
 import { ToPage } from '../../../src/protocol/to-page'
@@ -17,7 +18,9 @@ import { expectKeepInputNeverTurnedOn, linesOf, storeWith, watchedPorts } from '
 
 const NOW = 2000
 const SPRINT = { group: ControlGroup.Main, control: 21 }
-const MOVE_UP_DOWN = 31
+const MOVE_UP_DOWN = { group: ControlGroup.Main, control: 31 }
+const STICKS_ON_MAIN_GROUP = WALK_OPEN_CONTROLS.map((control) => ({ group: ControlGroup.Main, control }))
+const PUSH_TO_TALK = { group: ControlGroup.Main, control: PUSH_TO_TALK_CONTROL }
 const TWO_FRAMES = 2
 const STICK_DIRECTIONS = [{ x: 0, y: 1 }, { x: 1, y: 0 }, { x: 0, y: -1 }, { x: -1, y: 0 }, { x: 0.9, y: 0.9 }, { x: 0, y: 0 }]
 const STICK_DOWN = { x: 0, y: 1 }
@@ -33,14 +36,15 @@ function padPorts(): ClientPortsFake {
 const panelsOnPad = (): ReturnType<typeof storeWith> => storeWith({ mode: UiMode.Panels, modality: Modality.Gamepad, pad: primePadSnapshot(NEUTRAL_PAD) })
 
 describe('pumpFrame in walk mode', () => {
-  it('walks by default: the controls stay enabled, the buttons of the pad are blocked one by one, the convar is read once per frame', () => {
+  it('walks by default: every control is blocked, the two sticks re-enabled, the convar is read once per frame', () => {
     const ports = padPorts()
     const store = panelsOnPad()
     pumpFrame(ports, store, INPUT_DEFAULTS)
     pumpFrame(ports, store, INPUT_DEFAULTS)
-    expect(ports.controls.allDisabledThisFrame).toBe(false)
-    expect(ports.controls.disabledThisFrame).toContainEqual(SPRINT)
-    expect(ports.controls.disabledThisFrame.map(({ control }) => control)).not.toContain(MOVE_UP_DOWN)
+    expect(ports.controls.allDisabledThisFrame).toBe(true)
+    expect(ports.controls.enabledThisFrame).toContainEqual(MOVE_UP_DOWN)
+    expect(ports.controls.enabledThisFrame).not.toContainEqual(SPRINT)
+    expect(ports.controls.disabledThisFrame).not.toContainEqual(MOVE_UP_DOWN)
     expect(ports.controls.pauseMenuSuppressedThisFrame).toBe(true)
     expect(ports.convars.requested.filter((name) => name === WALK_CONVAR)).toHaveLength(TWO_FRAMES)
   })
@@ -50,6 +54,7 @@ describe('pumpFrame in walk mode', () => {
     ports.convars.set(WALK_CONVAR, WalkPolicy.Off)
     pumpFrame(ports, panelsOnPad(), INPUT_DEFAULTS)
     expect(ports.controls.allDisabledThisFrame).toBe(true)
+    expect(ports.controls.enabledThisFrame).toStrictEqual([])
   })
 
   it('blocks everything again off foot', () => {
@@ -57,13 +62,14 @@ describe('pumpFrame in walk mode', () => {
     ports.game.setSituation({ onFoot: false })
     pumpFrame(ports, panelsOnPad(), INPUT_DEFAULTS)
     expect(ports.controls.allDisabledThisFrame).toBe(true)
+    expect(ports.controls.enabledThisFrame).toStrictEqual([])
   })
 
   it('walks on an unknown convar value, the pump saying nothing about it', () => {
     const ports = padPorts()
     ports.convars.set(WALK_CONVAR, 'sideways')
     pumpFrame(ports, panelsOnPad(), INPUT_DEFAULTS)
-    expect(ports.controls.allDisabledThisFrame).toBe(false)
+    expect(ports.controls.enabledThisFrame).toStrictEqual(STICKS_ON_MAIN_GROUP)
     expect(ports.console.printed).toStrictEqual([])
   })
 
@@ -71,7 +77,14 @@ describe('pumpFrame in walk mode', () => {
     const ports = padPorts()
     ports.convars.set(PUSH_TO_TALK_CONVAR, PushToTalkPolicy.Reenabled)
     pumpFrame(ports, panelsOnPad(), INPUT_DEFAULTS)
-    expect(ports.controls.enabledThisFrame).toStrictEqual([{ group: ControlGroup.Main, control: PUSH_TO_TALK_CONTROL }])
+    expect(ports.controls.enabledThisFrame).toStrictEqual([...STICKS_ON_MAIN_GROUP, PUSH_TO_TALK])
+  })
+
+  it('blocks the voice while walking with the push-to-talk convar at its default', () => {
+    const ports = padPorts()
+    pumpFrame(ports, panelsOnPad(), INPUT_DEFAULTS)
+    expect(ports.controls.allDisabledThisFrame).toBe(true)
+    expect(ports.controls.enabledThisFrame).not.toContainEqual(PUSH_TO_TALK)
   })
 
   it('never selects nor activates anything with the left stick (the Show prompt case of R1)', () => {

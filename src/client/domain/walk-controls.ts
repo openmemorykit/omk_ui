@@ -52,3 +52,8 @@ export const WALK_BLOCKED_CONTROLS: Readonly<Record<PadButton, WalkButtonRow>> =
 })
 
 export const WALK_TABLED_CONTROLS: readonly number[] = Object.freeze([...new Set(Object.values(WALK_BLOCKED_CONTROLS).flatMap((buttonRow) => buttonRow.blocks))])
+
+const LEFT_STICK_ON_FOOT: Readonly<Record<string, number>> = Object.freeze({ moveLeftRight: 30, moveUpDown: 31, moveUpOnly: 32, moveDownOnly: 33, moveLeftOnly: 34, moveRightOnly: 35, moveLeft: 266, moveRight: 267, moveUp: 268, moveDown: 269 })
+const RIGHT_STICK_ON_FOOT: Readonly<Record<string, number>> = Object.freeze({ lookLeftRight: 1, lookUpDown: 2, lookUpOnly: 3, lookDownOnly: 4, lookLeftOnly: 5, lookRightOnly: 6, lookLeft: 270, lookRight: 271, lookUp: 272, lookDown: 273 })
+
+export const WALK_OPEN_CONTROLS: readonly number[] = Object.freeze([...Object.values(LEFT_STICK_ON_FOOT), ...Object.values(RIGHT_STICK_ON_FOOT)])

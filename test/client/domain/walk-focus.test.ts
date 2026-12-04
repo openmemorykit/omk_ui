@@ -2,19 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { Modality } from '../../../src/protocol/intents'
 import { UiMode } from '../../../src/protocol/page-vocabulary'
 import { ALWAYS_BLOCKED_CONTROLS, ControlGroup, decideFocus, PUSH_TO_TALK_CONTROL, PushToTalkPolicy, WalkPolicy, type FocusContext } from '../../../src/client/domain/focus-policy'
+import { WALK_OPEN_CONTROLS } from '../../../src/client/domain/walk-controls'
 import { WALKING } from './walk-helpers'
 
 const MILESTONE_5 = (context: FocusContext): ReturnType<typeof decideFocus> => decideFocus({ ...context, walk: WalkPolicy.Off })
+const PAUSE_AND_ESCAPE_ON_BOTH_GROUPS = ALWAYS_BLOCKED_CONTROLS.flatMap((control) => [ControlGroup.Main, ControlGroup.Frontend].map((group) => ({ group, control })))
+const STICKS_ON_MAIN_GROUP = WALK_OPEN_CONTROLS.map((control) => ({ group: ControlGroup.Main, control }))
+const PUSH_TO_TALK_ON_MAIN_GROUP = { group: ControlGroup.Main, control: PUSH_TO_TALK_CONTROL }
 
 describe('decideFocus in walk mode', () => {
-  it('leaves the controls enabled on a gamepad, in Panels, on foot, with walking on', () => {
-    expect(decideFocus(WALKING)).toMatchObject({ focus: true, cursor: false, keepInput: false, disableAllControls: false, enabled: [], suppressPauseMenu: true, walking: true })
+  it('blocks every control, then re-enables the two sticks on group 0, on a gamepad, in Panels, on foot, with walking on', () => {
+    expect(decideFocus(WALKING)).toStrictEqual({ focus: true, cursor: false, keepInput: false, disableAllControls: true, blocked: PAUSE_AND_ESCAPE_ON_BOTH_GROUPS, enabled: STICKS_ON_MAIN_GROUP, suppressPauseMenu: true, walking: true })
   })
 
-  it('still blocks the pause and escape controls on both groups', () => {
-    const blocked = decideFocus(WALKING).blocked
-    const expected = ALWAYS_BLOCKED_CONTROLS.flatMap((control) => [ControlGroup.Main, ControlGroup.Frontend].map((group) => ({ group, control })))
-    expect(blocked).toStrictEqual(expect.arrayContaining(expected))
+  it('blocks only the pause and escape controls one by one, on both groups', () => {
+    expect(decideFocus(WALKING).blocked).toStrictEqual(PAUSE_AND_ESCAPE_ON_BOTH_GROUPS)
   })
 
   it('blocks each control once per group', () => {
@@ -22,8 +24,12 @@ describe('decideFocus in walk mode', () => {
     expect(new Set(keys).size).toBe(keys.length)
   })
 
-  it('keeps the voice re-enabled when the push-to-talk convar says so', () => {
-    expect(decideFocus({ ...WALKING, pushToTalk: PushToTalkPolicy.Reenabled }).enabled).toStrictEqual([{ group: ControlGroup.Main, control: PUSH_TO_TALK_CONTROL }])
+  it('keeps the voice re-enabled, after the sticks, when the push-to-talk convar says so', () => {
+    expect(decideFocus({ ...WALKING, pushToTalk: PushToTalkPolicy.Reenabled }).enabled).toStrictEqual([...STICKS_ON_MAIN_GROUP, PUSH_TO_TALK_ON_MAIN_GROUP])
+  })
+
+  it('blocks the voice while walking when the push-to-talk convar says blocked', () => {
+    expect(decideFocus({ ...WALKING, pushToTalk: PushToTalkPolicy.Blocked }).enabled).not.toContainEqual(PUSH_TO_TALK_ON_MAIN_GROUP)
   })
 
   it.each<[string, Partial<FocusContext>]>([
