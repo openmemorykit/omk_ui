@@ -26,7 +26,7 @@ describe('tools/version', () => {
   })
 
   it('reports a mismatch', () => {
-    expect(checkVersions(manifest, '{"version":"0.2.0"}')).toContain('0.2.0')
+    expect(checkVersions(manifest, '{"version":"0.2.0"}')).toBe('omk_ui/fxmanifest.lua: version 0.1.0, package.json: version 0.2.0')
   })
 
   it('reports a missing manifest version', () => {
@@ -56,5 +56,12 @@ describe('tools/version', () => {
     expect(write.status).toBe(0)
     expect(readFileSync(join(root, 'omk_ui', 'fxmanifest.lua'), 'utf8')).toContain("version '0.2.0'")
     expect(spawnSync('node', [script], { cwd: root }).status).toBe(0)
+  })
+
+  it('says in English that the manifest has no version line to write', () => {
+    const root = workspace("name 'omk_ui'\n", '0.2.0')
+    const run = spawnSync('node', [script, '--write'], { cwd: root, encoding: 'utf8' })
+    expect(run.status).toBe(1)
+    expect(run.stderr).toBe('omk_ui/fxmanifest.lua: no version line\n')
   })
 })

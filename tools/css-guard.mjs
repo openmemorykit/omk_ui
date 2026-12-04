@@ -21,9 +21,9 @@ const RULES = [
   ['backdrop-filter', /backdrop-filter/],
   ['blur(', /blur\(/],
   ['drop-shadow(', /drop-shadow\(/],
-  ['unité dvh/svh/lvh', /\d(?:d|s|l)vh\b/],
+  ['dvh/svh/lvh unit', /\d(?:d|s|l)vh\b/],
   ['text-wrap: balance', /text-wrap\s*:\s*balance/],
-  ...LONE_PROPERTIES.map((name) => [`propriété ${name} seule`, new RegExp(String.raw`(?:^|[{;\s])${name}\s*:`)]),
+  ...LONE_PROPERTIES.map((name) => [`lone ${name} property`, new RegExp(String.raw`(?:^|[{;\s])${name}\s*:`)]),
   ...MATH_FUNCTIONS.map((name) => [`${name}(`, new RegExp(`${BOUNDARY}${name}\\(`)]),
   ['linear(', new RegExp(`${BOUNDARY}linear\\(`)],
   ['oklch(', /oklch\(/],
@@ -107,7 +107,7 @@ function hasNesting(css) {
 export function scanCss(css) {
   const stripped = stripCss(css)
   const findings = RULES.filter(([, pattern]) => pattern.test(stripped)).map(([name]) => name)
-  if (hasNesting(stripped)) findings.push('sélecteur imbriqué natif')
+  if (hasNesting(stripped)) findings.push('native nested selector')
   return findings
 }
 
@@ -115,7 +115,7 @@ function readCssNames(dir) {
   try {
     return readdirSync(dir).filter((name) => name.endsWith('.css'))
   } catch {
-    console.error(`Dossier illisible : ${dir}`)
+    console.error(`Unreadable folder: ${dir}`)
     return process.exit(1)
   }
 }
@@ -123,18 +123,18 @@ function readCssNames(dir) {
 function main(dir) {
   const names = readCssNames(dir)
   if (names.length === 0) {
-    console.error(`aucun fichier CSS dans ${dir} : la page en émet`)
+    console.error(`no CSS file in ${dir}: the page emits some`)
     process.exit(1)
   }
   let failed = false
   for (const name of names) {
     for (const finding of scanCss(readFileSync(join(dir, name), 'utf8'))) {
-      console.error(`${name} : ${finding}`)
+      console.error(`${name}: ${finding}`)
       failed = true
     }
   }
   if (failed) process.exit(1)
-  console.log(`${names.length} fichier(s) CSS sans motif interdit`)
+  console.log(`${names.length} CSS file(s) without a forbidden pattern`)
 }
 
 if (isMainModule(import.meta.url)) main(firstArgument())

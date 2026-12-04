@@ -14,7 +14,7 @@ export function manifestVersion(manifest) {
 export function checkVersions(manifest, packageJson) {
   const declared = manifestVersion(manifest)
   const expected = JSON.parse(packageJson).version
-  return declared === expected ? undefined : `${MANIFEST} : version ${String(declared)}, ${PACKAGE} : version ${String(expected)}`
+  return declared === expected ? undefined : `${MANIFEST}: version ${String(declared)}, ${PACKAGE}: version ${String(expected)}`
 }
 
 export function writeManifestVersion(manifest, version) {
@@ -31,7 +31,7 @@ function run(write) {
   const packageJson = readFileSync(PACKAGE, 'utf8')
   if (write) {
     const written = writeManifestVersion(readFileSync(MANIFEST, 'utf8'), JSON.parse(packageJson).version)
-    if (written === undefined) fail(`${MANIFEST} : aucune ligne version`)
+    if (written === undefined) fail(`${MANIFEST}: no version line`)
     writeFileSync(MANIFEST, written)
   }
   const error = checkVersions(readFileSync(MANIFEST, 'utf8'), packageJson)

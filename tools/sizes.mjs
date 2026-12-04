@@ -41,7 +41,7 @@ export function collectFiles(root, prefix = '') {
 
 const total = (files) => files.reduce((sum, file) => sum + file.data.length, 0)
 const inFolder = (files, folder, extension) => files.filter((file) => file.path.startsWith(folder) && file.path.endsWith(extension))
-const kilo = (bytes) => `${(bytes / KILO).toFixed(1)} Ko`
+const kilo = (bytes) => `${(bytes / KILO).toFixed(1)} kB`
 
 function measure(files) {
   const scripts = inFolder(files, ASSETS, '.js')
@@ -58,32 +58,32 @@ function measure(files) {
 
 export function checkScriptSizes(files) {
   const rows = SCRIPT_CAPS.map(([name, cap]) => ({ label: `${SCRIPTS_FOLDER}/${name}`, size: files.find((file) => file.path === name)?.data.length, cap }))
-  const report = rows.filter((row) => row.size !== undefined).map((row) => `${row.label} : ${kilo(row.size)} / ${kilo(row.cap)}`)
+  const report = rows.filter((row) => row.size !== undefined).map((row) => `${row.label}: ${kilo(row.size)} / ${kilo(row.cap)}`)
   const errors = rows.flatMap((row) => {
-    if (row.size === undefined) return [`${row.label} : absent du dossier livré`]
-    return row.size > row.cap ? [`${row.label} : ${kilo(row.size)} / ${kilo(row.cap)}, budget dépassé`] : []
+    if (row.size === undefined) return [`${row.label}: missing from the delivered folder`]
+    return row.size > row.cap ? [`${row.label}: ${kilo(row.size)} / ${kilo(row.cap)}, over budget`] : []
   })
   return { report, errors }
 }
 
 function leaks(files) {
-  const preview = files.filter((file) => file.data.includes(PREVIEW_MARKER)).map((file) => `${file.path} contient ${PREVIEW_MARKER}`)
-  const valibot = files.filter((file) => file.path.startsWith(ASSETS) && file.data.includes(VALIBOT_MARKER)).map((file) => `${file.path} contient ${VALIBOT_MARKER} (valibot dans le build livré)`)
+  const preview = files.filter((file) => file.data.includes(PREVIEW_MARKER)).map((file) => `${file.path} contains ${PREVIEW_MARKER}`)
+  const valibot = files.filter((file) => file.path.startsWith(ASSETS) && file.data.includes(VALIBOT_MARKER)).map((file) => `${file.path} contains ${VALIBOT_MARKER} (valibot in the delivered build)`)
   return [...preview, ...valibot]
 }
 
 export function checkSizes(files) {
   const size = measure(files)
   const rows = [
-    ['JS minifié', size.js, BUDGETS.jsBytes],
+    ['JS minified', size.js, BUDGETS.jsBytes],
     ['JS gzip', size.jsGzip, BUDGETS.jsGzipBytes],
-    ['CSS minifié', size.css, BUDGETS.cssBytes],
-    ['polices (licences comprises)', size.fonts, BUDGETS.fontBytes],
-    ['familles de polices', size.families, BUDGETS.fontFamilies],
+    ['CSS minified', size.css, BUDGETS.cssBytes],
+    ['fonts (licences included)', size.fonts, BUDGETS.fontBytes],
+    ['font families', size.families, BUDGETS.fontFamilies],
   ]
   const format = (value, limit) => (limit > KILO ? `${kilo(value)} / ${kilo(limit)}` : `${value} / ${limit}`)
-  const report = rows.map(([name, value, limit]) => `${name} : ${format(value, limit)}`)
-  const errors = rows.filter(([, value, limit]) => value > limit).map(([name, value, limit]) => `${name} : ${format(value, limit)}, budget dépassé`)
+  const report = rows.map(([name, value, limit]) => `${name}: ${format(value, limit)}`)
+  const errors = rows.filter(([, value, limit]) => value > limit).map(([name, value, limit]) => `${name}: ${format(value, limit)}, over budget`)
   return { report, errors: [...errors, ...leaks(files)] }
 }
 
@@ -98,7 +98,7 @@ function readFolder(dir) {
 function main(dir) {
   const files = readFolder(dir)
   if (files === null) {
-    console.error(`Dossier illisible : ${dir}`)
+    console.error(`Unreadable folder: ${dir}`)
     process.exit(1)
   }
   const scripts = checkScriptSizes(readFolder(join(dirname(resolve(dir)), SCRIPTS_FOLDER)) ?? [])

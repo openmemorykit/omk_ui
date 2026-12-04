@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
 import { copyFonts, licenseName } from '../../tools/fonts.mjs'
 
@@ -11,16 +12,22 @@ const manifest = {
   beta: { cssName: 'Beta', package: '@scope/beta', weights: { '700': 'beta-latin-700-normal.woff2' } },
 }
 
-function fakeSources(): string {
-  const root = mkdtempSync(join(tmpdir(), 'omk-fonts-src-'))
-  for (const family of Object.values(manifest)) {
-    const files = join(root, family.package, 'files')
+type Manifest = typeof manifest
+
+function writeSources(listed: Manifest, modules: string): void {
+  for (const family of Object.values(listed)) {
+    const files = join(modules, family.package, 'files')
     mkdirSync(files, { recursive: true })
-    writeFileSync(join(root, family.package, 'LICENSE'), `licence ${family.cssName}`)
+    writeFileSync(join(modules, family.package, 'LICENSE'), `licence ${family.cssName}`)
     for (const name of [...Object.values(family.weights), 'x-latin-ext-500-normal.woff2', 'x-latin-500-normal.woff']) {
       writeFileSync(join(files, name), name)
     }
   }
+}
+
+function fakeSources(): string {
+  const root = mkdtempSync(join(tmpdir(), 'omk-fonts-src-'))
+  writeSources(manifest, root)
   return root
 }
 
@@ -49,5 +56,18 @@ describe('tools/fonts', () => {
 
   it('names the licence after the package', () => {
     expect(licenseName('@fontsource/archivo-narrow')).toBe('archivo-narrow-OFL.txt')
+  })
+
+  it('writes its command line messages in English', () => {
+    const script = join(process.cwd(), 'tools/fonts.mjs')
+    const empty = spawnSync('node', [script], { cwd: mkdtempSync(join(tmpdir(), 'omk-fonts-cli-')), encoding: 'utf8' })
+    expect(empty.status).toBe(1)
+    expect(empty.stderr).toMatch(/^Missing fonts: node_modules\//)
+    const realManifest = JSON.parse(readFileSync(join(process.cwd(), 'src/page/theme/fonts.json'), 'utf8')) as Manifest
+    const project = mkdtempSync(join(tmpdir(), 'omk-fonts-cli-ok-'))
+    writeSources(realManifest, join(project, 'node_modules'))
+    const ok = spawnSync('node', [script], { cwd: project, encoding: 'utf8' })
+    expect(ok.status).toBe(0)
+    expect(ok.stdout).toMatch(/^\d+ files copied to \.public\/fonts\n$/)
   })
 })
