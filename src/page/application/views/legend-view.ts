@@ -17,6 +17,8 @@ import { LayerKind, type Frame, type UiState } from '../../domain/ui-state'
 import type { Translate } from '../../i18n/messages'
 import { BINDING_GLYPH, type GlyphName } from '../../theme/glyph-view'
 
+const WALKABLE_CONTEXTS: readonly ValueOf<typeof LegendContextKind>[] = [LegendContextKind.List, LegendContextKind.Confirm]
+
 export interface LegendGlyphView {
   readonly glyph: GlyphName
   readonly label: string
@@ -77,11 +79,12 @@ export function legendView(state: UiState, translate: Translate): LegendView | n
   const context = contextOf(state)
   if (context === null) return null
   const gamepad = state.modality === Modality.Gamepad
+  const walking = state.walking && gamepad && WALKABLE_CONTEXTS.includes(context.kind)
   return {
     glyphSet: state.glyphSet,
     modality: state.modality,
     holdWord: translate('ui.prompt.hold'),
-    entries: withWalking(legendEntries(context), state.walking && gamepad).map((entry) => ({
+    entries: withWalking(legendEntries(context), walking).map((entry) => ({
       action: entry.action,
       label: translate(`ui.legend.${entry.action}`),
       holdLabel: entry.holdAction === null ? null : translate(`ui.legend.${entry.holdAction}`),
