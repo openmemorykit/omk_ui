@@ -24,7 +24,7 @@ function followModality(ports: ClientPorts, store: SessionStore): void {
   if (!talkingOnKeyboard) changeModality(ports, store, modality)
 }
 
-function applyFrameBlocking(ports: ClientPorts, store: SessionStore, blockViewControl: boolean): boolean {
+function applyFrameBlockingAndReadWalking(ports: ClientPorts, store: SessionStore, blockViewControl: boolean): boolean {
   const decision = decideSessionFocus(ports, store.read())
   if (decision.disableAllControls) ports.controls.disableAll()
   decision.blocked.forEach(({ group, control }) => ports.controls.disable(group, control))
@@ -52,7 +52,7 @@ export function pumpFrame(ports: ClientPorts, store: SessionStore, input: InputC
   const padGestureHeld = isPadGesture(store.read().gesture)
   runGuardedStep(ports, store, FrameStep.Modality, () => followModality(ports, store), undefined)
   const blockViewControl = runGuardedStep(ports, store, FrameStep.Gesture, () => stepPadGestureFrame(ports, store, input), padGestureHeld)
-  const walking = runGuardedStep(ports, store, FrameStep.Blocking, () => applyFrameBlocking(ports, store, blockViewControl), store.read().walking)
+  const walking = runGuardedStep(ports, store, FrameStep.Blocking, () => applyFrameBlockingAndReadWalking(ports, store, blockViewControl), store.read().walking)
   runGuardedStep(ports, store, FrameStep.Walking, () => followWalking(ports, store, walking), undefined)
   runGuardedStep(ports, store, FrameStep.Pad, () => sendPadIntents(ports, store), undefined)
   runGuardedStep(ports, store, FrameStep.Guard, () => stepGuardFrame(ports, store), undefined)
