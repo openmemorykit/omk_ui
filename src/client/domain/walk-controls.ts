@@ -31,7 +31,7 @@ function row(readAs: readonly PadControl[], gameControlsByName: Readonly<Record<
   return Object.freeze({ readAs: Object.freeze([...readAs]), blocks: Object.freeze(Object.values(gameControlsByName)) })
 }
 
-export const WALK_BLOCKED_CONTROLS: Readonly<Record<PadButton, WalkButtonRow>> = Object.freeze({
+export const PAD_BUTTON_GAME_CONTROLS: Readonly<Record<PadButton, WalkButtonRow>> = Object.freeze({
   [PadButton.A]: row([PadControl.FrontendAccept], { skipCutscene: 18, sprint: 21, meleeAttackHeavy: 141, parachuteSmoke: 154, cellphoneSelect: 176, frontendRdown: 191, frontendAccept: 201, frontendEndscreenAccept: 215, scriptRdown: 223, creatorAccept: 255, rappelJump: 258, meleeAttack2: 264, replayStartStopRecording: 288, replayPause: 298, replayNewmarker: 301 }),
   [PadButton.B]: row([PadControl.FrontendCancel], { reload: 45, dropAmmo: 57, meleeAttackLight: 140, saveReplayClip: 170, cellphoneCancel: 177, frontendRright: 194, frontendCancel: 202, scriptRright: 225, meleeAttack1: 263 }),
   [PadButton.X]: row([PadControl.FrontendX], { jump: 22, meleeBlock: 143, cellphoneExtraOption: 179, frontendRleft: 193, frontendX: 203, frontendDelete: 214, frontendEndscreenExpand: 216, scriptRleft: 224, creatorDelete: 256, rappelLongJump: 259, replayStartStopRecordingSecondary: 289, replayMarkerDelete: 296, replaySnapmaticPhoto: 349 }),
@@ -51,7 +51,7 @@ export const WALK_BLOCKED_CONTROLS: Readonly<Record<PadButton, WalkButtonRow>> =
   [PadButton.LeftStick]: row([PadControl.FrontendAxisX, PadControl.FrontendAxisY], {}),
 })
 
-export const WALK_TABLED_CONTROLS: readonly number[] = Object.freeze([...new Set(Object.values(WALK_BLOCKED_CONTROLS).flatMap((buttonRow) => buttonRow.blocks))])
+export const WALK_TABLED_CONTROLS: readonly number[] = Object.freeze([...new Set(Object.values(PAD_BUTTON_GAME_CONTROLS).flatMap((buttonRow) => buttonRow.blocks))])
 
 const LEFT_STICK_ON_FOOT: Readonly<Record<string, number>> = Object.freeze({ moveLeftRight: 30, moveUpDown: 31, moveUpOnly: 32, moveDownOnly: 33, moveLeftOnly: 34, moveRightOnly: 35, moveLeft: 266, moveRight: 267, moveUp: 268, moveDown: 269 })
 const RIGHT_STICK_ON_FOOT: Readonly<Record<string, number>> = Object.freeze({ lookLeftRight: 1, lookUpDown: 2, lookUpOnly: 3, lookDownOnly: 4, lookLeftOnly: 5, lookRightOnly: 6, lookLeft: 270, lookRight: 271, lookUp: 272, lookDown: 273 })

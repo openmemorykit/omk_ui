@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ALWAYS_BLOCKED_CONTROLS, ControlGroup, decideFocus } from '../../../src/client/domain/focus-policy'
 import { PadControl } from '../../../src/client/domain/pad-snapshot'
-import { PadButton, WALK_BLOCKED_CONTROLS, WALK_OPEN_CONTROLS, WALK_TABLED_CONTROLS } from '../../../src/client/domain/walk-controls'
+import { PadButton, PAD_BUTTON_GAME_CONTROLS, WALK_OPEN_CONTROLS, WALK_TABLED_CONTROLS } from '../../../src/client/domain/walk-controls'
 import { WALKING } from './walk-helpers'
 
 const MOVE_LEFT_RIGHT = 30
@@ -51,15 +51,15 @@ const MINIMUM_FROM_THE_PLAN: readonly (readonly [PadButton, readonly number[]])[
 const blockedOnGroup = (group: ControlGroup): readonly number[] => decideFocus(WALKING).blocked.filter((reference) => reference.group === group).map((reference) => reference.control)
 const enabledOnGroup = (group: ControlGroup): readonly number[] => decideFocus(WALKING).enabled.filter((reference) => reference.group === group).map((reference) => reference.control)
 
-describe('WALK_BLOCKED_CONTROLS', () => {
+describe('PAD_BUTTON_GAME_CONTROLS', () => {
   it('gives every control the pad snapshot reads to exactly one physical button', () => {
-    const rowsReading = (control: PadControl): readonly PadButton[] => Object.values(PadButton).filter((button) => WALK_BLOCKED_CONTROLS[button].readAs.includes(control))
+    const rowsReading = (control: PadControl): readonly PadButton[] => Object.values(PadButton).filter((button) => PAD_BUTTON_GAME_CONTROLS[button].readAs.includes(control))
     expect(Object.values(PadControl).map((control) => [control, rowsReading(control).length])).toStrictEqual(Object.values(PadControl).map((control) => [control, 1]))
   })
 
   it('blocks every control of every button on group 0: all controls disabled, none of the table re-enabled', () => {
     const enabled = new Set(decideFocus(WALKING).enabled.map((reference) => reference.control))
-    const reopened = Object.values(PadButton).flatMap((button) => WALK_BLOCKED_CONTROLS[button].blocks.filter((control) => enabled.has(control)).map((control) => [button, control]))
+    const reopened = Object.values(PadButton).flatMap((button) => PAD_BUTTON_GAME_CONTROLS[button].blocks.filter((control) => enabled.has(control)).map((control) => [button, control]))
     expect(decideFocus(WALKING).disableAllControls).toBe(true)
     expect(reopened).toStrictEqual([])
   })
@@ -69,27 +69,27 @@ describe('WALK_BLOCKED_CONTROLS', () => {
   })
 
   it('blocks on each button the controls the pad snapshot reads on it, the stick axes aside', () => {
-    const unblockedReads = Object.values(PadButton).filter((button) => button !== PadButton.LeftStick).flatMap((button) => WALK_BLOCKED_CONTROLS[button].readAs.filter((control) => !WALK_BLOCKED_CONTROLS[button].blocks.includes(control)))
+    const unblockedReads = Object.values(PadButton).filter((button) => button !== PadButton.LeftStick).flatMap((button) => PAD_BUTTON_GAME_CONTROLS[button].readAs.filter((control) => !PAD_BUTTON_GAME_CONTROLS[button].blocks.includes(control)))
     expect(unblockedReads).toStrictEqual([])
   })
 
   it('never blocks walking or the camera: they are re-enabled on group 0', () => {
-    const tabled = Object.values(PadButton).flatMap((button) => WALK_BLOCKED_CONTROLS[button].blocks)
+    const tabled = Object.values(PadButton).flatMap((button) => PAD_BUTTON_GAME_CONTROLS[button].blocks)
     expect(tabled.filter((control) => WALK_AND_CAMERA_CONTROLS.includes(control))).toStrictEqual([])
     expect(decideFocus(WALKING).blocked.filter((reference) => WALK_AND_CAMERA_CONTROLS.includes(reference.control))).toStrictEqual([])
     expect(enabledOnGroup(ControlGroup.Main)).toStrictEqual(expect.arrayContaining(WALK_AND_CAMERA_CONTROLS))
   })
 
   it('lets the left stick through: its row blocks nothing', () => {
-    expect(WALK_BLOCKED_CONTROLS[PadButton.LeftStick]).toStrictEqual({ readAs: [PadControl.FrontendAxisX, PadControl.FrontendAxisY], blocks: [] })
+    expect(PAD_BUTTON_GAME_CONTROLS[PadButton.LeftStick]).toStrictEqual({ readAs: [PadControl.FrontendAxisX, PadControl.FrontendAxisY], blocks: [] })
   })
 
   it.each(MINIMUM_FROM_THE_PLAN)('keeps the controls the plan names for %s', (button, controls) => {
-    expect(WALK_BLOCKED_CONTROLS[button].blocks).toStrictEqual(expect.arrayContaining([...controls]))
+    expect(PAD_BUTTON_GAME_CONTROLS[button].blocks).toStrictEqual(expect.arrayContaining([...controls]))
   })
 
   it('lists each control once per button', () => {
-    const repeated = Object.values(PadButton).filter((button) => new Set(WALK_BLOCKED_CONTROLS[button].blocks).size !== WALK_BLOCKED_CONTROLS[button].blocks.length)
+    const repeated = Object.values(PadButton).filter((button) => new Set(PAD_BUTTON_GAME_CONTROLS[button].blocks).size !== PAD_BUTTON_GAME_CONTROLS[button].blocks.length)
     expect(repeated).toStrictEqual([])
   })
 })
