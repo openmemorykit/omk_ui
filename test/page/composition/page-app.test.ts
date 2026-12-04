@@ -10,7 +10,11 @@ import appSource from '../../../src/page/App.vue?raw'
 import { installComponentStyle } from '../components/fixtures/component-style'
 import { FULL_HD, mountScripted, ROOT_SELECTOR, type MountedPage, type ScriptedHost } from './rig'
 
-createApp({ render: () => null }).unmount()
+function takeTheTimerOfTheFirstMount(): void {
+  createApp({ render: () => null }).mount(document.createElement('div'))
+}
+
+takeTheTimerOfTheFirstMount()
 
 const BOOT = TO_PAGE_SAMPLES[ToPage.Boot]
 const SMALL = { width: 1280, height: 720 }

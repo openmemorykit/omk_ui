@@ -4,18 +4,26 @@ const LOCAL_SIGNATURE = 0x04034b50
 const CENTRAL_SIGNATURE = 0x02014b50
 const END_SIGNATURE = 0x06054b50
 const VERSION_NEEDED = 20
-const UNIX_MADE_BY = (3 << 8) | VERSION_NEEDED
+const UNIX_HOST = 3
+const HOST_SHIFT = 8
+const UNIX_MADE_BY = (UNIX_HOST << HOST_SHIFT) | VERSION_NEEDED
 const UTF8_FLAG = 0x0800
 const METHOD_STORED = 0
 const METHOD_DEFLATED = 8
-const DOS_DATE = (1 << 5) | 1
+const DOS_MONTH_SHIFT = 5
+const DOS_DATE = (1 << DOS_MONTH_SHIFT) | 1
 const DOS_TIME = 0
-const FILE_MODE = (0o100644 << 16) >>> 0
+const REGULAR_FILE_644 = 0o100644
+const MODE_SHIFT = 16
+const FILE_MODE = (REGULAR_FILE_644 << MODE_SHIFT) >>> 0
 const MAX_ENTRIES = 0xffff
 const MAX_BYTES = 0xffffffff
 const LOCAL_HEADER_SIZE = 30
 const CENTRAL_HEADER_SIZE = 46
 const END_RECORD_SIZE = 22
+const LocalAt = { Signature: 0, VersionNeeded: 4, Flags: 6, Method: 8, Time: 10, Date: 12, Crc: 14, PackedSize: 18, Size: 22, NameLength: 26 }
+const CentralAt = { Signature: 0, MadeBy: 4, SharedWithLocal: 6, Mode: 38, LocalOffset: 42 }
+const EndAt = { Signature: 0, EntriesOnDisk: 8, Entries: 10, DirectorySize: 12, DirectoryOffset: 16 }
 
 function checkName(name, seen) {
   if (name.length === 0 || name.startsWith('/') || name.split('/').includes('..') || name.includes('\\')) throw new Error(`Invalid entry name: ${name}`)
@@ -30,26 +38,26 @@ function compress(data) {
 
 function localHeader(entry, packed, name) {
   const header = Buffer.alloc(LOCAL_HEADER_SIZE)
-  header.writeUInt32LE(LOCAL_SIGNATURE, 0)
-  header.writeUInt16LE(VERSION_NEEDED, 4)
-  header.writeUInt16LE(UTF8_FLAG, 6)
-  header.writeUInt16LE(packed.method, 8)
-  header.writeUInt16LE(DOS_TIME, 10)
-  header.writeUInt16LE(DOS_DATE, 12)
-  header.writeUInt32LE(crc32(entry.data), 14)
-  header.writeUInt32LE(packed.body.length, 18)
-  header.writeUInt32LE(entry.data.length, 22)
-  header.writeUInt16LE(name.length, 26)
+  header.writeUInt32LE(LOCAL_SIGNATURE, LocalAt.Signature)
+  header.writeUInt16LE(VERSION_NEEDED, LocalAt.VersionNeeded)
+  header.writeUInt16LE(UTF8_FLAG, LocalAt.Flags)
+  header.writeUInt16LE(packed.method, LocalAt.Method)
+  header.writeUInt16LE(DOS_TIME, LocalAt.Time)
+  header.writeUInt16LE(DOS_DATE, LocalAt.Date)
+  header.writeUInt32LE(crc32(entry.data), LocalAt.Crc)
+  header.writeUInt32LE(packed.body.length, LocalAt.PackedSize)
+  header.writeUInt32LE(entry.data.length, LocalAt.Size)
+  header.writeUInt16LE(name.length, LocalAt.NameLength)
   return Buffer.concat([header, name])
 }
 
 function centralHeader(local, offset, name) {
   const header = Buffer.alloc(CENTRAL_HEADER_SIZE)
-  header.writeUInt32LE(CENTRAL_SIGNATURE, 0)
-  header.writeUInt16LE(UNIX_MADE_BY, 4)
-  local.copy(header, 6, 4, 4 + 26)
-  header.writeUInt32LE(FILE_MODE, 38)
-  header.writeUInt32LE(offset, 42)
+  header.writeUInt32LE(CENTRAL_SIGNATURE, CentralAt.Signature)
+  header.writeUInt16LE(UNIX_MADE_BY, CentralAt.MadeBy)
+  local.copy(header, CentralAt.SharedWithLocal, LocalAt.VersionNeeded, LOCAL_HEADER_SIZE)
+  header.writeUInt32LE(FILE_MODE, CentralAt.Mode)
+  header.writeUInt32LE(offset, CentralAt.LocalOffset)
   return Buffer.concat([header, name])
 }
 
@@ -71,10 +79,10 @@ export function createZip(entries) {
   const directory = Buffer.concat(central)
   if (offset + directory.length > MAX_BYTES) throw new Error('Archive too large')
   const end = Buffer.alloc(END_RECORD_SIZE)
-  end.writeUInt32LE(END_SIGNATURE, 0)
-  end.writeUInt16LE(entries.length, 8)
-  end.writeUInt16LE(entries.length, 10)
-  end.writeUInt32LE(directory.length, 12)
-  end.writeUInt32LE(offset, 16)
+  end.writeUInt32LE(END_SIGNATURE, EndAt.Signature)
+  end.writeUInt16LE(entries.length, EndAt.EntriesOnDisk)
+  end.writeUInt16LE(entries.length, EndAt.Entries)
+  end.writeUInt32LE(directory.length, EndAt.DirectorySize)
+  end.writeUInt32LE(offset, EndAt.DirectoryOffset)
   return Buffer.concat([...parts, directory, end])
 }

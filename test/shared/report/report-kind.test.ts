@@ -24,7 +24,7 @@ describe('report kind', () => {
     expect(ReportKind.Intent).toBe('intent')
   })
 
-  it('carries the origin of the messages the page receives, a trace since the 14th task of milestone 6', () => {
+  it('carries the origin of the messages the page receives, a trace since milestone 6', () => {
     expect(ReportKind.MessageOrigin).toBe('messageOrigin')
   })
 

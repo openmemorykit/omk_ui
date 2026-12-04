@@ -4,7 +4,9 @@ import { randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BUDGETS, checkScriptSizes, checkSizes, collectFiles } from '../../tools/sizes.mjs'
+import { BUDGETS, checkScriptSizes, checkSizes, collectFiles, REPORT_VOCABULARY_MARKER } from '../../tools/sizes.mjs'
+import { PageTraceKind } from '../../src/shared/report/page-trace-kind'
+import { ReportKind } from '../../src/shared/report/report-kind'
 
 interface Entry { readonly path: string; readonly data: Buffer }
 
@@ -52,12 +54,12 @@ function deliveredLayout(): { readonly web: string; readonly dist: string } {
 }
 
 describe('tools/sizes', () => {
-  it('budgets 170 Ko of raw JS and 60 Ko of gzip JS', () => {
+  it('budgets 170 kB of raw JS and 60 kB of gzip JS', () => {
     expect(BUDGETS.jsBytes).toBe(SPEC_JS_KILO * KILO)
     expect(BUDGETS.jsGzipBytes).toBe(SPEC_JS_GZIP_KILO * KILO)
   })
 
-  it('caps the client script and the server script at their measured size plus 20 %, rounded up to the next Ko', () => {
+  it('caps the client script and the server script at their measured size plus 20 %, rounded up to the next kB', () => {
     expect(BUDGETS.clientScriptBytes).toBe(Math.ceil((MEASURED_CLIENT_SCRIPT_BYTES * HEADROOM) / KILO) * KILO)
     expect(BUDGETS.serverScriptBytes).toBe(Math.ceil((MEASURED_SERVER_SCRIPT_BYTES * HEADROOM) / KILO) * KILO)
   })
@@ -77,6 +79,31 @@ describe('tools/sizes', () => {
     const result = checkSizes(baseline())
     expect(result.errors).toEqual([])
     expect(result.report.length).toBeGreaterThanOrEqual(MEASURES_PRINTED_AT_LEAST)
+  })
+
+  it('writes its report and its errors in English, with the kB unit', () => {
+    const base = baseline().filter((entry) => !entry.path.endsWith('.js') && !entry.path.endsWith('.css'))
+    const inflated = [...base, file('assets/a.js', BUDGETS.jsBytes + 1), file('assets/a.css', BUDGETS.cssBytes + 1)]
+    const result = checkSizes(inflated)
+    expect(result.report).toContain('JS minified: 170.0 kB / 170.0 kB')
+    expect(result.report).toContain('CSS minified: 30.0 kB / 30.0 kB')
+    expect(result.report).toContain('fonts (licences included): 90.0 kB / 150.0 kB')
+    expect(result.report).toContain('font families: 2 / 2')
+    expect(result.errors).toContain('JS minified: 170.0 kB / 170.0 kB, over budget')
+    expect(result.errors).toContain('CSS minified: 30.0 kB / 30.0 kB, over budget')
+  })
+
+  it('writes the script lines and the leak lines in English', () => {
+    expect(checkScriptSizes(scripts(BUDGETS.clientScriptBytes + 1, 1)).report).toContain('dist/server.js: 0.0 kB / 76.0 kB')
+    expect(scriptErrors(scripts(BUDGETS.clientScriptBytes + 1, 1))).toEqual(['dist/client.js: 141.0 kB / 141.0 kB, over budget'])
+    expect(scriptErrors([file('client.js', 1)])).toEqual(['dist/server.js: missing from the delivered folder'])
+    expect(errorsOf([...baseline(), text('assets/valibot.js', '~standard')])).toEqual(['assets/valibot.js contains ~standard (valibot in the delivered build)'])
+  })
+
+  it('writes the unreadable folder error in English', () => {
+    const run = spawnSync('node', [SCRIPT, '/nonexistent-omk'], { encoding: 'utf8' })
+    expect(run.status).toBe(1)
+    expect(run.stderr).toBe('Unreadable folder: /nonexistent-omk\n')
   })
 
   it('sums the js of every file of assets', () => {
@@ -112,12 +139,12 @@ describe('tools/sizes', () => {
     const fits = [file('fonts/alpha-latin-500-normal.woff2', BUDGETS.fontBytes - FONT_OVER_BYTES), text('fonts/alpha-OFL.txt', '0'.repeat(FONT_OVER_BYTES))]
     expect(errorsOf([...base, ...fits])).toEqual([])
     const over = [file('fonts/alpha-latin-500-normal.woff2', BUDGETS.fontBytes - FONT_OVER_BYTES), text('fonts/alpha-OFL.txt', '0'.repeat(FONT_OVER_BYTES + 1))]
-    expect(errorsOf([...base, ...over]).join('\n')).toContain('polices')
+    expect(errorsOf([...base, ...over]).join('\n')).toContain('fonts (licences included)')
   })
 
   it('refuses more than two font families', () => {
     const files = [...baseline(), file('fonts/gamma-latin-500-normal.woff2', KILO)]
-    expect(errorsOf(files).join('\n')).toContain('familles')
+    expect(errorsOf(files).join('\n')).toContain('font families')
   })
 
   it('counts a family once however many weights it has', () => {
@@ -138,6 +165,16 @@ describe('tools/sizes', () => {
   it('refuses ~standard in assets', () => {
     const errors = errorsOf([...baseline(), text('assets/valibot.js', 'schema["~standard"]')])
     expect(errors.join('\n')).toContain('~standard')
+  })
+
+  it('refuses the whole report vocabulary in the page, found by a kind the page never traces (t3 M2)', () => {
+    const errors = errorsOf([...baseline(), text('assets/index-2.js', `{ConfigApplied:"${REPORT_VOCABULARY_MARKER}"}`)])
+    expect(errors).toEqual([`assets/index-2.js contains ${REPORT_VOCABULARY_MARKER} (the whole report vocabulary is in the delivered page)`])
+  })
+
+  it('looks for a kind of the report that the page does not trace', () => {
+    expect(REPORT_VOCABULARY_MARKER).toBe(ReportKind.ConfigApplied)
+    expect(Object.values(PageTraceKind)).not.toContain(REPORT_VOCABULARY_MARKER)
   })
 
   it('does not look for ~standard outside assets', () => {

@@ -1,5 +1,5 @@
 import type { ValueOf } from '@openmemorykit/core/shared'
-import type { MessageSource } from '../../../protocol/message-source'
+import type { MessageSource } from '../../../protocol/message-origin-vocabulary'
 import { ORIGIN_COUNTER_PAIRS_MAX, OriginCountField } from '../../../protocol/origin-counts'
 import type { JsonObject } from '../../../shared/report/json-value'
 import { originOf, sourceOf } from './message-origin'

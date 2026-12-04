@@ -1,4 +1,4 @@
-import { MESSAGE_ORIGIN_MAX_LENGTH, MessageSource } from '../../../protocol/message-source'
+import { MESSAGE_ORIGIN_MAX_LENGTH, MessageSource } from '../../../protocol/message-origin-vocabulary'
 
 export const UNREADABLE_ORIGIN = 'unreadable'
 

@@ -155,6 +155,21 @@ describe('legendView while walking', () => {
     expect(stickEntries).toEqual([LegendAction.Walk])
   })
 
+  it('keeps walk on a confirmation, which the character can walk past', () => {
+    const confirming = walking(panelsState([itemOf(ItemKind.Text)], null, [CONFIRM_LAYER]))
+    expect(actionsOf(confirming)?.[0]).toBe(LegendAction.Walk)
+  })
+
+  it('does not show walk on the virtual keyboard, even for the frame in which the client has not yet stopped walking (t8 Nit 1)', () => {
+    const typing = walking(panelsState([itemOf(ItemKind.Text)], null, [KEYBOARD_LAYER]))
+    expect(actionsOf(typing)).not.toContain(LegendAction.Walk)
+  })
+
+  it('does not show walk on the radial', () => {
+    const radial = { ...withModality(radialState([radialEntry('a')]), Modality.Gamepad), walking: true }
+    expect(actionsOf(radial)).not.toContain(LegendAction.Walk)
+  })
+
   it('says nothing about walking when the client does not walk', () => {
     expect(actionsOf(withModality(listState(ItemKind.Action), Modality.Gamepad))).toEqual([LegendAction.Navigate, LegendAction.Select, LegendAction.Back])
   })

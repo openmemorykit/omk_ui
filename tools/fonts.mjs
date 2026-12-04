@@ -40,8 +40,8 @@ if (isMainModule(import.meta.url)) {
   const manifest = JSON.parse(readFileSync(MANIFEST_URL, 'utf8'))
   const { copied, missing } = copyFonts(manifest, SOURCE_ROOT, TARGET_DIR)
   if (missing.length > 0) {
-    console.error(`Polices absentes : ${missing.join(', ')}`)
+    console.error(`Missing fonts: ${missing.join(', ')}`)
     process.exit(1)
   }
-  console.log(`${copied.length} fichiers copiés dans ${TARGET_DIR}`)
+  console.log(`${copied.length} files copied to ${TARGET_DIR}`)
 }

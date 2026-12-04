@@ -33,6 +33,7 @@ export default defineConfig({
           name: 'dom',
           include: DOM_TESTS,
           environment: 'happy-dom',
+          setupFiles: ['test/page/setup/fail-on-vue-warning.ts'],
           server: { deps: { inline: [/@openmemorykit\//] } },
         },
       },

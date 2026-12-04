@@ -9,6 +9,7 @@ const DOUBLE_BLANK_TOOL = 'export const first = 1\n\n\nexport const second = 2\n
 const TYPO_TOOL = 'export const value = missingName\n'
 const MAGIC_NUMBER_TOOL = 'export const value = (size) => size * 42\n'
 const ZIP_OFFSET_TOOL = 'export const value = (size) => size + 42\n'
+const PAGE_GLOBAL_TOOL = 'export const title = () => document.title\n'
 const STRING_COMPARISON_TOOL = "export const same = (name) => name === 'x'\n"
 
 describe('lint scope of the tools', () => {
@@ -45,9 +46,14 @@ describe('lint scope of the tools', () => {
     expect(result?.messages.map((message) => message.ruleId)).toContain('@typescript-eslint/no-magic-numbers')
   }, LINT_TIMEOUT_MS)
 
-  it('allows the offsets of the archive format in zip.mjs alone', async () => {
+  it('refuses a magic number in zip.mjs like in any tool, the offsets of the format being named constants (t3 M4)', async () => {
     const [zip] = await new ESLint().lintText(ZIP_OFFSET_TOOL, { filePath: 'tools/zip.mjs' })
-    expect(zip?.messages.map((message) => message.ruleId)).not.toContain('@typescript-eslint/no-magic-numbers')
+    expect(zip?.messages.map((message) => message.ruleId)).toContain('@typescript-eslint/no-magic-numbers')
+  }, LINT_TIMEOUT_MS)
+
+  it('does not know the globals of the page in the Node part of capture-aim.mjs (t3 M4)', async () => {
+    const [aim] = await new ESLint().lintText(PAGE_GLOBAL_TOOL, { filePath: 'tools/capture-aim.mjs' })
+    expect(aim?.messages.map((message) => message.ruleId)).toContain('no-undef')
   }, LINT_TIMEOUT_MS)
 
   it('refuses a string literal in a comparison in a tool', async () => {

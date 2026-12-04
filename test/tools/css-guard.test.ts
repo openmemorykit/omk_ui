@@ -103,6 +103,21 @@ describe('tools/css-guard', () => {
     const dir = mkdtempSync(join(tmpdir(), 'omk-css-guard-empty-'))
     const run = spawnSync('node', [join(process.cwd(), 'tools/css-guard.mjs'), dir], { encoding: 'utf8' })
     expect(run.status).toBe(1)
-    expect(run.stderr).toContain('aucun fichier CSS')
+    expect(run.stderr).toContain('no CSS file in')
+  })
+
+  it('names its findings and its errors in English', () => {
+    expect(scanCss('.a{height:100dvh}')).toEqual(['dvh/svh/lvh unit'])
+    expect(scanCss('.a{translate:1px}')).toEqual(['lone translate property'])
+    expect(scanCss('.a{.b{color:red}}')).toEqual(['native nested selector'])
+    const run = spawnSync('node', [join(process.cwd(), 'tools/css-guard.mjs'), '/nonexistent-omk'], { encoding: 'utf8' })
+    expect(run.stderr).toBe('Unreadable folder: /nonexistent-omk\n')
+  })
+
+  it('prints its success line in English', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'omk-css-guard-ok-'))
+    writeFileSync(join(dir, 'ok.css'), '.a{color:red}')
+    const run = spawnSync('node', [join(process.cwd(), 'tools/css-guard.mjs'), dir], { encoding: 'utf8' })
+    expect(run.stdout).toBe('1 CSS file(s) without a forbidden pattern\n')
   })
 })

@@ -35,12 +35,12 @@ async function main() {
   try {
     const page = await browser.newPage({ viewport: { width: capture.width, height: capture.height } })
     await page.goto(`http://127.0.0.1:${server.port}${captureUrl(capture)}`, { waitUntil: 'load' })
-    await page.waitForFunction((ready) => document.documentElement.dataset.captureReady === ready, CAPTURE_READY, { timeout: READY_LIMIT_MS, polling: 'raf' })
+    await page.waitForFunction((ready) => globalThis.document.documentElement.dataset.captureReady === ready, CAPTURE_READY, { timeout: READY_LIMIT_MS, polling: 'raf' })
     const view = page.viewportSize()
     const center = { x: view.width / HALF, y: view.height / HALF }
     const { names, scale } = await page.evaluate((basePx) => ({
-      names: [...document.querySelectorAll('.omk-radial__label')].map((item) => item.textContent.trim()),
-      scale: (parseFloat(getComputedStyle(document.documentElement).fontSize) / basePx) * Number(getComputedStyle(document.documentElement).getPropertyValue('--radial-fit') || 1),
+      names: [...globalThis.document.querySelectorAll('.omk-radial__label')].map((item) => item.textContent.trim()),
+      scale: (parseFloat(globalThis.getComputedStyle(globalThis.document.documentElement).fontSize) / basePx) * Number(globalThis.getComputedStyle(globalThis.document.documentElement).getPropertyValue('--radial-fit') || 1),
     }), ROOT_FONT_BASE_PX)
     const radius = RING_MIDDLE * scale
     const labels = names.map((text, index) => {

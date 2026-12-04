@@ -13,7 +13,7 @@ import {
 } from '@openmemorykit/ui/contract'
 import { PAGE_ERROR_STACK_MAX_BYTES } from '../../protocol/from-page'
 import { InputSource, Intent, Modality } from '../../protocol/intents'
-import { MESSAGE_ORIGIN_MAX_LENGTH, MessageSource } from '../../protocol/message-source'
+import { MESSAGE_ORIGIN_MAX_LENGTH, MessageSource } from '../../protocol/message-origin-vocabulary'
 import { NAMESPACED_ID_MAX_LENGTH, OWNER_MAX_LENGTH } from '../../protocol/namespaced-id'
 import { PromptState, UiMode } from '../../protocol/page-vocabulary'
 import { JsonObjectSchema } from './json-value'

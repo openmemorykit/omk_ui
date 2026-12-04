@@ -132,7 +132,7 @@ function createOriginReporter(currentToken: TokenReader, send: (message: FromPag
       return true
     }
     const queued = pendingOrigins.add(message)
-    if (!queued) warn(HostWarning.OriginPendingDropped, `queue of ${String(ORIGIN_PENDING_MAX)} origin lines is full`)
+    if (!queued) warn(HostWarning.OriginPendingDropped, `queue of ${String(ORIGIN_PENDING_MAX)} origin entries is full`)
     return queued
   }
 }
