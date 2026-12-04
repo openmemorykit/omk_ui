@@ -2,7 +2,7 @@ import type { ValueOf } from '@openmemorykit/core/shared'
 import { Modality } from '../../protocol/intents'
 import { GuardedControl } from './release-guard'
 import { UiMode } from '../../protocol/page-vocabulary'
-import { WALK_TABLED_CONTROLS } from './walk-controls'
+import { WALK_OPEN_CONTROLS } from './walk-controls'
 
 export const ControlGroup = { Main: 0, Frontend: 2 } as const
 export type ControlGroup = ValueOf<typeof ControlGroup>
@@ -52,9 +52,7 @@ function everyGroup(controls: readonly number[]): readonly ControlRef[] {
 }
 
 const ALWAYS_BLOCKED_REFS = everyGroup(ALWAYS_BLOCKED_CONTROLS)
-const ALWAYS_BLOCKED_SET: ReadonlySet<number> = new Set(ALWAYS_BLOCKED_CONTROLS)
-const WALK_TABLE_REFS_ON_MAIN_GROUP: readonly ControlRef[] = WALK_TABLED_CONTROLS.filter((control) => !ALWAYS_BLOCKED_SET.has(control)).map((control) => Object.freeze({ group: ControlGroup.Main, control }))
-const WALK_BLOCKED_REFS: readonly ControlRef[] = Object.freeze([...ALWAYS_BLOCKED_REFS, ...WALK_TABLE_REFS_ON_MAIN_GROUP])
+const WALK_OPEN_REFS: readonly ControlRef[] = Object.freeze(WALK_OPEN_CONTROLS.map((control) => Object.freeze({ group: ControlGroup.Main, control })))
 
 const PAUSED_DECISION: FocusDecision = Object.freeze({
   focus: false,
@@ -98,9 +96,9 @@ function walkingDecision(context: FocusContext): FocusDecision {
     focus: true,
     cursor: false,
     keepInput: false,
-    disableAllControls: false,
-    blocked: WALK_BLOCKED_REFS,
-    enabled: pushToTalkRefs(context),
+    disableAllControls: true,
+    blocked: ALWAYS_BLOCKED_REFS,
+    enabled: Object.freeze([...WALK_OPEN_REFS, ...pushToTalkRefs(context)]),
     suppressPauseMenu: true,
     walking: true,
   })
