@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs'
 import compat from 'eslint-plugin-compat'
 import { ESLint } from 'eslint'
 import tseslint from 'typescript-eslint'
@@ -69,6 +70,11 @@ describe('toolchain guards', () => {
     const lines = result?.messages.filter((message) => message.ruleId === COMPAT_RULE).map((message) => message.line)
     expect(lines).toEqual(FIXTURE_LINES)
   }, TYPED_LINT_TIMEOUT)
+
+  it('gives the component tests the types of Node, so that no stub of node:fs stands in a fixture', () => {
+    expect(existsSync('test/page/components/fixtures/node-fs.d.ts')).toBe(false)
+    expect(readFileSync('tsconfig.test.page.json', 'utf8')).toContain('"node"')
+  })
 
   it('keeps the pure code on ES2020', () => {
     expect(pureConfig.compilerOptions.lib).toEqual(['ES2020'])

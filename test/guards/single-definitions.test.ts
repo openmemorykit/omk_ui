@@ -3,8 +3,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const SOURCE_FOLDER = 'src'
-const HOST_MAX_LINES = 200
 const PAGE_FOLDER = 'src/page'
+const MESSAGE_READING_DECLARATION = /^(export )?function (readMessage|createMessageHandler)\b/m
 const SLICE_START_DECLARATION = /^(export )?const (SLICE_)?START = 0$/m
 const SLICE_START_USE = /\bSLICE_START\b/
 const REPORT_LIMIT_LITERALS = /\b(2048|8192)\b/
@@ -46,15 +46,8 @@ describe('definitions that live in one place', () => {
     expect(filesMatching(SLICE_START_USE).filter((path) => path.startsWith(PAGE_FOLDER))).toStrictEqual([])
   })
 
-  it('gives the component tests the types of Node, so that no stub of node:fs stands in a fixture', () => {
-    expect(existsSync('test/page/components/fixtures/node-fs.d.ts')).toBe(false)
-    expect(readFileSync('tsconfig.test.page.json', 'utf8')).toContain('"node"')
-  })
-
-  it('keeps the host of FiveM short, with the reading of messages in its own module', () => {
-    const lines = readFileSync('src/page/infrastructure/host/fivem-host.ts', 'utf8').split('\n').filter((line) => line.trim().length > 0)
-    expect(lines.length).toBeLessThanOrEqual(HOST_MAX_LINES)
-    expect(existsSync('src/page/infrastructure/host/message-handler.ts')).toBe(true)
+  it('writes the reading of the messages of the page once, in message-handler.ts and not in the host (t3 M3)', () => {
+    expect(filesMatching(MESSAGE_READING_DECLARATION)).toStrictEqual(['src/page/infrastructure/host/message-handler.ts'])
   })
 
   it('lists the reserved object keys once, in reserved-keys.ts', () => {
