@@ -204,7 +204,7 @@ describe('gate transitions from the page', () => {
     expect(blockerFor(harness, FixtureOwner.Garage)).toBe(OpenBlocker.Cooldown)
   })
 
-  it('reads the answer to an administration close as the cooldown of the player when the page message that opens a surface comes first (known limit, t7b M1)', () => {
+  it('reads the answer to an administration close as the cooldown of the player when the page message that opens a surface comes first (known limit)', () => {
     const harness = withListOpen()
     harness.store.write({ ...harness.store.read(), mode: UiMode.Panels })
     closeEverything(harness.context)

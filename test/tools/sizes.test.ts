@@ -167,7 +167,7 @@ describe('tools/sizes', () => {
     expect(errors.join('\n')).toContain('~standard')
   })
 
-  it('refuses the whole report vocabulary in the page, found by a kind the page never traces (t3 M2)', () => {
+  it('refuses the whole report vocabulary in the page, found by a kind the page never traces', () => {
     const errors = errorsOf([...baseline(), text('assets/index-2.js', `{ConfigApplied:"${REPORT_VOCABULARY_MARKER}"}`)])
     expect(errors).toEqual([`assets/index-2.js contains ${REPORT_VOCABULARY_MARKER} (the whole report vocabulary is in the delivered page)`])
   })

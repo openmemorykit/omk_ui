@@ -48,7 +48,7 @@ describe('createConfigSource', () => {
     expect(failures.map(([operation]) => operation)).toEqual(['exports.omk_ui.getConfig'])
   })
 
-  it('gives the defaults and one root warning, with the reason depth and no path, for a table nested over 16 levels (m3 of task 9, milestone 1)', () => {
+  it('gives the defaults and one root warning, with the reason depth and no path, for a table nested over 16 levels', () => {
     setUp(() => nested(TOO_DEEP))
     expect(source().read()).toEqual({ config: DEFAULT_CONFIG, warnings: [{ key: '', kind: ConfigWarningKind.Invalid, detail: 'depth' }] })
   })

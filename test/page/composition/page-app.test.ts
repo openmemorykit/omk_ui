@@ -7,6 +7,7 @@ import { TO_PAGE_SAMPLES } from '../../fixtures/messages'
 import { OWNED_REMOVE_CONFIRM } from '../../fixtures/owned'
 import { trackListeners, type ListenerLedger } from '../infrastructure/ledger'
 import appSource from '../../../src/page/App.vue?raw'
+import { throwOnVueWarning } from '../setup/vue-warning'
 import { installComponentStyle } from '../components/fixtures/component-style'
 import { FULL_HD, mountScripted, ROOT_SELECTOR, type MountedPage, type ScriptedHost } from './rig'
 
@@ -36,7 +37,7 @@ beforeEach(() => {
   document.documentElement.removeAttribute('style')
   document.head.replaceChildren()
   ledger = trackListeners(window)
-  vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  vi.spyOn(console, 'warn').mockImplementation((...parts) => throwOnVueWarning(parts))
 })
 
 afterEach(() => {
@@ -49,6 +50,11 @@ afterEach(() => {
 describe('page at rest', () => {
   beforeEach(() => {
     page = mountScripted()
+  })
+
+  it('still lets a Vue warning fail the test through the console spy, and swallows any other warning', () => {
+    expect(() => console.warn('[Vue warn]: probe')).toThrow('Vue warned')
+    expect(() => console.warn('[omk_ui] missing message probe')).not.toThrow()
   })
 
   it('hides the root and leaves no timer nor frame pending', () => {

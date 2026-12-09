@@ -46,12 +46,12 @@ describe('lint scope of the tools', () => {
     expect(result?.messages.map((message) => message.ruleId)).toContain('@typescript-eslint/no-magic-numbers')
   }, LINT_TIMEOUT_MS)
 
-  it('refuses a magic number in zip.mjs like in any tool, the offsets of the format being named constants (t3 M4)', async () => {
+  it('refuses a magic number in zip.mjs like in any tool, the offsets of the format being named constants', async () => {
     const [zip] = await new ESLint().lintText(ZIP_OFFSET_TOOL, { filePath: 'tools/zip.mjs' })
     expect(zip?.messages.map((message) => message.ruleId)).toContain('@typescript-eslint/no-magic-numbers')
   }, LINT_TIMEOUT_MS)
 
-  it('does not know the globals of the page in the Node part of capture-aim.mjs (t3 M4)', async () => {
+  it('does not know the globals of the page in the Node part of capture-aim.mjs', async () => {
     const [aim] = await new ESLint().lintText(PAGE_GLOBAL_TOOL, { filePath: 'tools/capture-aim.mjs' })
     expect(aim?.messages.map((message) => message.ruleId)).toContain('no-undef')
   }, LINT_TIMEOUT_MS)

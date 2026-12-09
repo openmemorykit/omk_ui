@@ -160,7 +160,7 @@ describe('legendView while walking', () => {
     expect(actionsOf(confirming)?.[0]).toBe(LegendAction.Walk)
   })
 
-  it('does not show walk on the virtual keyboard, even for the frame in which the client has not yet stopped walking (t8 Nit 1)', () => {
+  it('does not show walk on the virtual keyboard, even for the frame in which the client has not yet stopped walking', () => {
     const typing = walking(panelsState([itemOf(ItemKind.Text)], null, [KEYBOARD_LAYER]))
     expect(actionsOf(typing)).not.toContain(LegendAction.Walk)
   })

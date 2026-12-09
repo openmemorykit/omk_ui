@@ -66,7 +66,7 @@ describe('game state port', () => {
     expect(game.resolution()).toEqual(WIDE_SCREEN)
   })
 
-  it.each([[0, 0], [-1, WIDE_SCREEN.height], [WIDE_SCREEN.width, Number.NaN], [Number.POSITIVE_INFINITY, WIDE_SCREEN.height], [WIDE_SCREEN.width + FRACTION, WIDE_SCREEN.height]])('falls back to 1920x1080 for the unusable resolution %s x %s (m8 of task 10)', (width, height) => {
+  it.each([[0, 0], [-1, WIDE_SCREEN.height], [WIDE_SCREEN.width, Number.NaN], [Number.POSITIVE_INFINITY, WIDE_SCREEN.height], [WIDE_SCREEN.width + FRACTION, WIDE_SCREEN.height]])('falls back to 1920x1080 for the unusable resolution %s x %s', (width, height) => {
     natives = installNatives({ GetActiveScreenResolution: () => [width, height] })
     expect(createGameStatePort(vi.fn()).resolution()).toEqual({ width: 1920, height: 1080 })
   })

@@ -167,7 +167,7 @@ describe('session token', () => {
     expect(tracedOfKind(harness, ReportKind.PageReloaded).map((line) => line.data)).toStrictEqual([{ readyCount: 2 }])
   })
 
-  it('traces the reload before sending the Boot, so that a Boot that throws leaves the line (fin-ui-ex M1)', () => {
+  it('traces the reload before sending the Boot, so that a Boot that throws leaves the line', () => {
     const harness = createReadyHarness()
     vi.spyOn(harness.ports.nui, 'sendBoot').mockImplementation(() => {
       throw new Error('the page is gone')
@@ -211,7 +211,7 @@ describe('reloaded page', () => {
     expect(harness.ports.nui.boots.at(-1)?.message.panels).toStrictEqual([])
   })
 
-  it('sends the modality and the walking flag again after the Boot, so that the legend keeps "Walk" (t8 M1)', () => {
+  it('sends the modality and the walking flag again after the Boot, so that the legend keeps "Walk"', () => {
     const harness = createReadyHarness()
     harness.store.write({ ...harness.store.read(), modality: Modality.Gamepad, walking: true })
     reloadAfter(harness, READY_INTERVAL_MS)

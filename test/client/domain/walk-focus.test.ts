@@ -5,7 +5,7 @@ import { ALWAYS_BLOCKED_CONTROLS, ControlGroup, decideFocus, PUSH_TO_TALK_CONTRO
 import { WALK_OPEN_CONTROLS } from '../../../src/client/domain/walk-controls'
 import { WALKING } from './walk-helpers'
 
-const MILESTONE_5 = (context: FocusContext): ReturnType<typeof decideFocus> => decideFocus({ ...context, walk: WalkPolicy.Off })
+const DECISION_WITH_WALKING_OFF = (context: FocusContext): ReturnType<typeof decideFocus> => decideFocus({ ...context, walk: WalkPolicy.Off })
 const PAUSE_AND_ESCAPE_ON_BOTH_GROUPS = ALWAYS_BLOCKED_CONTROLS.flatMap((control) => [ControlGroup.Main, ControlGroup.Frontend].map((group) => ({ group, control })))
 const STICKS_ON_MAIN_GROUP = WALK_OPEN_CONTROLS.map((control) => ({ group: ControlGroup.Main, control }))
 const PUSH_TO_TALK_ON_MAIN_GROUP = { group: ControlGroup.Main, control: PUSH_TO_TALK_CONTROL }
@@ -28,8 +28,17 @@ describe('decideFocus in walk mode', () => {
     expect(decideFocus({ ...WALKING, pushToTalk: PushToTalkPolicy.Reenabled }).enabled).toStrictEqual([...STICKS_ON_MAIN_GROUP, PUSH_TO_TALK_ON_MAIN_GROUP])
   })
 
-  it('blocks the voice while walking when the push-to-talk convar says blocked', () => {
-    expect(decideFocus({ ...WALKING, pushToTalk: PushToTalkPolicy.Blocked }).enabled).not.toContainEqual(PUSH_TO_TALK_ON_MAIN_GROUP)
+  it('blocks the voice while walking when the push-to-talk convar says blocked, and still blocks every game action', () => {
+    const decision = decideFocus({ ...WALKING, pushToTalk: PushToTalkPolicy.Blocked })
+    expect(decision.enabled).not.toContainEqual(PUSH_TO_TALK_ON_MAIN_GROUP)
+    expect(decision.disableAllControls).toBe(true)
+  })
+
+  it.each([PushToTalkPolicy.Blocked, PushToTalkPolicy.Reenabled])('gives the same lists, not new ones, at every frame of the walk with the voice %s', (pushToTalk) => {
+    const first = decideFocus({ ...WALKING, pushToTalk })
+    const second = decideFocus({ ...WALKING, pushToTalk })
+    expect(second.enabled).toBe(first.enabled)
+    expect(second.blocked).toBe(first.blocked)
   })
 
   it.each<[string, Partial<FocusContext>]>([
@@ -41,16 +50,16 @@ describe('decideFocus in walk mode', () => {
     ['with a text entry open', { textEntryActive: true }],
     ['while paused', { paused: true }],
     ['while awaiting the escape release', { awaitingEscapeRelease: true }],
-  ])('keeps the milestone 5 decision %s', (_situation, change) => {
+  ])('keeps the decision of a panel that is not walking %s', (_situation, change) => {
     const context = { ...WALKING, ...change }
-    expect(decideFocus(context)).toStrictEqual(MILESTONE_5(context))
+    expect(decideFocus(context)).toStrictEqual(DECISION_WITH_WALKING_OFF(context))
   })
 
-  it('blocks everything on a gamepad off foot, as in milestone 5, and says it is not walking', () => {
+  it('blocks everything on a gamepad off foot and says it is not walking', () => {
     expect(decideFocus({ ...WALKING, onFoot: false })).toMatchObject({ disableAllControls: true, walking: false })
   })
 
   it('does nothing when idle, walking on or not', () => {
-    expect(decideFocus({ ...WALKING, mode: UiMode.Idle })).toStrictEqual(MILESTONE_5({ ...WALKING, mode: UiMode.Idle }))
+    expect(decideFocus({ ...WALKING, mode: UiMode.Idle })).toStrictEqual(DECISION_WITH_WALKING_OFF({ ...WALKING, mode: UiMode.Idle }))
   })
 })

@@ -64,7 +64,7 @@ describe('PAD_BUTTON_GAME_CONTROLS', () => {
     expect(reopened).toStrictEqual([])
   })
 
-  it('blocks on group 2 only the pause and escape controls, as in milestone 5', () => {
+  it('blocks on group 2 only the pause and escape controls', () => {
     expect(blockedOnGroup(ControlGroup.Frontend)).toStrictEqual(ALWAYS_BLOCKED_CONTROLS)
   })
 

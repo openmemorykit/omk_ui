@@ -47,11 +47,11 @@ describe('definitions that live in one place', () => {
     expect(filesMatching(SLICE_START_USE).filter((path) => path.startsWith(PAGE_FOLDER))).toStrictEqual([])
   })
 
-  it('writes the reading of the messages of the page once, in message-handler.ts and not in the host (t3 M3)', () => {
+  it('writes the reading of the messages of the page once, in message-handler.ts and not in the host', () => {
     expect(filesMatching(MESSAGE_READING_DECLARATION)).toStrictEqual(['src/page/infrastructure/host/message-handler.ts'])
   })
 
-  it('writes the bound of a message origin once, in the file that names the vocabulary of origins (t14 Nit 1)', () => {
+  it('writes the bound of a message origin once, in the file that names the vocabulary of origins', () => {
     expect(filesMatching(MESSAGE_ORIGIN_BOUND_DECLARATION)).toStrictEqual(['src/protocol/message-origin-vocabulary.ts'])
   })
 

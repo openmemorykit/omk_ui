@@ -157,7 +157,7 @@ describe('omk_ui debug', () => {
     expect(harness.ports.clients.sent).toStrictEqual([])
   })
 
-  describe('origin counters of the page (D11)', () => {
+  describe('origin counters of the page', () => {
     it('writes one line after the stack with every pair, then the others when there are some', () => {
       const harness = createServerHarness()
       const lines = debugRun(harness, [String(PLAYER)])
