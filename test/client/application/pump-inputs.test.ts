@@ -98,6 +98,16 @@ describe('pumpFrame while walking', () => {
     expect(blockingCallsOf(ports)).toBeLessThan(MOST_BLOCKING_CALLS_PER_WALKING_FRAME)
   })
 
+  it('blocks everything before re-enabling any control, because an enable placed first would be overwritten', () => {
+    const ports = padPorts()
+    pumpFrame(ports, openWithPad(), INPUT_DEFAULTS)
+    const methods = ports.controls.calls.map((call) => call.method)
+    expect(methods.lastIndexOf('disableAll')).toBeGreaterThanOrEqual(0)
+    expect(methods.indexOf('enable')).toBeGreaterThanOrEqual(0)
+    expect(methods.lastIndexOf('disableAll')).toBeLessThan(methods.indexOf('enable'))
+    expect(methods.lastIndexOf('disableAll')).toBeLessThan(methods.indexOf('disable'))
+  })
+
   it('adds one call for the voice when the push-to-talk convar re-enables it', () => {
     const ports = padPorts()
     ports.convars.set(PUSH_TO_TALK_CONVAR, PushToTalkPolicy.Reenabled)
