@@ -1,7 +1,8 @@
-const VUE_WARNING_PREFIX = '[Vue warn]'
+import { throwOnVueWarning } from './vue-warning'
+
 const warnOfConsole = console.warn.bind(console)
 
 console.warn = (...parts: unknown[]): void => {
-  if (typeof parts[0] === 'string' && parts[0].startsWith(VUE_WARNING_PREFIX)) throw new Error(`Vue warned: ${parts[0]}`)
+  throwOnVueWarning(parts)
   warnOfConsole(...parts)
 }
