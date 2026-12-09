@@ -28,8 +28,17 @@ describe('decideFocus in walk mode', () => {
     expect(decideFocus({ ...WALKING, pushToTalk: PushToTalkPolicy.Reenabled }).enabled).toStrictEqual([...STICKS_ON_MAIN_GROUP, PUSH_TO_TALK_ON_MAIN_GROUP])
   })
 
-  it('blocks the voice while walking when the push-to-talk convar says blocked', () => {
-    expect(decideFocus({ ...WALKING, pushToTalk: PushToTalkPolicy.Blocked }).enabled).not.toContainEqual(PUSH_TO_TALK_ON_MAIN_GROUP)
+  it('blocks the voice while walking when the push-to-talk convar says blocked, and still blocks every game action', () => {
+    const decision = decideFocus({ ...WALKING, pushToTalk: PushToTalkPolicy.Blocked })
+    expect(decision.enabled).not.toContainEqual(PUSH_TO_TALK_ON_MAIN_GROUP)
+    expect(decision.disableAllControls).toBe(true)
+  })
+
+  it.each([PushToTalkPolicy.Blocked, PushToTalkPolicy.Reenabled])('gives the same lists, not new ones, at every frame of the walk with the voice %s', (pushToTalk) => {
+    const first = decideFocus({ ...WALKING, pushToTalk })
+    const second = decideFocus({ ...WALKING, pushToTalk })
+    expect(second.enabled).toBe(first.enabled)
+    expect(second.blocked).toBe(first.blocked)
   })
 
   it.each<[string, Partial<FocusContext>]>([

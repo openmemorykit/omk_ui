@@ -53,6 +53,8 @@ function everyGroup(controls: readonly number[]): readonly ControlRef[] {
 
 const ALWAYS_BLOCKED_REFS = everyGroup(ALWAYS_BLOCKED_CONTROLS)
 const WALK_OPEN_REFS: readonly ControlRef[] = Object.freeze(WALK_OPEN_CONTROLS.map((control) => Object.freeze({ group: ControlGroup.Main, control })))
+const PUSH_TO_TALK_REFS: readonly ControlRef[] = Object.freeze([Object.freeze({ group: ControlGroup.Main, control: PUSH_TO_TALK_CONTROL })])
+const WALK_OPEN_WITH_VOICE_REFS: readonly ControlRef[] = Object.freeze([...WALK_OPEN_REFS, ...PUSH_TO_TALK_REFS])
 
 const PAUSED_DECISION: FocusDecision = Object.freeze({
   focus: false,
@@ -73,9 +75,12 @@ function isWalking(context: FocusContext): boolean {
   return context.walk === WalkPolicy.On && context.modality === Modality.Gamepad && context.mode === UiMode.Panels && context.onFoot && !context.textEntryActive
 }
 
+function isPushToTalkOpen(context: FocusContext): boolean {
+  return context.pushToTalk === PushToTalkPolicy.Reenabled && !context.textEntryActive
+}
+
 function pushToTalkRefs(context: FocusContext): readonly ControlRef[] {
-  const pushToTalkOpen = context.pushToTalk === PushToTalkPolicy.Reenabled && !context.textEntryActive
-  return pushToTalkOpen ? Object.freeze([Object.freeze({ group: ControlGroup.Main, control: PUSH_TO_TALK_CONTROL })]) : NO_REFS
+  return isPushToTalkOpen(context) ? PUSH_TO_TALK_REFS : NO_REFS
 }
 
 function holdingDecision(cursor: boolean, context: FocusContext): FocusDecision {
@@ -98,7 +103,7 @@ function walkingDecision(context: FocusContext): FocusDecision {
     keepInput: false,
     disableAllControls: true,
     blocked: ALWAYS_BLOCKED_REFS,
-    enabled: Object.freeze([...WALK_OPEN_REFS, ...pushToTalkRefs(context)]),
+    enabled: isPushToTalkOpen(context) ? WALK_OPEN_WITH_VOICE_REFS : WALK_OPEN_REFS,
     suppressPauseMenu: true,
     walking: true,
   })
