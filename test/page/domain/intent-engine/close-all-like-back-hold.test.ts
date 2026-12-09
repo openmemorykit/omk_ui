@@ -50,7 +50,7 @@ describe('ToPage.CloseAll is what the held back does after its first press, sent
   })
 })
 
-describe('B held, then Escape, then B released first (n2 of the first milestone)', () => {
+describe('B held, then Escape, then B released first', () => {
   it('closes nothing: the hold belongs to the first source pressed and ends when it is released', () => {
     const start = withPanels([OWNED_LIST_PANEL, OWNED_ADD_PANEL])
     const step = run(start, [press(Intent.Back), press(Intent.Back, true), release(Intent.Back)])

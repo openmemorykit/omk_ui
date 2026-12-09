@@ -42,7 +42,7 @@ const pair = (origin: string, source: string, accepted: number, refused: number)
   [OriginCountField.Refused]: refused,
 })
 
-describe('counters of the origin of the incoming messages (D11)', () => {
+describe('counters of the origin of the incoming messages', () => {
   it('counts a message the page reads as accepted, from the origin and source it came with', () => {
     arrive({ origin: OWN_ORIGIN, source: window, data: bootWith(TOKEN) })
     arrive({ origin: OWN_ORIGIN, source: window })
